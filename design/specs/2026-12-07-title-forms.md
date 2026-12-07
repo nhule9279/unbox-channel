@@ -3,7 +3,7 @@
 - Issue: #5
 - PRD: R1 (Title forms), R3 (Change: the reference channel's own title frame), R5 (reuses the frames), section 7 (top vs rest)
 - Depends on: [2026-12-07-top-vs-rest-and-length.md](2026-12-07-top-vs-rest-and-length.md) for the top-vs-rest comparison
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 Packaging, for Unbox, is the title and the thumbnail. This spec covers titles; thumbnails are in [2026-12-07-thumbnail-patterns.md](2026-12-07-thumbnail-patterns.md). Both send their traits to the same top-vs-rest comparison, so "title and packaging patterns of top videos vs the rest" is one table in the report.
 
@@ -22,7 +22,7 @@ For each title, code computes (all yes/no, so they can go to top vs rest):
 | `number` | contains a token starting with a digit ("3", "1970s", "$500") |
 | `question` | ends with "?" or starts with how / why / what / when / where / which / who / can / is / are / do / does / should |
 | `you` | contains you / your / you're / yourself (case-insensitive) |
-| `caps-word` | contains a word of 3+ letters written all in capitals that is not a known acronym list entry (TV, USA, DIY, …, a short fixed list in `src/text.ts`) |
+| `caps-word` | contains a word of 3+ letters written all in capitals that is not a known acronym list entry (TV, USA, DIY, …, a short fixed list in `src/signals/title-text.ts`) |
 | `brackets` | contains ( ) or [ ] |
 | `colon-or-dash` | contains ":", " - ", " – ", " — " or " | " separating two parts |
 | `frame:<id>` | uses repeated frame `<id>` (Part 2) |
@@ -95,7 +95,7 @@ export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3
 
 ## Files
 
-`src/signals/title-forms.ts`, additions to `src/text.ts` (acronym list, separator split), `src/config.ts`, `src/explain.ts` (entry `title-forms`).
+`src/signals/title-forms.ts`, `src/signals/title-text.ts` (acronym list, separator split; `src/text.ts` stays as copied from Unslop), `src/config.ts`, `src/explain.ts` (entry `title-forms`).
 
 ## Misleading results it must not produce
 

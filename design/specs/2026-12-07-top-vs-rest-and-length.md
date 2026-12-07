@@ -4,7 +4,7 @@
 - PRD: R1 (Length), section 7 (Top videos vs the rest), section 9 (minimums), section 13 (zero patterns on shuffled data)
 - Depends on: [2026-12-07-outperformer-label.md](2026-12-07-outperformer-label.md) (defines a top video)
 - Used by: title forms (#5), topic groups (#6), thumbnail patterns (#40), comment themes (#39), next video ideas (#38)
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 This spec defines one comparison that every "more common among top videos" line in Unbox goes through, and the length part of R1, which is its first user.
 
@@ -36,7 +36,7 @@ A trait is reported as **"more common among top videos (provisional)"** when all
 
 **p-value:** `p = (1 + shuffles with difference ≥ real) / (1 + S)`.
 
-**Correction for the number of traits tried (decided 2026-12-07).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Proposal: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed).
+**Correction for the number of traits tried (decided 2026-12-07).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Rule: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed).
 
 **Enough shuffles for the traits tried.** The smallest possible p is `1 / (shuffles + 1)`, and with Holm the first trait needs `p ≤ 0.05 / m`. So the number of shuffles is `S = max(1,000, ceil(2 × m / 0.05))`, that is 40 per trait: 1,000 up to 25 traits, 4,000 for 100 traits. Without this, past about 50 traits nothing could ever pass and the report would say "no trait is clearly more common" for a reason that is not about the data. The cost is small (a shuffle is a pass over a few hundred booleans). The report prints "N traits tried; significance corrected for N" so the reader sees it.
 

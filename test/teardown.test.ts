@@ -80,7 +80,7 @@ test("the CLI reads a snapshot file, prints Markdown or JSON, and exits 2 on bad
   assert.match(execFileSync(process.execPath, ["src/cli.ts", "--help"], { encoding: "utf8" }), /--top <n>/);
 });
 
-test("the teardown shows views relative to the usual level, sorted, unlabelled, with its limits", () => {
+test("the teardown shows views relative to the usual level, sorted, labelled at 3.0× (provisional), with its limits", () => {
   const DAY = 86_400_000;
   const now = Date.parse("2026-12-01T00:00:00Z");
   const videos = Array.from({ length: 30 }, (_, i) => video(i, { views: i === 12 ? 90_000 : 9_000, publishedAt: new Date(now - (40 + 7 * i) * DAY).toISOString() }));
@@ -89,9 +89,9 @@ test("the teardown shows views relative to the usual level, sorted, unlabelled, 
   assert.equal(t.usualLevel.videos[0]!.id, "vid00000012");
   const md = renderMarkdown(t);
   assert.match(md, /## Views relative to the channel's usual level\n\nUnbox estimate · not YouTube data\. Usual level: median views of up to 10 videos before and 10 after, by upload order\. 20 of 30 long-form videos measured\./);
-  assert.match(md, /\| Fictional video 12 \| 90,000 \| 9,000 \| 10\.0× \| /);
-  assert.equal(md.split("\n").filter((l) => /×/.test(l)).length, 3, "--top rows");
-  assert.doesNotMatch(md, /outperform|viral|outlier/i);
+  assert.match(md, /\| Fictional video 12 \| 90,000 \| 9,000 \| 10\.0× \| outperformer \(provisional\) \| /);
+  assert.equal(md.split("\n").filter((l) => /^\|.*×/.test(l)).length, 3, "--top rows");
+  assert.doesNotMatch(md, /viral|outlier/i);
   assert.ok(t.limits.includes("Views relative to the usual level: left out 10 too close to the start or end of the history."));
   assert.ok(t.limits.some((l) => /rounded by YouTube/.test(l)));
   assert.ok(t.limits.some((l) => /Livestreams and premieres/.test(l)));

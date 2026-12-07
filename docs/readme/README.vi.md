@@ -12,7 +12,7 @@
 
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
-> **Tình trạng: bản 0.1.0, phát hành sớm.** Mới chỉ có lệnh `channel`: các video dài nhiều lượt xem nhất và mới nhất, và lượt xem so với mức thường ngày của kênh (chỉ sắp xếp, chưa gắn nhãn, cho đến khi hiệu chỉnh). Chưa chạy trên mẫu hiệu chỉnh gồm các kênh thật. Báo cáo, MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
+> **Tình trạng: bản 0.1.0, phát hành sớm.** Mới chỉ có lệnh `channel`: các video dài nhiều lượt xem nhất và mới nhất, và lượt xem so với mức thường ngày của kênh (chỉ sắp xếp, chưa gắn nhãn, cho đến khi hiệu chỉnh). Trên nhánh `main`, trước bản phát hành tiếp theo, video từ 3.0× trở lên được gắn nhãn "outperformer (provisional)". Chưa chạy trên mẫu hiệu chỉnh gồm các kênh thật. Báo cáo, MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 

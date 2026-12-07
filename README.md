@@ -12,7 +12,7 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). It has not yet been run on the calibration sample of real channels. Reports, the MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). On `main`, ahead of the next release, videos at 3.0× or more are labelled "outperformer (provisional)". It has not yet been run on the calibration sample of real channels. Reports, the MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 

@@ -1,5 +1,5 @@
-import { SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
-import { median } from "../stats.ts";
+import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../config.ts";
+import { median, ratioShown } from "../stats.ts";
 import type { ChannelSnapshot } from "../types.ts";
 
 /**
@@ -15,6 +15,8 @@ export interface RatioLine {
   ratio: number;
   /** How many videos the usual level was taken from (the same number on each side). */
   neighbours: number;
+  /** Ratio of 3.0× or more as printed: "outperformer (provisional)" (design/specs/2026-12-07-outperformer-label.md). */
+  outperformer: boolean;
   publishedAt?: string;
 }
 
@@ -36,6 +38,8 @@ export interface UsualLevel {
   notMeasured?: string;
   /** Measured videos, by ratio descending, then id. */
   videos: RatioLine[];
+  /** The label's threshold, whether it is still provisional, and how many measured videos carry it. */
+  outperformer: { ratio: number; provisional: boolean; count: number };
 }
 
 const DAY_MS = 86_400_000;
@@ -44,8 +48,10 @@ const dateOf = (s: string | undefined) => (s === undefined ? undefined : Number.
 const noneExcluded = (): UsualLevel["excluded"] => ({ short: 0, lengthUnknown: 0, viewsUnknown: 0, tooRecentOrAgeUnknown: 0, channelBelowMinimum: 0, tooCloseToEdge: 0, usualLevelUnder100: 0 });
 
 /** The result when the part cannot be computed at all, for example with no reference time. */
+const noLabel = () => ({ ratio: OUTPERFORMER.ratio, provisional: OUTPERFORMER.provisional, count: 0 });
+
 export function notMeasuredUsualLevel(reason: string): UsualLevel {
-  return { measured: false, measuredCount: 0, eligible: 0, excluded: noneExcluded(), notMeasured: reason, videos: [] };
+  return { measured: false, measuredCount: 0, eligible: 0, excluded: noneExcluded(), notMeasured: reason, videos: [], outperformer: noLabel() };
 }
 
 export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): UsualLevel {
@@ -64,7 +70,7 @@ export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof U
     else if (!ageOk) excluded.tooRecentOrAgeUnknown++;
     else eligible.push(v);
   }
-  const base = { measuredCount: 0, eligible: eligible.length, videos: [] as RatioLine[] };
+  const base = { measuredCount: 0, eligible: eligible.length, videos: [] as RatioLine[], outperformer: noLabel() };
   if (!snapshot.videos.some((v) => dateOf(v.publishedAt) !== undefined)) {
     excluded.channelBelowMinimum += eligible.length;
     return { ...base, measured: false, excluded, notMeasured: `Not measured: no video has a known date, so videos under ${cfg.minAgeDays} days cannot be told apart. Set YOUTUBE_API_KEY to read exact dates.` };
@@ -80,8 +86,8 @@ export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof U
     const around = [...eligible.slice(i - k, i), ...eligible.slice(i + 1, i + 1 + k)].map((n) => n.views!);
     const level = median(around)!;
     if (level < cfg.minUsualLevel) return void excluded.usualLevelUnder100++;
-    videos.push({ id: v.id, title: v.title, views: v.views!, usualLevel: level, ratio: v.views! / level, neighbours: around.length, ...(v.publishedAt !== undefined ? { publishedAt: v.publishedAt } : {}) });
+    videos.push({ id: v.id, title: v.title, views: v.views!, usualLevel: level, ratio: v.views! / level, neighbours: around.length, outperformer: ratioShown(v.views! / level) >= OUTPERFORMER.ratio, ...(v.publishedAt !== undefined ? { publishedAt: v.publishedAt } : {}) });
   });
   videos.sort((a, b) => b.ratio - a.ratio || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  return { ...base, measured: true, measuredCount: videos.length, excluded, videos };
+  return { ...base, measured: true, measuredCount: videos.length, excluded, videos, outperformer: { ...noLabel(), count: videos.filter((v) => v.outperformer).length } };
 }

@@ -19,3 +19,18 @@ export const USUAL_LEVEL = {
   /** No ratio when the usual level is below this many views (no-key views are rounded). */
   minUsualLevel: 100,
 } as const;
+
+/** "Outperformer" label (spec: design/specs/2026-12-07-outperformer-label.md). Provisional until calibration (#17). */
+export const OUTPERFORMER = { ratio: 3, provisional: true } as const;
+
+/** Top videos vs the rest (spec: design/specs/2026-12-07-top-vs-rest-and-length.md). Shuffles: max(minShuffles, shufflesPerTrait × traits tried). */
+export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDifferencePoints: 20, minShuffles: 1000, shufflesPerTrait: 40, alpha: 0.05, seed: 20261207, correction: "holm" } as const;
+
+/** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
+export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3 } as const;
+
+/** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). */
+export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12 } as const;
+
+/** Thumbnail patterns (spec: design/specs/2026-12-07-thumbnail-patterns.md). */
+export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7 } as const;

@@ -3,7 +3,7 @@
 - Issue: #27
 - PRD: section 7 (The "outperformer" label), principle 4, section 14 item 8
 - Amends: [2026-12-07-usual-level-ratio.md](2026-12-07-usual-level-ratio.md), which says "No label"
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 ## What changes
 

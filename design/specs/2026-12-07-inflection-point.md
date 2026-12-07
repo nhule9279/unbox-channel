@@ -3,7 +3,7 @@
 - Issue: #8
 - PRD: R1 (Inflection point), R8 (it leads the summary when there is one), section 9 (minimum: 30 videos, at least 2×, held for 8 videos), section 14 item 18
 - Depends on: [2026-12-07-usual-level-ratio.md](2026-12-07-usual-level-ratio.md) (eligible videos), and for the before/after lines on [title forms](2026-12-07-title-forms.md), [topic groups](2026-12-07-topic-groups.md) and [length](2026-12-07-top-vs-rest-and-length.md)
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 ## What is measured
 
