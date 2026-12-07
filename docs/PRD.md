@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), the user's own channel next to the reference (R9), and changes since the last run (R10). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -86,13 +86,12 @@ Binding. A change that breaks a principle is not merged.
 | R1 | Channel teardown | Yes |
 | R2 | Channel breakdown: pick 10 videos, read transcripts, go deeper | Yes |
 | R3 | Two-part breakdown: keep, change to stand apart | Yes |
-| R4 | Video teardown: hook, structure, pace, with timestamps | Yes |
+| R4 | Video teardown: hook, structure, pace, visual style, with timestamps | Yes |
 | R5 | Differentiation check | Yes, titles only |
-| R6 | Visual teardown from preview frames | Later |
+| R6 | Visual style from public preview frames, shown in the video teardown and the breakdown | Yes (moved into v0.1 on 2026-12-07) |
 | R7 | Topic suggestions from existing breakdowns | Later |
 | R8 | Report experience: one-screen summary, evidence in one click, how to unlock each "Not measured", share card | Yes |
 | R9 | Your channel next to the reference channels (`--mine`) | Yes |
-| R10 | Changes since the last run of the same breakdown | Yes |
 
 ### R1. Channel teardown
 
@@ -158,6 +157,7 @@ Wording: this part says "if your channel copies this, it will look like X", neve
 | Hook (first 30 seconds) | Words, questions, "you/your", numbers, second at which the main question is first asked; the hook line quoted within the cap (principle 8), with its timestamp | Opening technique (moment, paradox, promise) |
 | Structure | Position of each beat as a share of runtime and as a timestamp; length of body and ending; whether there is a late turn; the opening line of a named beat may be quoted within the cap | Label the beats (opening, main question, body, turn, ending) |
 | Pace | Words per minute per section; questions per 1,000 words; "you/your" per 1,000 words | No |
+| Visual style | See R6: picture changes per minute, colour and brightness, share of frames with large on-screen text, all from public preview frames | Footage type, framing |
 | Against the channel | Each number next to the median of the videos already broken down for the same channel (if any) | No |
 
 Timestamps are needed: the transcript reader copied from Unslop must keep each segment's timestamp (Unslop currently drops them). Without timestamps (for example plain pasted text), positions are estimated from word counts and labelled "estimated from word count".
@@ -204,13 +204,23 @@ The full report stays on the user's machine; `--html <file>` exports it only whe
 
 `--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **matches a pattern listed under Change** (inside the reference channel's range), **matches a pattern listed under Keep** (inside the range) or **differs**, with the reference pattern's "seen in N of M" and recurrence level shown next to each row. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
 
-### R10. Changes since the last run
+### R6. Visual style
 
-When a breakdown is run again for the same channels (only when the user runs it), the report lists what changed since the saved breakdown: new videos, videos that moved above or below the outperformer ratio (provisional; Unbox estimate · not YouTube data), "keep" and "change" lines that appeared, disappeared or changed count, each with its "seen in N of M" and recurrence level, and new gaps in cadence. Nothing is tracked in the background. Re-running every saved channel at once is the separate `watch` candidate (section 14, item 11).
+"Visual style" is the report's term for how a video looks, as far as public preview frames can show it. It is a section of the video teardown (R4) and a group of lines in the breakdown (R3: "seen in N of M"), compared with the channel's usual videos. Source: the public storyboard sheets YouTube serves for the player's seek bar (small frames a few seconds apart). No video or audio is downloaded; frames are cached on the user's machine for 7 days (principle 8); no report contains an image.
 
-### R6, R7 (after v0.1)
+| Part | Measured by code (`measured`) | Agent judgment (`judgment`) |
+| --- | --- | --- |
+| Editing pace | Picture changes per minute, from changes between consecutive preview frames; per section of the video (hook, body, ending) | No |
+| Footage type | No | Share of frames that look like stock footage, animation or illustration, AI-generated images, screen recording, talking head, maps or text cards; the agent looks at a few frames in memory and labels them, code counts |
+| Framing | No | Close-up, wide shot or layout (split screen, picture-in-picture, full-screen text) |
+| On-screen text | Share of frames with large text (code, from contrast and edge patterns) | What the text does (title card, caption, label) |
+| Colour and brightness | Dominant colours, brightness and contrast per section; share of near-black frames | No |
+| Against the channel | Each number next to the median of the channel's videos already analysed | No |
 
-- **R6. Visual teardown:** frame layout, cut pace and picture type (stock, AI, maps, text) from public preview images (storyboards); few frames, low resolution, cached on the user's machine for 7 days, no images returned in any report.
+Wording: preview frames are a few seconds apart, so editing pace is labelled "estimated from preview frames" and is a lower bound (a change faster than the frame interval is not seen). Footage type and framing are judgment and say so; "AI-generated" is a look, never a claim about how the video was made. A visual pattern can be a "keep" line (for example "text card at each section start, seen in 7 of 9") or a "change" line (a reused layout or colour scheme, compared with Generic or Repetitive Content, evidence level "creators' reports"). When a video has no storyboard, or its frames are more than 10 seconds apart (proposed), its visual style is "Not measured" with the reason.
+
+### R7 (after v0.1)
+
 - **R7. Topic suggestions:** from existing breakdowns, with the reference videos and source numbers; no data from paid services.
 
 ### Surfaces (proposed names)
@@ -243,6 +253,7 @@ Output: Markdown, JSON, self-contained HTML; the HTML report opens by itself at 
 | Title traits, repeated title frames, title similarity | Hook opening technique |
 | Thumbnail families (hash), matching names and handles | Characters, art style, logo, distinctive thumbnail layout |
 | Word counts, words per minute, questions, "you/your", time of the main question, verbatim sequences shared between transcripts | Beat labels, emotional-premise labels, "reads out material", "crowded trend, no own angle" |
+| Picture changes per minute, colour, brightness, share of frames with large text (R6) | Footage type, framing, what on-screen text does (R6) |
 | "N of M" counts for every pattern, including patterns labelled by the agent | Suggested directions for the user's channel (must point to a "keep" line and must not match a "change" line) |
 
 When the agent labels something (beats, premises), code does the counting and reports "seen in N of M"; the label is still marked judgment.
@@ -262,8 +273,8 @@ When the agent labels something (beats, premises), code does the counting and re
 | A pattern in "keep" | Seen in at least half of the readable videos | Not shown; the number of patterns tried is still printed |
 | Video teardown against the channel | 5 videos of the same channel with analysis results | Only the video's own numbers |
 | Thumbnails | 10 thumbnails downloaded | "Not measured" |
+| Visual style (R6) | A storyboard with frames at most 10 seconds apart, for 6 of the 10 breakdown videos | "Not measured", with each video's status |
 | Your channel (R9) | 5 long-form videos | "Not measured" |
-| Changes since the last run (R10) | A saved breakdown of the same channels | Not shown |
 
 ## 10. Calibration plan
 
@@ -344,4 +355,5 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 12. **One sentence to a report.** Decided by the maintainer on 2026-12-07: the default command is the breakdown, the first run checks the machine by itself, the report opens by itself, and R2 no longer waits for the user to confirm the 10 videos (the list is still printed first; `--confirm` restores the pause).
 13. **Report experience and share card (R8).** Decided 2026-12-07: one-screen summary, evidence in one click, an unlock action for each "Not measured", and a share card about what the user learned, with the reference channel's name hidden by default and no numbers about its performance.
 14. **Your channel next to the reference (R9).** Added to v0.1 on 2026-12-07.
-15. **Changes since the last run (R10).** Added to v0.1 on 2026-12-07, for a breakdown the user runs again. Re-running every saved channel (`watch`, item 11) stays open.
+15. **Changes since the last run.** Proposed on 2026-12-07 and dropped by the maintainer the same day; not in v0.1. The `watch` candidate (item 11) stays open.
+16. **Visual style in v0.1.** Decided by the maintainer on 2026-12-07: R6 moves from Later into v0.1 as the "Visual style" section of the video teardown and breakdown, from public preview frames only, with no image in any report.

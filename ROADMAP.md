@@ -25,13 +25,11 @@ Nothing released yet.
 - **One sentence to a report:** default command is the breakdown, first-run check, the report opens by itself, no wait for confirmation.
 - **R8 Report experience:** one-screen summary, evidence in one click, how to unlock each "Not measured", share card that is not a rating of the reference channel.
 - **R9 Your channel next to the reference** (`--mine`).
-- **R10 Changes since the last run** of the same breakdown.
 - **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
 - **Calibration** on the maintainer's machine (removes the "provisional" marks it supports), then the first release.
 
 ## Later
 
-- **R6 Visual teardown** from public preview frames, cached on the user's machine for 7 days; no images in reports.
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
 - **R7 Topic suggestions** from existing breakdowns.
 - Draft script check against reference channels.
