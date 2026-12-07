@@ -11,8 +11,8 @@ Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng v
 ## Bạn nhận được gì (dự kiến cho v0.1)
 
 - **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.
-- **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại** và **thay đổi để khác biệt**, mỗi dòng kèm số lần thấy và bằng chứng.
-- **Mổ xẻ video**: hook, cấu trúc và nhịp độ, kèm mốc thời gian.
+- **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại** và **thay đổi để khác biệt**, mỗi dòng kèm số lần thấy, mức lặp lại (cao, vừa, thấp) và bằng chứng.
+- **Mổ xẻ video**: hook, cấu trúc và nhịp độ, kèm mốc thời gian và một câu trích ngắn của câu hook và câu mở đầu các phần làm bằng chứng.
 - **Kiểm tra độ khác biệt** của các tiêu đề nháp của bạn so với những kênh bạn đã phân tích.
 
 ## Dùng thử
@@ -31,7 +31,8 @@ Kênh ví dụ là kênh hư cấu.
 
 - Mọi con số đều do mã tính từ dữ liệu công khai. Mô hình ngôn ngữ có thể giải thích một kết quả; nó không bao giờ tạo ra con số.
 - Cùng một đầu vào cho cùng một đầu ra.
-- Kết quả mô tả điểm chung giữa các video ("thấy ở N trên M"), không bao giờ nói điều gì gây ra lượt xem. Không có điểm viral.
+- Kết quả mô tả điểm chung giữa các video ("thấy ở N trên M"), không bao giờ nói điều gì gây ra lượt xem. Không có điểm viral, không dự đoán lượt xem hay doanh thu.
+- Khi chưa hiệu chỉnh trên kênh thật, mọi nhãn (ví dụ "outperformer" ở mức 3× mức thường ngày) đều ghi "provisional" (tạm thời).
 - Khi dưới mức dữ liệu tối thiểu, phần đó ghi "Not measured" (không đo được), kèm lý do.
 - Những con số so sánh một video với mức thường ngày của kênh được gắn nhãn "Unbox estimate · not YouTube data" (ước tính của Unbox, không phải dữ liệu YouTube).
 
@@ -43,7 +44,7 @@ Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`
 
 - Unbox chạy trên máy của bạn. Không cần tài khoản, không có telemetry.
 - Nó đọc các trang YouTube công khai (`www.youtube.com`), và chỉ đọc YouTube Data API (`www.googleapis.com`) khi có đặt `YOUTUBE_API_KEY`. Các phiên bản sau cũng sẽ đọc ảnh thumbnail (`i.ytimg.com`).
-- Nó lưu đệm danh sách video công khai trên máy bạn tối đa 7 ngày (đặt `UNBOX_CACHE_DIR` để đổi chỗ lưu).
+- Nó lưu đệm danh sách video công khai, và transcript đọc từ các trang video công khai, trên máy bạn tối đa 7 ngày (đặt `UNBOX_CACHE_DIR` để đổi chỗ lưu). Các phiên bản sau sẽ lưu đệm khung hình xem trước công khai theo cùng cách. Bộ nhớ đệm không bao giờ rời khỏi máy bạn, và báo cáo không bao giờ chứa hình ảnh.
 - Nó không bao giờ tải video hay âm thanh, không bao giờ đăng nhập, và dừng ngay ở lần đầu tiên YouTube từ chối.
 
 Đọc trang công khai ngoài API chính thức là một rủi ro mà chúng tôi chấp nhận và nói rõ.
@@ -51,7 +52,8 @@ Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`
 ## Những gì nó sẽ không làm
 
 - Dự đoán lượt xem, khả năng lan truyền hay doanh thu.
-- Giúp bạn bắt chước một kênh khác, hay trích dẫn kịch bản của nhà sáng tạo khác.
+- Giúp bạn bắt chước một kênh khác, hay chép lại kịch bản của nhà sáng tạo khác. Nó chỉ trích một câu ngắn làm bằng chứng (một câu, vài câu mỗi video, kèm mốc thời gian).
+- Công bố bảng xếp hạng các kênh.
 - Chấm điểm rủi ro chính sách cho kênh của nhà sáng tạo khác.
 - Phân tích Shorts.
 

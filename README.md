@@ -11,8 +11,8 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 ## What you get (planned for v0.1)
 
 - **Channel teardown** of one or several reference channels.
-- **Channel breakdown** of 10 representative videos: **keep** and **change to stand apart**, each line with a count and evidence.
-- **Video teardown**: hook, structure and pace, with timestamps.
+- **Channel breakdown** of 10 representative videos: **keep** and **change to stand apart**, each line with a count, a recurrence level (high, medium, low) and evidence.
+- **Video teardown**: hook, structure and pace, with timestamps and a short quote of the hook line and section openers as evidence.
 - **Differentiation check** of your draft titles against the channels you broke down.
 
 ## Try it
@@ -31,7 +31,8 @@ The example channel is invented.
 
 - Every number is computed by code from public data. A language model may explain a result; it never produces the number.
 - The same input gives the same output.
-- Results describe what videos have in common ("seen in N of M"), never what causes views. There is no viral score.
+- Results describe what videos have in common ("seen in N of M"), never what causes views. There is no viral score and no prediction of views or revenue.
+- Until calibration on real channels supports a threshold, any label (such as "outperformer" at 3× the usual level) is marked "provisional".
 - Below the data minimum a part says "Not measured", with the reason.
 - Numbers that compare a video with the channel's usual level are labelled "Unbox estimate · not YouTube data".
 
@@ -43,7 +44,7 @@ An MCP server and agent skills (`channel-breakdown`, `video-teardown`) are plann
 
 - Unbox runs on your machine. No account, no telemetry.
 - It reads public YouTube pages (`www.youtube.com`), and the YouTube Data API (`www.googleapis.com`) only when `YOUTUBE_API_KEY` is set. Later versions will also read thumbnails (`i.ytimg.com`).
-- It caches the public upload list on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it).
+- It caches the public upload list, and the transcripts it reads from public video pages, on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it). Later versions will cache public preview frames the same way. The cache never leaves your machine, and reports never contain images.
 - It never downloads video or audio, never signs in, and stops at the first refusal from YouTube.
 
 Reading public pages outside the official API is a risk we accept and state openly.
@@ -51,7 +52,8 @@ Reading public pages outside the official API is a risk we accept and state open
 ## What it will not do
 
 - Predict views, virality or revenue.
-- Help you imitate another channel, or quote other creators' scripts.
+- Help you imitate another channel, or reproduce other creators' scripts. It quotes only a short line as evidence (one sentence, a few per video, with its timestamp).
+- Publish rankings of channels.
 - Rate another creator's channel for policy risk.
 - Analyse Shorts.
 
