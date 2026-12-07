@@ -111,7 +111,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const traits = [...lengthTraits(length)];
   const comparison = topVsRest(snapshot, ratio, traits);
   const point: Inflection =
-    now !== undefined ? inflection(snapshot, now, traits) : { found: false, reason: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
+    now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },

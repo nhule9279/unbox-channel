@@ -101,4 +101,7 @@ test("without a reference time the usual level is not measured, and the function
   const t = teardownChannel(snap([video(0)]));
   assert.equal(t.usualLevel.measured, false);
   assert.match(renderMarkdown(t), /no reference time was given/);
+  assert.equal(t.inflection.found, false);
+  assert.match(t.inflection.notMeasured ?? "", /no reference time/);
+  assert.doesNotMatch(renderMarkdown(t), /No clear inflection: no reference time/);
 });

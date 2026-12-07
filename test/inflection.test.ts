@@ -84,9 +84,20 @@ test("case 10: before/after lines list a trait that changes by 20 points or more
   assert.deepEqual(r.changes.map((c) => c.id), ["frame"]);
   const c = r.changes[0]!;
   assert.equal(c.before[1], 20);
-  assert.equal(c.after[1], 27 > 20 ? 20 : 27);
+  assert.equal(c.after[1], 20);
   assert.match(inflectionLines(r).join("\n"), /- Title frame "\[-ing word\] a \[…\]": before \d+ of 20, after \d+ of 20/);
   assert.match(inflectionLines(r).join("\n"), /Median length: before 11:40, after 11:40/);
+});
+
+test("case 10b: a trait at 4 of 20 before and 6 of 18 after (13 points) is not listed", () => {
+  const nearIds = new Set([13, 17, 21, 25, 33, 36, 39, 42, 45, 48]);
+  const near: Trait = { id: "near", label: "Near the threshold", phrase: "", has: (v) => nearIds.has(Number(v.id.slice(3))) };
+  const big: Trait = { id: "frame", label: "Big change", phrase: "", has: (v) => Number(v.id.slice(3)) >= 33 };
+  const r = inflection(channel(51, step(33)), NOW, [near, big]);
+  assert.equal(r.found, true);
+  assert.deepEqual([r.sides!.beforeVideos, r.sides!.afterVideos], [20, 18]);
+  assert.deepEqual(r.changes.map((c) => c.id), ["frame"]);
+  assert.doesNotMatch(inflectionLines(r).join("\n"), /Near the threshold/);
 });
 
 test("case 11: the same snapshot gives the same result", () => {

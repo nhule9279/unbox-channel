@@ -22,6 +22,8 @@ export interface Inflection {
   found: boolean;
   /** Why there is no point, in plain words. */
   reason?: string;
+  /** Set when the rule could not run at all (for example no reference time), in plain words. */
+  notMeasured?: string;
   /** Eligible videos looked at. */
   of: number;
   /** 1-based position in upload order among eligible videos (oldest = 1) of the first video after the rise. */
@@ -145,6 +147,7 @@ export function medianGapDays(dates: (number | undefined)[], minDatedShare: numb
 }
 
 export function inflectionLines(r: Inflection): string[] {
+  if (r.notMeasured) return [`Not measured: ${r.notMeasured}`];
   if (!r.found) return [`No clear inflection: ${r.reason}`];
   const where = `upload ${r.position} of ${r.of}${r.date ? ` (${r.date})` : r.dateBetween ? ` (between ${r.dateBetween[0]} and ${r.dateBetween[1]})` : ""}`;
   const out = [
