@@ -70,7 +70,7 @@ Binding. A change that breaks a principle is not merged.
 5. **Below the minimum, "Not measured".** With the count and the reason. No guessing.
 6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.
 7. **Every "change" line has a basis.** Each line states the measured signal, the policy section and official example it is compared with (`docs/policy-map.md`), and the level of evidence ("official example", "creators' reports", "inference only"). YouTube publishes no numeric thresholds; every threshold is Unbox's.
-8. **No one else's verbatim work is kept.** Transcripts and frames of other people's videos stay in memory during analysis and are not written to disk. Only analysis results are stored. Reports never quote more than 10 consecutive words.
+8. **No one else's work leaves the user's machine.** Transcripts read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Frames of other people's videos are not stored (only their perceptual hashes). Reports never quote more than 10 consecutive words.
 9. **Runs only when asked.** Each command says what it will read before it reads it; nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
 10. **Open thresholds.** Printed by `explain`, adjustable in configuration.
 11. **Read-only.** Never posts, edits or changes anything on any channel.
@@ -207,7 +207,7 @@ Output: Markdown, JSON, self-contained HTML. Published to npm and the MCP Regist
 
 When the agent labels something (beats, premises), code does the counting and reports "seen in N of M"; the label is still marked judgment.
 
-**Transcript sources**, in order for each video: a file or text from the user > a public caption track > the "Show transcript" panel read with the installed Chrome, hidden, with a temporary profile (as Unslop does). When none works, the status is stated (no captions, could not fetch, unreadable, no narration) and the user is invited to paste the transcript. Unlike Unslop, other people's transcripts are not cached on disk; the cache keeps only analysis results, by video ID and engine version.
+**Transcript sources**, in order for each video: a file or text from the user > a public caption track > the "Show transcript" panel read with the installed Chrome, hidden, with a temporary profile (as Unslop does). When none works, the status is stated (no captions, could not fetch, unreadable, no narration) and the user is invited to paste the transcript. As in Unslop, a transcript read from YouTube is cached on the user's machine for 7 days, with its segment timestamps, so that a second run within the week does not read the same pages again. The cache stays on that machine, is never committed or sent anywhere.
 
 ## 9. Data minimums (proposed, to be calibrated)
 
@@ -243,7 +243,7 @@ Goal: before turning on the "outperformer" label and the "keep" thresholds, show
 - Reads only public pages, thumbnails, caption tracks and the transcript panel on public pages. No video or audio download. No sign-in.
 - Runs only when the user types a command or an agent calls a tool; no background scanning.
 - Spaces out requests, stops at the first refusal and says so in the report; no retry loops.
-- Does not write other people's transcripts or frames to disk. Stores: the public uploads list (7 days), analysis results, breakdown JSON.
+- Does not write other people's video, audio or frames to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts read from public pages (7 days), frame hashes, analysis results, breakdown JSON.
 - No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
 - Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
 
@@ -288,6 +288,6 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 1. **Name:** "Unbox: Channel Teardown", package `unbox-channel`. Approved.
 2. **R5 in v0.1:** titles only, script check later. Approved.
 3. **Videos that did well:** kept in R1, with the "outperformer" label only after calibration; until then sorted by ratio. Approved.
-4. **No stored transcripts of others:** differs from how Unslop caches transcripts. Approved for Unbox.
+4. **Transcripts of others are cached locally for 7 days, as in Unslop.** Decided by the maintainer on 2026-12-07, who accepts the risk (this replaces the earlier "no stored transcripts" decision). The cache stays on the user's machine and is never committed or shared.
 5. **Calibration sample:** details kept outside the repository.
 6. **Bridge to Unslop:** v0.1 copies the string comparison; calling the Unslop engine directly is for a later version.

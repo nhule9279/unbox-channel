@@ -49,7 +49,7 @@ jobs:
             2. The ground rules in CONTRIBUTING.md: numbers computed by code, a test that shows where each signal
                stays quiet, correlation never cause (no "clone", "copy what works", "viral score", "safe",
                "guaranteed", "secret", "formula"), no more than 10 consecutive words quoted from another creator's transcript or description,
-               no one else's transcript written to disk, public data read politely, fictional fixtures only, English.
+               no one else's transcript written anywhere but the local 7-day cache, public data read politely, fictional fixtures only, English.
             3. The "Never" list in AGENTS.md: no version bump outside a release pull request, nothing under docs/
                that is a spec or plan, no real channel data, no network or model call in src/teardown.ts or
                src/signals/, no video or audio download, login, faked token or proxy rotation.

@@ -17,7 +17,7 @@ Nothing released yet.
 ## Next (v0.1)
 
 - **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, not labelled, until calibration), inflection point; several channels side by side.
-- **Transcript reader for Unbox:** keeps segment timestamps; other people's transcripts stay in memory and are not cached on disk.
+- **Transcript reader for Unbox:** keeps segment timestamps; transcripts read from YouTube are cached on the user's machine for 7 days.
 - **R2 Channel breakdown:** 10 videos (5 most viewed in 12 months, 5 newest), `--drop`, `--add`, `--more 10`.
 - **R3 Keep / change to stand apart:** every line "seen in N of M", with policy and evidence level.
 - **R4 Video teardown:** hook, structure, pace, with timestamps.

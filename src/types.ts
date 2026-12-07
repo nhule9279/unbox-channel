@@ -1,5 +1,14 @@
 // Video and ChannelSnapshot copied from unslop-channel@53cd10c (src/types.ts). Unslop's report types are not copied.
 
+/**
+ * One line of a transcript and the second of the video it starts at.
+ * startSeconds is null when the source gave the line but its time could not be read: not measured, never guessed.
+ */
+export interface TranscriptSegment {
+  startSeconds: number | null;
+  text: string;
+}
+
 export interface Video {
   id: string;
   title: string;
@@ -9,6 +18,11 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
+  /**
+   * The transcript line by line with start times, when the source has them (captions, the transcript panel,
+   * a user's .srt or .vtt file). A transcript read from YouTube is kept in this machine's cache for 7 days, never elsewhere.
+   */
+  transcriptSegments?: TranscriptSegment[];
   /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
   transcriptSource?: "file" | "cache" | "captions" | "browser";
   /** Why there is no transcript, when one was looked for. */

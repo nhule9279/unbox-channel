@@ -58,7 +58,7 @@ When you review another agent's pull request, check:
 - Every number in the output is computed by code from the snapshot; no network or model call inside `src/teardown.ts` or `src/signals/`.
 - Each new or changed signal has a test on a fictional fixture, including a case where it must stay quiet, and states its evidence ("seen in N of M").
 - Wording: correlation, never cause; no banned words (see CONTRIBUTING.md); views relative to a channel's usual level are labelled "Unbox estimate · not YouTube data".
-- No more than 10 consecutive words of someone else's transcript or description in any output (public titles only identify a video), and no one else's transcript written to disk.
+- No more than 10 consecutive words of someone else's transcript or description in any output (public titles only identify a video). Transcripts read from YouTube go only to the local cache (7 days), never into the repository, fixtures, reports or any other file.
 - No real or private data in fixtures, examples or tests.
 - Reading public pages stays polite: no video or audio download, no login, no faked tokens, no proxy rotation, and a refusal stops the read.
 - `src/explain.ts` matches any change in how a signal is computed; threshold changes carry calibration numbers.
