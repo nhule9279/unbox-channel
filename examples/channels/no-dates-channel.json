@@ -1,0 +1,91 @@
+{
+  "channel": {
+    "id": "UCfictionalFogbankMaps00",
+    "title": "Fogbank Maps (fictional)",
+    "url": "https://channel.example/fogbank-maps"
+  },
+  "source": "file",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example.",
+    "No video in this file has an upload date, as when the reader could not get exact dates."
+  ],
+  "videos": [
+    {
+      "id": "fogb0000000",
+      "title": "Drawing a coastline from soundings",
+      "durationSeconds": 640,
+      "views": 8800,
+      "description": "Map sources: https://maps.example/1"
+    },
+    {
+      "id": "fogb0000001",
+      "title": "How contour lines were surveyed",
+      "durationSeconds": 753,
+      "views": 6100,
+      "description": "Map sources: https://maps.example/2"
+    },
+    {
+      "id": "fogb0000002",
+      "title": "The map that showed an island that was not there",
+      "durationSeconds": 866,
+      "views": 15400,
+      "description": "Map sources: https://maps.example/3"
+    },
+    {
+      "id": "fogb0000003",
+      "title": "Folding a road map the old way",
+      "durationSeconds": 979,
+      "views": 4300,
+      "description": "Map sources: https://maps.example/4"
+    },
+    {
+      "id": "fogb0000004",
+      "title": "Why north is at the top",
+      "durationSeconds": 1092,
+      "views": 9900,
+      "description": "Map sources: https://maps.example/5"
+    },
+    {
+      "id": "fogb0000005",
+      "title": "Inking a hand-drawn town plan",
+      "durationSeconds": 1205,
+      "views": 5200,
+      "description": "Map sources: https://maps.example/6"
+    },
+    {
+      "id": "fogb0000006",
+      "title": "Reading an estate map",
+      "durationSeconds": 1318,
+      "views": 3700,
+      "description": "Map sources: https://maps.example/7"
+    },
+    {
+      "id": "fogb0000007",
+      "title": "Scale bars explained",
+      "durationSeconds": 731,
+      "views": 6600,
+      "description": "Map sources: https://maps.example/8"
+    },
+    {
+      "id": "fogb0000008",
+      "title": "Making a relief model from card",
+      "durationSeconds": 844,
+      "views": 7400,
+      "description": "Map sources: https://maps.example/9"
+    },
+    {
+      "id": "fogb0000009",
+      "title": "The surveyor's chain",
+      "durationSeconds": 957,
+      "views": 4100,
+      "description": "Map sources: https://maps.example/10"
+    },
+    {
+      "id": "fogb0000010",
+      "title": "Colours on a geology map",
+      "durationSeconds": 1070,
+      "views": 5800,
+      "description": "Map sources: https://maps.example/11"
+    }
+  ]
+}

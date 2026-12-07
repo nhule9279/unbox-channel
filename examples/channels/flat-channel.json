@@ -1,0 +1,110 @@
+{
+  "channel": {
+    "id": "UCfictionalQuietOrchard00",
+    "title": "Quiet Orchard Radio (fictional)",
+    "url": "https://channel.example/quiet-orchard-radio"
+  },
+  "source": "file",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example.",
+    "A flat channel: every long-form video is close to the channel's usual level."
+  ],
+  "videos": [
+    {
+      "id": "orch0000000",
+      "title": "Grafting an old apple tree",
+      "publishedAt": "2026-11-27T16:00:00.000Z",
+      "durationSeconds": 900,
+      "views": 5200,
+      "description": "Field notes: https://orchard.example/1"
+    },
+    {
+      "id": "orch0000001",
+      "title": "Pruning in the frost",
+      "publishedAt": "2026-11-20T16:00:00.000Z",
+      "durationSeconds": 997,
+      "views": 4900,
+      "description": "Field notes: https://orchard.example/2"
+    },
+    {
+      "id": "orch0000002",
+      "title": "A year of pear blossom",
+      "publishedAt": "2026-11-13T16:00:00.000Z",
+      "durationSeconds": 1094,
+      "views": 5600,
+      "description": "Field notes: https://orchard.example/3"
+    },
+    {
+      "id": "orch0000003",
+      "title": "Pressing cider by hand",
+      "publishedAt": "2026-11-06T16:00:00.000Z",
+      "durationSeconds": 1191,
+      "views": 5100,
+      "description": "Field notes: https://orchard.example/4"
+    },
+    {
+      "id": "orch0000004",
+      "title": "Bees in the orchard hedge",
+      "publishedAt": "2026-10-30T16:00:00.000Z",
+      "durationSeconds": 1288,
+      "views": 4700,
+      "description": "Field notes: https://orchard.example/5"
+    },
+    {
+      "id": "orch0000005",
+      "title": "Mending a dry stone wall",
+      "publishedAt": "2026-10-23T16:00:00.000Z",
+      "durationSeconds": 985,
+      "views": 5300,
+      "description": "Field notes: https://orchard.example/6"
+    },
+    {
+      "id": "orch0000006",
+      "title": "Planting a row of quinces",
+      "publishedAt": "2026-10-16T16:00:00.000Z",
+      "durationSeconds": 1082,
+      "views": 5000,
+      "description": "Field notes: https://orchard.example/7"
+    },
+    {
+      "id": "orch0000007",
+      "title": "Storing apples through winter",
+      "publishedAt": "2026-10-09T16:00:00.000Z",
+      "durationSeconds": 1179,
+      "views": 5450,
+      "description": "Field notes: https://orchard.example/8"
+    },
+    {
+      "id": "orch0000008",
+      "title": "The orchard after a storm",
+      "publishedAt": "2026-10-02T16:00:00.000Z",
+      "durationSeconds": 1276,
+      "views": 4800,
+      "description": "Field notes: https://orchard.example/9"
+    },
+    {
+      "id": "orch0000009",
+      "title": "Sharpening a pruning saw",
+      "publishedAt": "2026-09-25T16:00:00.000Z",
+      "durationSeconds": 973,
+      "views": 5150,
+      "description": "Field notes: https://orchard.example/10"
+    },
+    {
+      "id": "orch0000010",
+      "title": "Naming forgotten apple varieties",
+      "publishedAt": "2026-09-18T16:00:00.000Z",
+      "durationSeconds": 1070,
+      "views": 5050,
+      "description": "Field notes: https://orchard.example/11"
+    },
+    {
+      "id": "orch0000011",
+      "title": "Mulching with fallen leaves",
+      "publishedAt": "2026-09-11T16:00:00.000Z",
+      "durationSeconds": 1167,
+      "views": 4950,
+      "description": "Field notes: https://orchard.example/12"
+    }
+  ]
+}

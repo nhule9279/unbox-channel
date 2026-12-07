@@ -1,0 +1,238 @@
+{
+  "channel": {
+    "id": "UCfictionalVoltBench00000",
+    "title": "Volt Bench Repairs (fictional)",
+    "url": "https://channel.example/volt-bench-repairs"
+  },
+  "source": "file",
+  "fetchedAt": "2026-11-30T12:00:00.000Z",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example.",
+    "A steady channel with three videos well above its usual level, one upload too recent to count and one Short."
+  ],
+  "videos": [
+    {
+      "id": "voltnew0001",
+      "title": "Fixing a kettle switch",
+      "publishedAt": "2026-11-25T16:00:00.000Z",
+      "durationSeconds": 744,
+      "views": 900,
+      "description": "Schematics: https://bench.example/new"
+    },
+    {
+      "id": "volt0000000",
+      "title": "Rewiring a 1950s table lamp",
+      "publishedAt": "2026-10-26T16:00:00.000Z",
+      "durationSeconds": 620,
+      "views": 6100,
+      "description": "Schematics: https://bench.example/1"
+    },
+    {
+      "id": "volt0000001",
+      "title": "A radio that runs on a potato",
+      "publishedAt": "2026-10-19T16:00:00.000Z",
+      "durationSeconds": 709,
+      "views": 5800,
+      "description": "Schematics: https://bench.example/2"
+    },
+    {
+      "id": "volt0000002",
+      "title": "Why old fuses blew",
+      "publishedAt": "2026-10-12T16:00:00.000Z",
+      "durationSeconds": 798,
+      "views": 6400,
+      "description": "Schematics: https://bench.example/3"
+    },
+    {
+      "id": "voltsht0001",
+      "title": "Fuse test in 20 seconds",
+      "publishedAt": "2026-10-12T16:00:00.000Z",
+      "durationSeconds": 22,
+      "views": 2400
+    },
+    {
+      "id": "volt0000003",
+      "title": "Testing a valve amplifier",
+      "publishedAt": "2026-10-05T16:00:00.000Z",
+      "durationSeconds": 887,
+      "views": 5900,
+      "description": "Schematics: https://bench.example/4"
+    },
+    {
+      "id": "volt0000004",
+      "title": "Soldering without a bench",
+      "publishedAt": "2026-09-28T16:00:00.000Z",
+      "durationSeconds": 976,
+      "views": 6200,
+      "description": "Schematics: https://bench.example/5"
+    },
+    {
+      "id": "volt0000005",
+      "title": "The doorbell that rang itself",
+      "publishedAt": "2026-09-21T16:00:00.000Z",
+      "durationSeconds": 1065,
+      "views": 5700,
+      "description": "Schematics: https://bench.example/6"
+    },
+    {
+      "id": "volt0000006",
+      "title": "Repairing a cassette deck belt",
+      "publishedAt": "2026-09-14T16:00:00.000Z",
+      "durationSeconds": 1154,
+      "views": 6000,
+      "description": "Schematics: https://bench.example/7"
+    },
+    {
+      "id": "volt0000007",
+      "title": "Building a crystal set",
+      "publishedAt": "2026-09-07T16:00:00.000Z",
+      "durationSeconds": 1243,
+      "views": 31000,
+      "description": "Schematics: https://bench.example/8"
+    },
+    {
+      "id": "volt0000008",
+      "title": "Restoring a bakelite telephone",
+      "publishedAt": "2026-08-31T16:00:00.000Z",
+      "durationSeconds": 692,
+      "views": 5600,
+      "description": "Schematics: https://bench.example/9"
+    },
+    {
+      "id": "volt0000009",
+      "title": "Finding a short with a thermal camera",
+      "publishedAt": "2026-08-24T16:00:00.000Z",
+      "durationSeconds": 781,
+      "views": 6150,
+      "description": "Schematics: https://bench.example/10"
+    },
+    {
+      "id": "volt0000010",
+      "title": "How a dimmer switch works",
+      "publishedAt": "2026-08-17T16:00:00.000Z",
+      "durationSeconds": 870,
+      "views": 5950,
+      "description": "Schematics: https://bench.example/11"
+    },
+    {
+      "id": "volt0000011",
+      "title": "A clock radio from a skip",
+      "publishedAt": "2026-08-10T16:00:00.000Z",
+      "durationSeconds": 959,
+      "views": 6050,
+      "description": "Schematics: https://bench.example/12"
+    },
+    {
+      "id": "volt0000012",
+      "title": "Replacing capacitors in an old TV",
+      "publishedAt": "2026-08-03T16:00:00.000Z",
+      "durationSeconds": 1048,
+      "views": 5850,
+      "description": "Schematics: https://bench.example/13"
+    },
+    {
+      "id": "volt0000013",
+      "title": "Making a test lead set",
+      "publishedAt": "2026-07-27T16:00:00.000Z",
+      "durationSeconds": 1137,
+      "views": 19400,
+      "description": "Schematics: https://bench.example/14"
+    },
+    {
+      "id": "volt0000014",
+      "title": "The hum in my guitar amp",
+      "publishedAt": "2026-07-20T16:00:00.000Z",
+      "durationSeconds": 1226,
+      "views": 5750,
+      "description": "Schematics: https://bench.example/15"
+    },
+    {
+      "id": "volt0000015",
+      "title": "Wiring a shed safely to code",
+      "publishedAt": "2026-07-13T16:00:00.000Z",
+      "durationSeconds": 675,
+      "views": 6350,
+      "description": "Schematics: https://bench.example/16"
+    },
+    {
+      "id": "volt0000016",
+      "title": "Taking apart a toaster",
+      "publishedAt": "2026-07-06T16:00:00.000Z",
+      "durationSeconds": 764,
+      "views": 5650,
+      "description": "Schematics: https://bench.example/17"
+    },
+    {
+      "id": "volt0000017",
+      "title": "Why LEDs flicker",
+      "publishedAt": "2026-06-29T16:00:00.000Z",
+      "durationSeconds": 853,
+      "views": 6000,
+      "description": "Schematics: https://bench.example/18"
+    },
+    {
+      "id": "volt0000018",
+      "title": "Fixing a dead power bank",
+      "publishedAt": "2026-06-22T16:00:00.000Z",
+      "durationSeconds": 942,
+      "views": 13600,
+      "description": "Schematics: https://bench.example/19"
+    },
+    {
+      "id": "volt0000019",
+      "title": "An intercom for the garden",
+      "publishedAt": "2026-06-15T16:00:00.000Z",
+      "durationSeconds": 1031,
+      "views": 5900,
+      "description": "Schematics: https://bench.example/20"
+    },
+    {
+      "id": "volt0000020",
+      "title": "Calibrating a multimeter",
+      "publishedAt": "2026-06-08T16:00:00.000Z",
+      "durationSeconds": 1120,
+      "views": 6200,
+      "description": "Schematics: https://bench.example/21"
+    },
+    {
+      "id": "volt0000021",
+      "title": "The cheapest oscilloscope I own",
+      "publishedAt": "2026-06-01T16:00:00.000Z",
+      "durationSeconds": 1209,
+      "views": 5800,
+      "description": "Schematics: https://bench.example/22"
+    },
+    {
+      "id": "volt0000022",
+      "title": "Reviving a reel-to-reel",
+      "publishedAt": "2026-05-25T16:00:00.000Z",
+      "durationSeconds": 658,
+      "views": 6050,
+      "description": "Schematics: https://bench.example/23"
+    },
+    {
+      "id": "volt0000023",
+      "title": "Labelling a fuse box",
+      "publishedAt": "2026-05-18T16:00:00.000Z",
+      "durationSeconds": 747,
+      "views": 5950,
+      "description": "Schematics: https://bench.example/24"
+    },
+    {
+      "id": "volt0000024",
+      "title": "A torch from 1930",
+      "publishedAt": "2026-05-11T16:00:00.000Z",
+      "durationSeconds": 836,
+      "views": 6100,
+      "description": "Schematics: https://bench.example/25"
+    },
+    {
+      "id": "volt0000025",
+      "title": "Tidying a cable drawer",
+      "publishedAt": "2026-05-04T16:00:00.000Z",
+      "durationSeconds": 925,
+      "views": 6000,
+      "description": "Schematics: https://bench.example/26"
+    }
+  ]
+}

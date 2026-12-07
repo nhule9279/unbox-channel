@@ -1,0 +1,69 @@
+{
+  "channel": {
+    "id": "UCfictionalLanternRow0000",
+    "title": "Lantern Row Pottery (fictional)",
+    "url": "https://channel.example/lantern-row-pottery"
+  },
+  "source": "file",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example.",
+    "A young channel: fewer long-form videos than the 10-video minimum."
+  ],
+  "videos": [
+    {
+      "id": "lant0000000",
+      "title": "Throwing a tall jug on a kick wheel",
+      "publishedAt": "2026-11-27T16:00:00.000Z",
+      "durationSeconds": 812,
+      "views": 2100,
+      "description": "Notes: https://studio.example/1"
+    },
+    {
+      "id": "lant0000001",
+      "title": "Why my glaze crawled",
+      "publishedAt": "2026-11-15T16:00:00.000Z",
+      "durationSeconds": 644,
+      "views": 1400,
+      "description": "Notes: https://studio.example/2"
+    },
+    {
+      "id": "lant0000002",
+      "title": "Firing a wood kiln for the first time",
+      "publishedAt": "2026-11-03T16:00:00.000Z",
+      "durationSeconds": 1490,
+      "views": 3900,
+      "description": "Notes: https://studio.example/3"
+    },
+    {
+      "id": "lant0000003",
+      "title": "Trimming feet on twelve bowls",
+      "publishedAt": "2026-10-22T16:00:00.000Z",
+      "durationSeconds": 702,
+      "views": 1100,
+      "description": "Notes: https://studio.example/4"
+    },
+    {
+      "id": "lant0000004",
+      "title": "Mixing clay from a riverbank",
+      "publishedAt": "2026-10-10T16:00:00.000Z",
+      "durationSeconds": 958,
+      "views": 1700,
+      "description": "Notes: https://studio.example/5"
+    },
+    {
+      "id": "lant0000005",
+      "title": "Setting up a studio in a garage",
+      "publishedAt": "2026-09-28T16:00:00.000Z",
+      "durationSeconds": 1103,
+      "views": 900,
+      "description": "Notes: https://studio.example/6"
+    },
+    {
+      "id": "lsht0000001",
+      "title": "Glaze test in 30 seconds",
+      "publishedAt": "2026-11-15T16:00:00.000Z",
+      "durationSeconds": 31,
+      "views": 600
+    }
+  ]
+}
