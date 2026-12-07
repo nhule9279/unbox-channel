@@ -27,3 +27,7 @@ Changes made for Unbox:
 - sample.ts takes its two sample sizes directly instead of Unslop's Config.
 - Tests that used Unslop's scoring (auditChannel, checkThumbnails, DEFAULT_CONFIG) were removed or
   rewritten to check the snapshot only. The thumbnail distance threshold of 10 is written out in the test.
+- transcripts.ts keeps each line's start time (TranscriptSegment: startSeconds and text) from caption
+  tracks and the transcript panel, and no longer reads or writes a transcript cache: other people's
+  transcripts stay in memory for the run only. files.ts keeps cue start times from .srt and .vtt files.
+- types.ts adds Video.transcriptSegments and drops "cache" as a transcript source.

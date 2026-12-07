@@ -1,5 +1,11 @@
 // Video and ChannelSnapshot copied from unslop-channel@53cd10c (src/types.ts). Unslop's report types are not copied.
 
+/** One line of a transcript and the second of the video it starts at. */
+export interface TranscriptSegment {
+  startSeconds: number;
+  text: string;
+}
+
 export interface Video {
   id: string;
   title: string;
@@ -9,8 +15,13 @@ export interface Video {
   views?: number;
   /** Narration text, supplied by the channel owner or an adapter. */
   transcript?: string;
-  /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
-  transcriptSource?: "file" | "cache" | "captions" | "browser";
+  /**
+   * The transcript line by line with start times, when the source has them (captions, the transcript panel,
+   * a user's .srt or .vtt file). Held in memory for this run only: Unbox never writes another creator's transcript to disk.
+   */
+  transcriptSegments?: TranscriptSegment[];
+  /** Where the transcript came from: the user's file, a public caption track, or the video page read in a browser. */
+  transcriptSource?: "file" | "captions" | "browser";
   /** Why there is no transcript, when one was looked for. */
   transcriptStatus?: "no-captions" | "could-not-fetch";
   /** Whether YouTube lists captions for the video: none, open to a plain request, or served only to a browser. */
