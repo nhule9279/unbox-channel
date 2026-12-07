@@ -3,7 +3,7 @@
 - Issue: #6
 - PRD: R1 (Topic groups), R7 (a topic is a group measured over several videos), R8 (headline, inflection before/after), section 8 (group names are judgment)
 - Depends on: [2026-12-07-outperformer-label.md](2026-12-07-outperformer-label.md), [2026-12-07-top-vs-rest-and-length.md](2026-12-07-top-vs-rest-and-length.md)
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 ## What is measured
 

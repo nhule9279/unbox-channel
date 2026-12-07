@@ -1,6 +1,6 @@
-import { SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
-import { median } from "./stats.ts";
+import { median, ratioShown } from "./stats.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
 /**
@@ -125,7 +125,9 @@ const clock = (s: number) => {
 const count = (n: number | undefined) => (n === undefined ? "n/a" : n.toLocaleString("en-US"));
 const row = (v: VideoLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${v.durationSeconds !== undefined ? clock(v.durationSeconds) : "n/a"} | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
 
-const ratioRow = (v: RatioLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${count(Math.round(v.usualLevel))} | ${v.ratio.toFixed(1)}× | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
+/** The label as printed: "(provisional)" comes from the config flag, never typed into a template. */
+export const outperformerLabel = () => (OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer");
+const ratioRow = (v: RatioLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${count(Math.round(v.usualLevel))} | ${ratioShown(v.ratio).toFixed(1)}× | ${v.outperformer ? outperformerLabel() : ""} | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
 
 function usualLevelSection(t: ChannelTeardown): string[] {
   const u = t.usualLevel;
@@ -136,8 +138,10 @@ function usualLevelSection(t: ChannelTeardown): string[] {
     ...head,
     `Unbox estimate · not YouTube data. Usual level: median views of up to ${USUAL_LEVEL.window} videos before and ${USUAL_LEVEL.window} after, by upload order. ${u.measuredCount} of ${long} long-form videos measured.`,
     "",
-    "| Title | Views | Usual level | Ratio | Date |",
-    "|---|---|---|---|---|",
+    `${u.outperformer.count} of ${u.measuredCount} measured videos are at ${OUTPERFORMER.ratio.toFixed(1)}× or more${u.outperformer.count ? ` (outperformer${OUTPERFORMER.provisional ? ", provisional threshold" : ""})` : ""}.`,
+    "",
+    "| Title | Views | Usual level | Ratio | Label | Date |",
+    "|---|---|---|---|---|---|",
     ...u.videos.slice(0, t.top).map(ratioRow),
   ];
 }

@@ -5,7 +5,7 @@
 - Uses: [outperformer label](2026-12-07-outperformer-label.md), [top vs rest and length](2026-12-07-top-vs-rest-and-length.md), [title forms](2026-12-07-title-forms.md), [thumbnail patterns](2026-12-07-thumbnail-patterns.md), [topic groups](2026-12-07-topic-groups.md), [inflection point](2026-12-07-inflection-point.md); later R3 (#11), R4 (#12), R7 (#38), R9 (#35) when they land
 - Not in this spec: the chat summary inside agents (#41), the default command, first-run check and opening the report by itself (#32), the quote cap (#28)
 - Layout reference: the sample report in `.github/assets/report.png` (fictional channel), reviewed in the project chat
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07 (#49)
 
 ## Shape of the work
 
