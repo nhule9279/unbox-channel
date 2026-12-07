@@ -129,4 +129,7 @@ test("upload gap: a gap that spans an undated upload counts per upload, not as o
   assert.equal(medianGapDays(dates, 0.8), undefined);
   // Fully dated weekly uploads read as 7.
   assert.equal(medianGapDays([0, 7 * DAY, 14 * DAY, 21 * DAY], 0.8), 7);
+  // A side with too few dated videos says so, not that dates need an API key.
+  const s = channel(60, step(33), (j) => (j >= 13 && j <= 22 ? { publishedAt: undefined } : {}));
+  assert.match(inflectionLines(inflection(s, NOW, [])).join("\n"), /Upload gap: before n\/a \(fewer than 80% of the videos on that side are dated\), after 7 days/);
 });

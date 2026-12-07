@@ -159,7 +159,7 @@ export function inflectionLines(r: Inflection): string[] {
   for (const c of r.changes) out.push(`- ${c.label}: before ${c.before[0]} of ${c.before[1]}, after ${c.after[0]} of ${c.after[1]}${c.judgment ? " · judgment" : ""}`);
   const lenOf = (x: number | undefined) => (x === undefined ? "n/a" : clock(x));
   out.push(`- Median length: before ${lenOf(s.lengthSeconds[0])}, after ${lenOf(s.lengthSeconds[1])}`);
-  const gapOf = (x: number | undefined) => (x === undefined ? "n/a (no dates without an API key)" : `${Math.round(x)} days`);
+  const gapOf = (x: number | undefined) => (x === undefined ? `n/a (fewer than ${Math.round(INFLECTION.datedShareForCadence * 100)}% of the videos on that side are dated)` : `${Math.round(x)} days`);
   out.push(`- Upload gap: before ${gapOf(s.gapDays[0])}, after ${gapOf(s.gapDays[1])}`);
   return out;
 }
