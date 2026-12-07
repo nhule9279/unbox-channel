@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), the user's own channel next to the reference (R9), and changes since the last run (R10). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -9,6 +9,8 @@ Status: living document. The maintainer's Notion page is the source of truth; th
 Unbox answers one question: *What's working in my niche, and what do I need to do differently?*
 
 A creator gives Unbox one or a few reference channels. Unbox takes each channel apart layer by layer: upload cadence, title forms, top and newest videos, topic groups, length, videos that did well against the channel's own usual level. It then reads the transcripts of 10 representative videos to describe the hook, structure and pace. The result is a **breakdown** in two parts: **keep** (the system worth learning) and **change to stand apart** (what would make your channel a copy). Every line says how often it was seen, for example "seen in 7 of 10 videos", with the videos as evidence. Creators can then check their own draft titles against the channels they studied before making a video.
+
+Getting there takes one sentence: the creator types or pastes a channel, and the report opens by itself. Its first screen sums up the channel in under a minute; every line opens its evidence in one click; and a share card lets the creator show what they learned and their own angle, without turning the report into a verdict on someone else's channel.
 
 Promise: **"Learn from top channels without becoming a copy."** Tagline: **"Learn the system, change what makes you a copy."**
 
@@ -45,6 +47,8 @@ Not a target user: someone who wants to imitate another channel, or wants a tool
 - **G5. Honest about evidence.** Before calibration, every label or level is marked "provisional" and shown next to its count. Below the data minimum, "Not measured" with the reason.
 - **G6. Private and free.** Runs locally, no account, no telemetry, no paid key required. `YOUTUBE_API_KEY` is optional.
 - **G7. Agent-neutral.**
+- **G8. One sentence to a report.** After a one-time install, one command or one sentence with a channel produces the report and opens it. No required setup step, no confirmation to wait for; anything to fix is asked only when it blocks the run.
+- **G9. Worth keeping and sharing.** The report leads with a one-screen summary and a clear next step, shows its evidence, and can be shared as a card about what the creator learned, never as a rating of the reference channel.
 
 ### Non-goals
 
@@ -71,7 +75,7 @@ Binding. A change that breaks a principle is not merged.
 6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.
 7. **Every "change" line has a basis.** Each line states the measured signal, the policy section and official example it is compared with (`docs/policy-map.md`), and the level of evidence ("official example", "creators' reports", "inference only"). YouTube publishes no numeric thresholds; every threshold is Unbox's.
 8. **No one else's work leaves the user's machine, and reports quote only what is needed.** Transcripts and public preview frames (storyboards) read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Reports never re-output images. Reports may quote a short verbatim line as evidence: the hook line, and the opening line of a section the breakdown names, each with its timestamp and video. Cap (proposed, set in the R4 spec): one sentence of at most 25 words per quote, at most 5 quotes per video, and never more than 10% of that video's transcript words; never a full script and never two consecutive sections.
-9. **Runs only when asked.** Each command says what it will read before it reads it; nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
+9. **Runs only when asked.** Each command says what it will read before it reads it; it does not wait for a confirmation unless the user asks it to (`--confirm`). Nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
 10. **Open thresholds.** Printed by `explain`, adjustable in configuration.
 11. **Read-only.** Never posts, edits or changes anything on any channel.
 
@@ -86,6 +90,9 @@ Binding. A change that breaks a principle is not merged.
 | R5 | Differentiation check | Yes, titles only |
 | R6 | Visual teardown from preview frames | Later |
 | R7 | Topic suggestions from existing breakdowns | Later |
+| R8 | Report experience: one-screen summary, evidence in one click, how to unlock each "Not measured", share card | Yes |
+| R9 | Your channel next to the reference channels (`--mine`) | Yes |
+| R10 | Changes since the last run of the same breakdown | Yes |
 
 ### R1. Channel teardown
 
@@ -113,7 +120,7 @@ Binding. A change that breaks a principle is not merged.
 ### R2. Channel breakdown
 
 1. Unbox pre-selects 10 videos: the 5 most viewed in the last 12 months and the 5 newest, long-form only, without duplicates (on a duplicate, take the next one). The date used for the 12-month filter is exact with an API key; without a key it is read from the candidates' video pages.
-2. The CLI prints the 10 videos it will read and the sources it will use before it runs. The user drops or swaps videos with flags (`--drop`, `--add`) or by answering in the agent.
+2. Unbox prints the 10 videos it will read and the sources it will use, then starts without waiting (amended 2026-12-07; `--confirm` restores the pause). The user drops or swaps videos afterwards, with flags (`--drop 4`, `--add <video>`) or by telling the agent, and the breakdown runs again on the new set, reusing what the local cache already holds.
 3. Unbox reads the 10 transcripts (R4, section 8), analyses each video and returns the breakdown (R3). Each pattern says "seen in N of 10".
 4. **Go deeper:** `--more 10` adds the next 10 videos (next top in 12 months, then next newest). The only limit is the spacing of requests so that YouTube does not block them.
 
@@ -168,6 +175,39 @@ Timestamps are needed: the transcript reader copied from Unslop must keep each s
 
 Checking a draft script against reference channels comes in a later version.
 
+### R8. Report experience and sharing
+
+**Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The channel teardown (R1) prints within seconds; the breakdown fills in while transcripts are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
+
+**First screen (summary).**
+
+- A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
+- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3.
+- The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)".
+- Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
+
+**Evidence in one click.** Each line opens its videos, timestamps and short quotes (within the cap of principle 8); in the HTML report a timestamp links to the public video at that second.
+
+**How to unlock.** Every "Not measured" states its reason and, when there is one, the action that would measure it (an API key, a transcript file, more channels, waiting for videos to pass 28 days). "Nothing for you to do" when only calibration can change it.
+
+**Share card.** `unbox share` (or the button in the HTML report) makes a 1200×630 image and a text version about what the user learned: up to 3 Keep lines, up to 3 Change lines, each with its count, and the user's own angle in one line they type. Rules:
+
+- The reference channel's name is hidden by default ("a channel in my niche"); the user may show it.
+- No views, ratios, outperformer labels or other numbers about the reference channel's performance; no ranking; no comparison of channels by success.
+- The card carries "Counts from public data · patterns, not causes · not a rating of any channel".
+
+The full report stays on the user's machine; `--html <file>` exports it only when the user asks.
+
+**Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1).
+
+### R9. Your channel next to the reference
+
+`--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **looks alike** (inside the reference channel's range for a "change" pattern: change it), **shares the system** (inside the range for a "keep" pattern: fine to keep) or **differs**. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
+
+### R10. Changes since the last run
+
+When a breakdown is run again for the same channels (only when the user runs it), the report lists what changed since the saved breakdown: new videos, videos that moved above or below the outperformer ratio, "keep" and "change" lines that appeared, disappeared or changed count, and new gaps in cadence. Nothing is tracked in the background. Re-running every saved channel at once is the separate `watch` candidate (section 14, item 11).
+
 ### R6, R7 (after v0.1)
 
 - **R6. Visual teardown:** frame layout, cut pace and picture type (stock, AI, maps, text) from public preview images (storyboards); few frames, low resolution, cached on the user's machine for 7 days, no images returned in any report.
@@ -177,13 +217,13 @@ Checking a draft script against reference channels comes in a later version.
 
 | Surface | What it is |
 | --- | --- |
-| CLI | `npx unbox-channel channel <channel...>` (R1), `breakdown <channel>` (R2, R3), `video <video>` (R4), `diff --title "..." --against <breakdown.json>` (R5), `explain`, `setup` |
+| CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1 only), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain`, `setup` (optional: the first run checks the machine by itself) |
 | MCP server | `npx -y unbox-channel mcp`. Read-only tools: `teardown_channel`, `break_down_channel`, `teardown_video`, `check_differentiation`, `explain_signal` |
 | Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording) |
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server |
 | Library | `import` from `unbox-channel` |
 
-Output: Markdown, JSON, self-contained HTML. Published to npm and the MCP Registry after calibration.
+Output: Markdown, JSON, self-contained HTML; the HTML report opens by itself at the end of a run (`--no-open` to skip). In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Published to npm and the MCP Registry after calibration.
 
 ## 7. Videos that did well
 
@@ -222,6 +262,8 @@ When the agent labels something (beats, premises), code does the counting and re
 | A pattern in "keep" | Seen in at least half of the readable videos | Not shown; the number of patterns tried is still printed |
 | Video teardown against the channel | 5 videos of the same channel with analysis results | Only the video's own numbers |
 | Thumbnails | 10 thumbnails downloaded | "Not measured" |
+| Your channel (R9) | 5 long-form videos | "Not measured" |
+| Changes since the last run (R10) | A saved breakdown of the same channels | Not shown |
 
 ## 10. Calibration plan
 
@@ -244,6 +286,7 @@ Goal: before removing the "provisional" mark from the "outperformer" label, the 
 - Runs only when the user types a command or an agent calls a tool; no background scanning.
 - Spaces out requests, stops at the first refusal and says so in the report; no retry loops.
 - Does not write other people's video or audio to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts and preview frames read from public pages (7 days), analysis results, breakdown JSON. Reports never contain images and quote only within the cap of principle 8.
+- Sharing is the user's choice: nothing is uploaded. The share card hides the reference channel's name by default and carries no numbers about its performance (R8).
 - No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
 - Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
 
@@ -271,6 +314,8 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 | False patterns from a small sample (10 videos) | Wrong suggestions | Minimums, go deeper, permutation test for comparisons, "No clear pattern" |
 | Used to imitate another channel | The user's channel becomes a copy; harm to the reference channel | Mandatory "change" part, quotes capped and only as evidence, no full script, draft title check |
 | Read as judging the reference channel | Harm to other creators | Wording is about the user's channel; no risk rating of others; no leaderboards |
+| A shared report becomes a public verdict on the reference channel | Harm to other creators; trust in Unbox | The share card is about what the user learned and their own angle; the reference name is hidden by default; no views, ratios or rankings of the reference channel on the card; the full report is exported only on request |
+| Starting without confirmation reads videos the user did not want | Wasted requests | The list is printed before reading; `--drop` / `--add` rerun on the cache; `--confirm` restores the pause |
 | YouTube blocks or changes its pages | No-key mode breaks | Ingest has its own tests and degrades to "could not fetch"; paste-a-transcript path; API key |
 | YouTube terms | Reputation | No video downloads, no bypassing blocks, a plain README |
 | "Unbox" confused with unboxing videos | Hard to find | Always paired with "Channel Teardown" in descriptions and keywords |
@@ -296,3 +341,7 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 9. **Short quotes as evidence.** The hook line and section openers, with timestamps, "just enough, no more, no less". Replaces the earlier 10-word cap. Decided 2026-12-07; the exact cap is set in the R4 spec.
 10. **Recurrence level instead of any score.** High, medium or low from the count, always next to "seen in N of M". Still no viral score and no view or revenue prediction; still no public rankings; fixtures stay fictional. Decided 2026-12-07.
 11. **`watch` command.** Open. A candidate for after v0.1: re-runs the teardown of saved reference channels and reports what is new since the last run, only when the user types it, never in the background. Not in v0.1.
+12. **One sentence to a report.** Decided by the maintainer on 2026-12-07: the default command is the breakdown, the first run checks the machine by itself, the report opens by itself, and R2 no longer waits for the user to confirm the 10 videos (the list is still printed first; `--confirm` restores the pause).
+13. **Report experience and share card (R8).** Decided 2026-12-07: one-screen summary, evidence in one click, an unlock action for each "Not measured", and a share card about what the user learned, with the reference channel's name hidden by default and no numbers about its performance.
+14. **Your channel next to the reference (R9).** Added to v0.1 on 2026-12-07.
+15. **Changes since the last run (R10).** Added to v0.1 on 2026-12-07, for a breakdown the user runs again. Re-running every saved channel (`watch`, item 11) stays open.

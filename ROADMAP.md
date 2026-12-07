@@ -22,6 +22,10 @@ Nothing released yet.
 - **R3 Keep / change to stand apart:** every line "seen in N of M" with a recurrence level (high, medium, low, provisional until calibration), policy and evidence level.
 - **R4 Video teardown:** hook, structure, pace, with timestamps; short quotes as evidence (hook line, section openers) within a fixed cap.
 - **R5 Differentiation check:** draft titles against saved breakdowns.
+- **One sentence to a report:** default command is the breakdown, first-run check, the report opens by itself, no wait for confirmation.
+- **R8 Report experience:** one-screen summary, evidence in one click, how to unlock each "Not measured", share card that is not a rating of the reference channel.
+- **R9 Your channel next to the reference** (`--mine`).
+- **R10 Changes since the last run** of the same breakdown.
 - **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
 - **Calibration** on the maintainer's machine (removes the "provisional" marks it supports), then the first release.
 

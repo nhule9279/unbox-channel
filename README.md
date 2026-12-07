@@ -14,6 +14,9 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 - **Channel breakdown** of 10 representative videos: **keep** and **change to stand apart**, each line with a count, a recurrence level (high, medium, low) and evidence.
 - **Video teardown**: hook, structure and pace, with timestamps and a short quote of the hook line and section openers as evidence.
 - **Differentiation check** of your draft titles against the channels you broke down.
+- **Your channel next to theirs** (`--mine`), and what changed when you run it again.
+
+One sentence or one command with a channel is enough: the report opens by itself. Its first screen sums up the channel, every line opens its evidence, and a share card shows what you learned and your own angle, without the other channel's numbers or name unless you add it.
 
 ## Try it
 
