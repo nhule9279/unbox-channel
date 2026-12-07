@@ -8,6 +8,11 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 
 - **0.1.0** (early release on npm): the `channel` command, which lists the most viewed and newest long-form videos and views relative to the channel's usual level (sorted, not labelled). Not yet run on the calibration sample.
 
+## On main, not yet released
+
+- **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, and the inflection point (provisional).
+- **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
+
 ## Now
 
 1. **PRD v0.1.** Approved; English copy in [docs/PRD.md](docs/PRD.md).
