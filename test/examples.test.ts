@@ -11,7 +11,7 @@ const path = (name: string) => `${DIR}/${name}`;
 
 test("every example channel loads, is marked fictional and uses only *.example URLs", () => {
   const files = readdirSync(DIR).filter((f) => f.endsWith(".json")).sort();
-  for (const name of ["fictional-channel.json", "flat-channel.json", "no-dates-channel.json", "rising-channel.json", "small-channel.json"]) assert.ok(files.includes(name), name);
+  for (const name of ["fictional-channel.json", "flat-channel.json", "no-dates-channel.json", "outliers-channel.json", "rising-channel.json", "small-channel.json"]) assert.ok(files.includes(name), name);
   for (const name of files) {
     const raw = readFileSync(path(name), "utf8");
     for (const url of raw.match(/https?:\/\/[^\s"]+/g) ?? []) assert.match(new URL(url).hostname, /\.example$/, `${name}: ${url}`);
@@ -57,4 +57,23 @@ test("the channel without dates has no exact upload date and says so", () => {
   assert.equal(t.dated, 0);
   assert.equal(t.firstUpload, undefined);
   assert.ok(t.limits.includes(`Only 0 of ${t.videos} videos have an exact upload date, so the first upload date is the earliest of those.`));
+});
+
+test("the outliers channel has 20+ videos old enough for a usual level, and three clear outliers", () => {
+  const s = loadSnapshot(path("outliers-channel.json"));
+  assert.ok(s.fetchedAt, "fetchedAt is the reference time for video age");
+  const now = Date.parse(s.fetchedAt!);
+  // Long-form, views known, at least 28 days old: the eligibility rules of the usual-level spec.
+  const eligible = s.videos.filter((v) => v.durationSeconds! > 180 && typeof v.views === "number" && now - Date.parse(v.publishedAt!) >= 28 * 86400000);
+  assert.ok(eligible.length >= 20, `${eligible.length} eligible`);
+  assert.ok(s.videos.length > eligible.length, "a Short or a recent video is there to be left out");
+  // Up to 10 eligible neighbours each side by upload order, at least 5: videos at 2x or more of that median.
+  const high = eligible.flatMap((v, i) => {
+    const k = Math.min(10, i, eligible.length - 1 - i);
+    if (k < 5) return [];
+    const usual = median([...eligible.slice(i - k, i), ...eligible.slice(i + 1, i + 1 + k)].map((n) => n.views!))!;
+    assert.ok(usual >= 100);
+    return v.views! / usual >= 2 ? [v.id] : [];
+  });
+  assert.equal(high.length, 3, high.join(", "));
 });
