@@ -12,7 +12,7 @@ npm run build
 node dist/cli.js channel --from examples/channels/fictional-channel.json
 ```
 
-Thresholds will live in `src/config.ts` once the first threshold is added. A change to how a signal is computed updates `src/explain.ts` (once it exists) in the same pull request.
+Thresholds live in `src/config.ts`. A change to how a signal is computed updates its entry in `src/explain.ts` in the same pull request.
 
 ## Where things live
 

@@ -4,7 +4,7 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: early work.** Nothing is released yet. Today the repository has the public-page reader and a first `channel` command that lists the most viewed and newest long-form videos. The plan is in [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: early work.** Nothing is released yet. Today the repository has the public-page reader and a first `channel` command that lists the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). The plan is in [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 ## What you get (planned for v0.1)
 
