@@ -32,15 +32,17 @@ A trait is reported as **"more common among top videos (provisional)"** when all
 
 1. At least 3 top videos have it (`TOP_VS_REST.minTopWithTrait`).
 2. `share(top) − share(rest) ≥ 20` percentage points (`TOP_VS_REST.minDifferencePoints`).
-3. It passes a permutation test: the top/rest labels are shuffled 1,000 times among the compared videos, with a fixed seed, and the shuffled difference is at least the real difference in few enough shuffles (below).
+3. It passes a permutation test: the top/rest labels are shuffled S times (S = 1,000 as in the PRD, more when many traits are tried, below) among the compared videos, with a fixed seed, and the shuffled difference is at least the real difference in few enough shuffles (below).
 
-**p-value:** `p = (1 + shuffles with difference ≥ real) / (1 + 1,000)`.
+**p-value:** `p = (1 + shuffles with difference ≥ real) / (1 + S)`.
 
-**Correction for the number of traits tried (proposed, open question 1).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Proposal: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed). With 1,000 shuffles the smallest possible p is about 0.001, enough for up to about 50 traits. The report prints "N traits tried; significance corrected for N" so the reader sees it.
+**Correction for the number of traits tried (proposed, open question 1).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Proposal: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed).
+
+**Enough shuffles for the traits tried.** The smallest possible p is `1 / (shuffles + 1)`, and with Holm the first trait needs `p ≤ 0.05 / m`. So the number of shuffles is `S = max(1,000, ceil(2 × m / 0.05))`, that is 40 per trait: 1,000 up to 25 traits, 4,000 for 100 traits. Without this, past about 50 traits nothing could ever pass and the report would say "no trait is clearly more common" for a reason that is not about the data. The cost is small (a shuffle is a pass over a few hundred booleans). The report prints "N traits tried; significance corrected for N" so the reader sees it.
 
 Only the "more common among top videos" direction is reported, as the PRD says. Traits less common among top videos are not reported (that would double the traits tried for little use).
 
-**Randomness:** a small seeded generator (mulberry32) in `src/stats.ts`, seed `TOP_VS_REST.seed` (fixed constant), shuffles by Fisher–Yates. The shuffle order depends only on the seed and the video order (snapshot order), so the same snapshot always gives the same p-values. Each trait uses the same 1,000 shuffles.
+**Randomness:** a small seeded generator (mulberry32) in `src/stats.ts`, seed `TOP_VS_REST.seed` (fixed constant), shuffles by Fisher–Yates. The shuffle order depends only on the seed and the video order (snapshot order), so the same snapshot always gives the same p-values. Each trait uses the same shuffles.
 
 ### Output
 
@@ -53,7 +55,7 @@ Wording: "more common among top videos", "N of M top videos vs K of L others". N
 ### Configuration
 
 ```ts
-export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDifferencePoints: 20, shuffles: 1000, alpha: 0.05, seed: 20261207, correction: "holm" } as const;
+export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDifferencePoints: 20, minShuffles: 1000, shufflesPerTrait: 40, alpha: 0.05, seed: 20261207, correction: "holm" } as const;
 ```
 
 ## Part 2. Length
@@ -85,7 +87,8 @@ Tests on fictional fixtures:
 6. **Unknown values:** a trait unknown for some videos counts only the known ones, and says "of N" with the right N.
 7. **Constant trait:** not tried and not counted.
 8. **Determinism:** two runs give identical JSON, p-values included.
-9. **Length periods:** a no-key fixture uses blocks of 10; an API fixture with dates uses quarters.
+9. **Many traits:** a fixture with 120 traits tried and one strong real trait reports it (the shuffle count grows to 4,800), and the report prints the shuffle count.
+10. **Length periods:** a no-key fixture uses blocks of 10; an API fixture with dates uses quarters.
 
 ## Open questions
 

@@ -61,7 +61,7 @@ Top vs rest lines, through the comparison: "Large text (estimated): 5 of 5 top v
 
 **For R3:**
 
-- When the largest family holds at least 50% of measured thumbnails (proposed), it is a Change line: "Thumbnail family used in 26 of 41 videos (same layout by perceptual hash). If your thumbnails share this layout, your channel will look like this one", policy Generic or Repetitive Content, evidence level "creators' reports", label `measured`.
+- When the largest family holds at least 50% of measured thumbnails (proposed), it is a Change line: "Thumbnail family used in 26 of 41 videos (same layout by perceptual hash). If your thumbnails share this layout, your channel will look like this one", policy Generic or Repetitive Content, evidence level "creators' reports". The count is `measured`; the sentence after it is a risk stated with its policy basis and evidence level (PRD R3 wording), not a measured outcome, and the report prints it that way.
 - A family with a layout trait that the channel's thumbnails share (for example a fixed big shape or split in the same family) is passed to the R3 spec as a candidate for What not to copy, where the agent describes the layout (`measured + judgment`). The wording of that part belongs to the R3 spec.
 
 Evidence for every line: the videos (title and link to the public video page), never the thumbnail.

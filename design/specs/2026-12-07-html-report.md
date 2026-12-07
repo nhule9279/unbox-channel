@@ -32,11 +32,13 @@ One sentence chosen by code from fixed templates. The **first** template whose c
 |---|---|---|
 | H1 | 2+ channels and a pattern seen in at least 2 of them | "{n} of {m} channels share this: {pattern phrase}" |
 | H2 | Inflection found | "This channel's usual level rose about {rise}× around {where} and stayed there (provisional)" |
-| H3 | A top-vs-rest trait reported (lowest p first, then largest difference) | "{a} of the {b} videos furthest above this channel's usual level {trait phrase}, vs {c} of {d} others" |
-| H4 | A Keep line with recurrence high (R3, once it exists) | "{keep phrase}, in {n} of {m} videos read" |
+| H3 | A top-vs-rest trait reported (lowest p first, then largest difference) | "{a} of the {b} videos furthest above this channel's usual level {trait phrase}, vs {c} of {d} others (provisional)" |
+| H4 | A Keep line with recurrence high (R3, once it exists) | "{keep phrase}, in {n} of {m} videos read · recurrence high (provisional)" |
 | H5 | A title frame in at least 30% of titles | "{n} of {m} titles share one title frame: {pattern}" |
 | H6 | Usual level measured | "No clear pattern yet: {m} long-form videos, {k} at 3.0× or more (provisional)" |
 | H7 | Otherwise | "No clear pattern: {reason of the first Not measured}" |
+
+Every template that rests on the usual level (H2, H3, H6) is printed with a fixed line under the headline: "Unbox estimate · not YouTube data". Every template that rests on a provisional threshold (the 3× label, a recurrence level, the inflection rule, the top-vs-rest rule) ends with "(provisional)". The wording test (test 3) checks both for every template.
 
 Each trait, group and frame module provides its **trait phrase** in fixed words ("have a number in the title", "are in the group 'radio · crystal'", "use large text on the thumbnail (estimated)"). The template list and the phrases live in `src/report/headline.ts`; a test runs every template with every phrase and checks for banned words (CONTRIBUTING rule 3) and that numbers come only from the report data.
 
@@ -145,6 +147,7 @@ The Not measured section is a few lines at the end: "{part}: {reason}. {unlock}"
 
 - Title: "What I learned from a channel in my niche" (several: "from 3 channels in my niche"). With `--show-name`: "… from {channel title}".
 - Up to 3 Keep lines and up to 3 Change lines, the same phrases as the summary, each with its "N of M". Quotes are removed from card lines: a line that carries a quote in the report uses its quote-free phrase on the card.
+- Top-vs-rest lines ("more common among top videos") are never on the card, because they rest on the outperformer grouping the card must not show. Keep lines on the card come only from R3 (counts over the videos read); before R3 lands, the card has no Keep column and says "Keep: run a breakdown first".
 - "My angle: {the user's line}" when `--angle` is given (at most 120 characters, cut with "…"); otherwise no angle line.
 - Footer, fixed: "Counts from public data · patterns, not causes · not a rating of any channel".
 - A small "Made with Unbox" mark.
@@ -172,7 +175,7 @@ PNG rendering (open question 1): proposed `@resvg/resvg-wasm` with one bundled o
 5. **Unlock registry:** every reason code used by a part is in the registry.
 6. **Evidence:** every summary line has an evidence id that resolves to at least one video; timestamp links use `&t={s}s`.
 7. **HTML safety:** no `<script`, no external `src`, no `data:image`, no `i.ytimg.com`; escaped hostile titles; CSP meta present.
-8. **Share card limits:** for every fixture, the card text contains no "×", no "views", no "outperformer", no "usual level", no channel title or handle (default), and every number on it is inside an "N of M"; with `--show-name` the title appears; the footer is always there; the SVG has no `<image>`.
+8. **Share card limits:** for every fixture, the card text contains no "×", no "views", no "outperformer", no "usual level", no "top videos", no "above", no channel title or handle (default), and every number on it is inside an "N of M"; with `--show-name` the title appears; the footer is always there; the SVG has no `<image>`.
 9. **Determinism:** same inputs, byte-identical HTML and SVG (the report date comes from the snapshot's `fetchedAt`, not the clock).
 
 ## Open questions
