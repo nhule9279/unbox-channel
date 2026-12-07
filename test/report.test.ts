@@ -137,3 +137,45 @@ test("the CLI saves the report in the cache folder, prints its path, and copies 
   assert.ok(existsSync(saved));
   assert.equal(read(copy, "utf8"), read(saved, "utf8"));
 });
+
+test("test 8: the share card shows no performance numbers, hides the channel name by default, and keeps its footer", async () => {
+  const { buildCard, cardText, renderCardSvg, CARD_FOOTER } = await import("../src/report/card.ts");
+  const examples = ["outliers-channel", "rising-channel", "flat-channel", "fictional-channel"].map((n) => example(n));
+  for (const s of [...examples, withTop]) {
+    const r = buildReport(teardownChannel(s, { now: NOW }), { frame: { pattern: "[-ing word] a […]", titles: s.videos.slice(0, 12).map((v) => v.id), of: 20 }, keep: [{ id: "r3:hook", text: "Fault or goal named before 0:25", count: [8, 9], kind: "measured", evidence: [] }] });
+    const card = buildCard(r, { angle: "I fix things live" });
+    const text = cardText(card);
+    const svg = renderCardSvg(card);
+    for (const out of [text, svg]) {
+      assert.doesNotMatch(out, /×|views|outperformer|usual level|top videos|above/i);
+      assert.ok(!out.includes(s.channel.title), "channel name hidden");
+      assert.ok(out.includes(CARD_FOOTER));
+    }
+    // Every number on the card sits inside an "N of M" or the fixed hook time of the Keep line.
+    const numbers = text.replace(/\d+ of \d+/g, "").replace(/0:25/g, "").match(/\d/g);
+    assert.equal(numbers, null, text);
+    assert.doesNotMatch(svg, /<image/);
+    assert.ok(buildCard(r).keep.every((k) => !/more common/.test(k)));
+  }
+  const shown = buildCard(buildReport(teardownChannel(withTop, { now: NOW })), { showName: true });
+  assert.equal(shown.title, "What I learned from Fictional");
+  assert.equal(buildCard(buildReport(teardownChannel(withTop, { now: NOW })), { angle: "x".repeat(200) }).angle!.length, 120);
+});
+
+test("the share command draws a 1200×630 PNG from the last report and prints the text version", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, readFileSync: read } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const dir = mkdtempSync(join(tmpdir(), "unbox-share-"));
+  const env = { ...process.env, UNBOX_CACHE_DIR: dir };
+  execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", "examples/channels/outliers-channel.json"], { env, stdio: "ignore" });
+  const out = join(dir, "card.png");
+  const text = execFileSync(process.execPath, ["src/cli.ts", "share", "--angle", "My own repairs, live", "--out", out], { env, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+  assert.match(text, /^What I learned from a channel in my niche/);
+  assert.match(text, /My angle: My own repairs, live/);
+  const png = read(out);
+  assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]);
+  assert.equal(png.readUInt32BE(16), 1200);
+  assert.equal(png.readUInt32BE(20), 630);
+});

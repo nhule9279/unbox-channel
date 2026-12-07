@@ -31,3 +31,12 @@ Changes made for Unbox:
   tracks and the transcript panel. Its cache keeps those lines with their times as versioned JSON for
   7 days (Unslop kept plain text with no expiry). files.ts keeps cue start times from .srt and .vtt files.
 - types.ts adds Video.transcriptSegments.
+
+Bundled font
+------------
+assets/fonts/Inter-SemiBold.ttf is Inter (SemiBold), Copyright 2020 The Inter Project Authors
+(https://github.com/rsms/inter), licensed under the SIL Open Font License, Version 1.1
+(assets/fonts/OFL.txt). It is used only to draw the share card.
+
+Share card rendering uses @resvg/resvg-wasm (https://github.com/yisibl/resvg-js), licensed under
+the Mozilla Public License 2.0, as an unmodified npm dependency.
