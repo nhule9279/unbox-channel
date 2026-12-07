@@ -1,7 +1,7 @@
 // Channels and videos are invented. No real channel or video is named.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { USUAL_LEVEL } from "../src/config.ts";
+import { SHORTS_MAX_SECONDS, USUAL_LEVEL } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
 import { usualLevel, type UsualLevel } from "../src/signals/usual-level.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
@@ -28,6 +28,7 @@ const check = (s: ChannelSnapshot, u: UsualLevel) => assert.equal(total(u), s.vi
 test("the thresholds are the ones in the approved spec", () => {
   assert.deepEqual(USUAL_LEVEL, { window: 10, minPerSide: 5, minEligible: 20, minAgeDays: 28, minUsualLevel: 100 });
   for (const key of Object.keys(USUAL_LEVEL)) assert.match(EXPLAIN["usual-level"]!, new RegExp(String(USUAL_LEVEL[key as keyof typeof USUAL_LEVEL])), key);
+  assert.match(EXPLAIN["usual-level"]!, new RegExp(`over ${SHORTS_MAX_SECONDS} seconds`));
 });
 
 test("case 1: a flat channel gives ratios close to 1, in a stable order", () => {

@@ -41,8 +41,15 @@ export interface UsualLevel {
 const DAY_MS = 86_400_000;
 const dateOf = (s: string | undefined) => (s === undefined ? undefined : Number.isNaN(Date.parse(s)) ? undefined : Date.parse(s));
 
+const noneExcluded = (): UsualLevel["excluded"] => ({ short: 0, lengthUnknown: 0, viewsUnknown: 0, tooRecentOrAgeUnknown: 0, channelBelowMinimum: 0, tooCloseToEdge: 0, usualLevelUnder100: 0 });
+
+/** The result when the part cannot be computed at all, for example with no reference time. */
+export function notMeasuredUsualLevel(reason: string): UsualLevel {
+  return { measured: false, measuredCount: 0, eligible: 0, excluded: noneExcluded(), notMeasured: reason, videos: [] };
+}
+
 export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): UsualLevel {
-  const excluded = { short: 0, lengthUnknown: 0, viewsUnknown: 0, tooRecentOrAgeUnknown: 0, channelBelowMinimum: 0, tooCloseToEdge: 0, usualLevelUnder100: 0 };
+  const excluded = noneExcluded();
   const oldEnough = now - cfg.minAgeDays * DAY_MS;
   // Newest first. Once a video dated old enough is passed, every older video in upload order is old enough too.
   let olderThanCutoff = false;

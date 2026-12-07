@@ -1,5 +1,5 @@
 import { SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
-import { usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
+import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { median } from "./stats.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
@@ -46,10 +46,10 @@ const REASONS: [keyof UsualLevel["excluded"], string][] = [
   ["short", "Shorts"],
   ["lengthUnknown", "length unknown"],
   ["viewsUnknown", "views hidden or unknown"],
-  ["tooRecentOrAgeUnknown", "under 28 days old or age unknown"],
+  ["tooRecentOrAgeUnknown", `under ${USUAL_LEVEL.minAgeDays} days old or age unknown`],
   ["channelBelowMinimum", "channel below the minimum"],
   ["tooCloseToEdge", "too close to the start or end of the history"],
-  ["usualLevelUnder100", "usual level under 100 views"],
+  ["usualLevelUnder100", `usual level under ${USUAL_LEVEL.minUsualLevel} views`],
 ];
 
 function usualLevelLimits(u: UsualLevel, snapshot: ChannelSnapshot): string[] {
@@ -73,9 +73,8 @@ const line = (v: Video): VideoLine => ({
 /**
  * The snapshot lists videos newest first (feed, then upload history). Order is kept as the upload order.
  * A video with no length is counted, and the count of such videos is reported.
- */
-/**
- * `now` is the reference time for the 28-day rule. Without it, the snapshot's fetchedAt is used;
+ *
+ * `now` is the reference time for the minimum-age rule. Without it, the snapshot's fetchedAt is used;
  * with neither, views relative to the usual level are not measured. This function never reads the clock.
  */
 export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number } = {}): ChannelTeardown {
@@ -95,7 +94,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const ratio: UsualLevel =
     now !== undefined
       ? usualLevel(snapshot, now)
-      : { measured: false, measuredCount: 0, eligible: 0, excluded: { short: 0, lengthUnknown: 0, viewsUnknown: 0, tooRecentOrAgeUnknown: 0, channelBelowMinimum: 0, tooCloseToEdge: 0, usualLevelUnder100: 0 }, notMeasured: "Not measured: no reference time was given, so video ages are unknown.", videos: [] };
+      : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },
