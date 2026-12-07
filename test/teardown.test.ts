@@ -1,6 +1,12 @@
 // Channels and videos are invented. No real channel or video is named.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join as joinPath } from "node:path";
+
+/** CLI runs write their report to a temporary cache folder, never the developer's. */
+const CLI_ENV = { ...process.env, UNBOX_CACHE_DIR: mkdtempSync(joinPath(tmpdir(), "unbox-test-")) };
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import { loadSnapshot } from "../src/ingest/files.ts";
@@ -70,9 +76,9 @@ test("the example channel is fictional and gives the same teardown every run", (
 });
 
 test("the CLI reads a snapshot file, prints Markdown or JSON, and exits 2 on bad usage", () => {
-  const md = execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE], { encoding: "utf8" });
+  const md = execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE], { encoding: "utf8", env: CLI_ENV });
   assert.match(md, /^# Channel teardown: Tidepool Atlas \(fictional\)/);
-  const json = JSON.parse(execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE, "--json", "--top", "2"], { encoding: "utf8" }));
+  const json = JSON.parse(execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE, "--json", "--top", "2"], { encoding: "utf8", env: CLI_ENV }));
   assert.equal(json.mostViewed.length, 2);
   assert.throws(() => execFileSync(process.execPath, ["src/cli.ts", "nope"], { stdio: "pipe" }), (e: { status: number }) => e.status === 2);
   for (const bad of ["abc", "0", "-1", "2.5", ""])
