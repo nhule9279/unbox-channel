@@ -37,3 +37,6 @@ export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descript
 
 /** Thumbnail patterns (spec: design/specs/2026-12-07-thumbnail-patterns.md). */
 export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7 } as const;
+
+/** Inflection point (spec: design/specs/2026-12-07-inflection-point.md). Provisional until calibration (#17). */
+export const INFLECTION = { provisional: true, minEligible: 30, minRise: 2, heldFor: 8, before: 10, minBefore: 10, rolling: 5, minLevel: 100, compareWindow: 20, minChangePoints: 20, minChangeVideos: 3, maxChanges: 5, datedShareForCadence: 0.8 } as const;

@@ -1,4 +1,5 @@
 import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
 import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
@@ -42,6 +43,8 @@ export interface ChannelTeardown {
   length: LengthPart;
   /** Traits more common among top videos (src/signals/top-vs-rest.ts). */
   topVsRest: TopVsRest;
+  /** Where the usual level rose and stayed (src/signals/inflection.ts). */
+  inflection: Inflection;
   /** How many rows of each list are shown. */
   top: number;
   /** Parts that could not be measured, and what the reader could not get, in plain words. */
@@ -105,7 +108,10 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
       ? usualLevel(snapshot, now)
       : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
   const length = lengthPart(snapshot, ratio);
-  const comparison = topVsRest(snapshot, ratio, [...lengthTraits(length)]);
+  const traits = [...lengthTraits(length)];
+  const comparison = topVsRest(snapshot, ratio, traits);
+  const point: Inflection =
+    now !== undefined ? inflection(snapshot, now, traits) : { found: false, reason: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },
@@ -120,6 +126,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     usualLevel: ratio,
     length,
     topVsRest: comparison,
+    inflection: point,
     top,
     limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
   };
@@ -195,6 +202,10 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...t.newest.map(row),
     "",
     ...usualLevelSection(t),
+    "",
+    "## Inflection point (provisional)",
+    "",
+    ...inflectionLines(t.inflection),
     "",
     ...lengthSection(t),
     "",
