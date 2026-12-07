@@ -6,9 +6,9 @@
 
 **Learn from top channels without becoming a copy.**
 
-![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/hero.png)
+![Sample Unbox report for a fictional channel, Volt Bench Repairs: a one-line finding, four key figures, every video's views against the channel's usual level with three standouts in magenta, and three columns: Keep, Change to stand apart, Do this next, each line with "N of 9"](.github/assets/report.png)
 
-<sub>Mock of the planned chat summary (after 0.1.0), on a fictional channel. Not real output yet.</sub>
+<sub>Sample of the planned HTML report's first screen (after 0.1.0), on a fictional channel. Not real output yet.</sub>
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
@@ -55,7 +55,11 @@ node dist/cli.js channel --from examples/channels/outliers-channel.json
 
 ## Use it from your agent
 
-An MCP server and agent skills (`channel-breakdown`, `video-teardown`) are planned. See [ROADMAP.md](ROADMAP.md).
+An MCP server and agent skills (`channel-breakdown`, `video-teardown`) are planned. See [ROADMAP.md](ROADMAP.md). Inside an agent, the same summary will appear in the chat:
+
+![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/chat-summary.png)
+
+<sub>Mock of the planned chat summary, on a fictional channel. Not real output yet.</sub>
 
 ## Your data
 
