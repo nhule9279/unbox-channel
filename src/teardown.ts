@@ -42,6 +42,9 @@ export interface ChannelTeardown {
   limits: string[];
 }
 
+/** "1 Short", "3 Shorts". Used wherever Shorts are counted so the wording stays the same. */
+const shorts = (n: number) => `${n} ${n === 1 ? "Short" : "Shorts"}`;
+
 const REASONS: [keyof UsualLevel["excluded"], string][] = [
   ["short", "Shorts"],
   ["lengthUnknown", "length unknown"],
@@ -54,7 +57,7 @@ const REASONS: [keyof UsualLevel["excluded"], string][] = [
 
 function usualLevelLimits(u: UsualLevel, snapshot: ChannelSnapshot): string[] {
   const out: string[] = [];
-  const left = REASONS.filter(([k]) => u.excluded[k] > 0).map(([k, label]) => `${u.excluded[k]} ${k === "short" && u.excluded[k] === 1 ? "Short" : label}`);
+  const left = REASONS.filter(([k]) => u.excluded[k] > 0).map(([k, label]) => (k === "short" ? shorts(u.excluded[k]) : `${u.excluded[k]} ${label}`));
   if (left.length) out.push(`Views relative to the usual level: left out ${left.join(", ")}.`);
   if (!u.measured) return out;
   if (snapshot.source !== "youtube-data-api") out.push("Views read without an API key are rounded by YouTube, so ratios are approximate.");
@@ -143,7 +146,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
     `# Channel teardown: ${t.channel.title}`,
     "",
-    `Source: ${t.source}. Long-form videos counted: ${t.videos} (left out: ${t.excluded.shorts} ${t.excluded.shorts === 1 ? "Short" : "Shorts"}).`,
+    `Source: ${t.source}. Long-form videos counted: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
     `${t.dated < t.videos ? "Earliest dated upload" : "First upload"}: ${t.firstUpload?.slice(0, 10) ?? "Not measured"}. Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
     "## Most viewed",
