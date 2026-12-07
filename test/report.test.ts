@@ -116,6 +116,23 @@ test("cadence: an undated upload between two dated ones does not read as a two-w
   assert.match(cad2!.small, /59 of 59 gaps are 7 days/);
 });
 
+test("timeline: on the date axis an undated video sits between its dated neighbours, inside the chart", async () => {
+  const { xValues, timelineSvg } = await import("../src/report/timeline-svg.ts");
+  // 10 weekly videos, 2 without a date (80% dated, so the date axis is used).
+  const s = channel(10, (j) => 1_000 + j, (j) => (j === 3 || j === 7 ? { publishedAt: undefined } : {}));
+  const tl = buildReport(teardownChannel(s, { now: NOW })).timeline;
+  assert.equal(tl.axis, "date");
+  const xs = xValues(tl);
+  for (let i = 1; i < xs.length; i++) assert.ok(xs[i]! > xs[i - 1]!, `upload order kept at ${i}`);
+  const dated = tl.points.map((p) => p.date).filter((x): x is string => !!x).map((x) => Date.parse(x));
+  for (const x of xs) assert.ok(x >= Math.min(...dated) && x <= Math.max(...dated));
+  const cx = [...timelineSvg(tl).matchAll(/<circle cx="([\d.]+)"/g)].map((m) => Number(m[1]));
+  assert.equal(cx.length, 10);
+  for (const x of cx) assert.ok(x >= 60 && x <= 1080, `x ${x} inside the chart`);
+  for (let i = 1; i < cx.length; i++) assert.ok(cx[i]! > cx[i - 1]!, `circles keep upload order at ${i}`);
+  assert.ok(cx[0]! < 100 && cx.at(-1)! > 1040, "dated points span the chart");
+});
+
 test("test 7: the HTML has no script, no external source, no image data; hostile titles are escaped; CSP is set", async () => {
   const { renderHtml } = await import("../src/report/html.ts");
   const hostile = channel(40, (j) => Math.round((j === 20 ? 50_000 : 5_000) * wob(j)), (j) => (j === 20 ? { title: `<script>alert(1)</script>"><img src=x onerror=alert(2)>` } : {}));

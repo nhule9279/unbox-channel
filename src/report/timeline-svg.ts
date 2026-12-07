@@ -14,10 +14,30 @@ const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&
 const short = (x: number) => (x >= 1e6 ? `${+(x / 1e6).toFixed(1)}M` : x >= 1e3 ? `${+(x / 1e3).toFixed(1)}k` : String(Math.round(x)));
 const cut = (s: string, n = 40) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
+/**
+ * x value of each point: its upload order, or on the date axis its date in ms. On the date axis an
+ * undated point is placed between its dated neighbours in upload order (evenly, by order), or at the
+ * nearest dated neighbour when it has one on one side only, so it never lands off the date scale.
+ */
+export function xValues(tl: Report["timeline"]): number[] {
+  const pts = tl.points;
+  if (tl.axis !== "date") return pts.map((p) => p.order);
+  const d = pts.map((p) => (p.date && !Number.isNaN(Date.parse(p.date)) ? Date.parse(p.date) : undefined));
+  return d.map((x, i) => {
+    if (x !== undefined) return x;
+    let a = i - 1;
+    while (a >= 0 && d[a] === undefined) a--;
+    let b = i + 1;
+    while (b < d.length && d[b] === undefined) b++;
+    if (a >= 0 && b < d.length) return d[a]! + ((d[b]! - d[a]!) * (i - a)) / (b - a);
+    return a >= 0 ? d[a]! : b < d.length ? d[b]! : pts[i]!.order;
+  });
+}
+
 export function timelineSvg(tl: Report["timeline"]): string {
   const pts = tl.points;
   if (pts.length === 0) return `<svg viewBox="0 0 ${W} 60" role="img"><title>No videos with views to plot</title></svg>`;
-  const xs = pts.map((p) => (tl.axis === "date" && p.date ? Date.parse(p.date) : p.order));
+  const xs = xValues(tl);
   const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
   const X = (x: number) => L + ((x - x0) / Math.max(1, x1 - x0)) * (W - L - R);
   const maxV = Math.max(...pts.map((p) => p.views), 1);
@@ -36,7 +56,7 @@ export function timelineSvg(tl: Report["timeline"]): string {
     const v = tl.log ? 10 ** (Math.log10(minV) + k * (Math.log10(maxV) - Math.log10(minV))) : k * maxV;
     out.push(`<line x1="${L}" x2="${W - R}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#2b3f80" stroke-width="1"/><text x="${L - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end" fill="#a9b6dc">${short(v)}</text>`);
   }
-  out.push(`<text x="${L}" y="${H - 10}" fill="#a9b6dc">${tl.axis === "date" ? esc(pts[0]!.date ?? "") : "upload 1"}</text><text x="${W - R}" y="${H - 10}" text-anchor="end" fill="#a9b6dc">${tl.axis === "date" ? esc(pts.at(-1)!.date ?? "") : `upload ${pts.length}`}</text>`);
+  out.push(`<text x="${L}" y="${H - 10}" fill="#a9b6dc">${tl.axis === "date" ? esc(pts.find((p) => p.date)?.date ?? "") : "upload 1"}</text><text x="${W - R}" y="${H - 10}" text-anchor="end" fill="#a9b6dc">${tl.axis === "date" ? esc([...pts].reverse().find((p) => p.date)?.date ?? "") : `upload ${pts.length}`}</text>`);
   // Usual level line through measured videos.
   const lvl = pts.map((p, i) => (p.usualLevel !== undefined ? `${X(xs[i]!).toFixed(1)},${Y(p.usualLevel).toFixed(1)}` : null)).filter((s): s is string => s !== null);
   if (lvl.length > 1) out.push(`<polyline points="${lvl.join(" ")}" fill="none" stroke="#5fe0a8" stroke-width="2"/>`);
