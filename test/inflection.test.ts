@@ -2,7 +2,7 @@
 // Spec: design/specs/2026-12-07-inflection-point.md
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { inflection, inflectionLines } from "../src/signals/inflection.ts";
+import { inflection, inflectionLines, medianGapDays } from "../src/signals/inflection.ts";
 import type { Trait } from "../src/signals/traits.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
 
@@ -102,4 +102,19 @@ test("the teardown carries the inflection point, and explain names its threshold
   assert.equal(t.inflection.position, 34);
   assert.match(renderMarkdown(t), /## Inflection point \(provisional\)\n\nUnbox estimate · not YouTube data\. The usual level rose about/);
   for (const v of [INFLECTION.minEligible, INFLECTION.before, INFLECTION.heldFor, INFLECTION.rolling, INFLECTION.minRise, INFLECTION.compareWindow, INFLECTION.minChangePoints]) assert.match(EXPLAIN.inflection!, new RegExp(String(v)));
+});
+
+test("upload gap: a gap that spans an undated upload counts per upload, not as one long gap", () => {
+  // 20 uploads, oldest first. True gaps: 12 of 6 days and 7 of 8 days, so the median gap is 6.
+  const gaps = [6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 6, 8, 8, 8, 8, 8, 8, 8];
+  const dates: (number | undefined)[] = [0];
+  for (const g of gaps) dates.push(dates[dates.length - 1]! + g * DAY);
+  // Four uploads inside runs of 6-day gaps have no date (80% stay dated).
+  for (const k of [1, 3, 5, 7]) dates[k] = undefined;
+  assert.equal(medianGapDays(dates, 0.8), 6);
+  // Below the dated share, no gap is given.
+  dates[9] = undefined;
+  assert.equal(medianGapDays(dates, 0.8), undefined);
+  // Fully dated weekly uploads read as 7.
+  assert.equal(medianGapDays([0, 7 * DAY, 14 * DAY, 21 * DAY], 0.8), 7);
 });

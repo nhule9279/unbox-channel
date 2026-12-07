@@ -97,13 +97,7 @@ export function inflection(snapshot: ChannelSnapshot, now: number, traits: Trait
 
   const beforeSide = vids.slice(Math.max(0, p - cfg.compareWindow), p);
   const afterSide = vids.slice(p, p + cfg.compareWindow);
-  const gap = (side: Video[]) => {
-    const ds = side.map((x) => dateOf(x.publishedAt));
-    if (ds.filter((x) => x !== undefined).length < cfg.datedShareForCadence * side.length) return undefined;
-    const known = ds.filter((x): x is number => x !== undefined);
-    const gaps = known.slice(1).map((x, i) => (x - known[i]!) / 86_400_000);
-    return gaps.length ? median(gaps) : undefined;
-  };
+  const gap = (side: Video[]) => medianGapDays(side.map((x) => dateOf(x.publishedAt)), cfg.datedShareForCadence);
   const len = (side: Video[]) => median(side.map((x) => x.durationSeconds).filter((x): x is number => x !== undefined));
   out.sides = { beforeVideos: beforeSide.length, afterVideos: afterSide.length, gapDays: [gap(beforeSide), gap(afterSide)], lengthSeconds: [len(beforeSide), len(afterSide)] };
 
@@ -129,6 +123,27 @@ const about = (x: number) => `about ${Number(x.toPrecision(2)).toLocaleString("e
 const provisional = () => (INFLECTION.provisional ? " (provisional)" : "");
 
 /** Markdown lines. Every line is relative to the usual level and says so. */
+/**
+ * Median gap in days between uploads, from dates in upload order (undefined = no date).
+ * A gap between two dated uploads that has undated uploads in between is divided by the
+ * number of uploads it spans, so a skipped upload does not read as a gap twice as long.
+ * Undefined when fewer than `minDatedShare` of the uploads are dated.
+ */
+export function medianGapDays(dates: (number | undefined)[], minDatedShare: number): number | undefined {
+  if (dates.filter((x) => x !== undefined).length < minDatedShare * dates.length) return undefined;
+  const gaps: number[] = [];
+  let last: number | undefined;
+  dates.forEach((d, i) => {
+    if (d === undefined) return;
+    if (last !== undefined) {
+      const span = i - last;
+      for (let k = 0; k < span; k++) gaps.push((d - dates[last]!) / span / 86_400_000);
+    }
+    last = i;
+  });
+  return gaps.length ? median(gaps) : undefined;
+}
+
 export function inflectionLines(r: Inflection): string[] {
   if (!r.found) return [`No clear inflection: ${r.reason}`];
   const where = `upload ${r.position} of ${r.of}${r.date ? ` (${r.date})` : r.dateBetween ? ` (between ${r.dateBetween[0]} and ${r.dateBetween[1]})` : ""}`;
