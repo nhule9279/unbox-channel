@@ -47,14 +47,18 @@ const dateOf = (s: string | undefined) => (s === undefined ? undefined : Number.
 
 const noneExcluded = (): UsualLevel["excluded"] => ({ short: 0, lengthUnknown: 0, viewsUnknown: 0, tooRecentOrAgeUnknown: 0, channelBelowMinimum: 0, tooCloseToEdge: 0, usualLevelUnder100: 0 });
 
-/** The result when the part cannot be computed at all, for example with no reference time. */
 const noLabel = () => ({ ratio: OUTPERFORMER.ratio, provisional: OUTPERFORMER.provisional, count: 0 });
 
+/** The result when the part cannot be computed at all, for example with no reference time. */
 export function notMeasuredUsualLevel(reason: string): UsualLevel {
   return { measured: false, measuredCount: 0, eligible: 0, excluded: noneExcluded(), notMeasured: reason, videos: [], outperformer: noLabel() };
 }
 
-export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): UsualLevel {
+/**
+ * Eligible videos (long-form, views known, old enough), newest first, and the count left out per reason.
+ * Shared with the inflection point so both parts use the same videos.
+ */
+export function eligibleVideos(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): { eligible: ChannelSnapshot["videos"]; excluded: UsualLevel["excluded"] } {
   const excluded = noneExcluded();
   const oldEnough = now - cfg.minAgeDays * DAY_MS;
   // Newest first. Once a video dated old enough is passed, every older video in upload order is old enough too.
@@ -70,6 +74,11 @@ export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof U
     else if (!ageOk) excluded.tooRecentOrAgeUnknown++;
     else eligible.push(v);
   }
+  return { eligible, excluded };
+}
+
+export function usualLevel(snapshot: ChannelSnapshot, now: number, cfg: typeof USUAL_LEVEL = USUAL_LEVEL): UsualLevel {
+  const { eligible, excluded } = eligibleVideos(snapshot, now, cfg);
   const base = { measuredCount: 0, eligible: eligible.length, videos: [] as RatioLine[], outperformer: noLabel() };
   if (!snapshot.videos.some((v) => dateOf(v.publishedAt) !== undefined)) {
     excluded.channelBelowMinimum += eligible.length;

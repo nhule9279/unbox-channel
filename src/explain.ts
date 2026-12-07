@@ -1,4 +1,4 @@
-import { LENGTH as L, OUTPERFORMER, SHORTS_MAX_SECONDS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, SHORTS_MAX_SECONDS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -19,5 +19,13 @@ export const EXPLAIN: Record<string, string> = {
     "Length of long-form videos: shortest, 25th percentile, median, 75th percentile, longest.",
     `Per period: calendar quarters when at least ${L.datedShareForQuarters * 100}% of videos have an exact date, otherwise blocks of ${L.blockSize} videos by upload order. A period with fewer than ${L.minPerPeriod} videos shows n/a. Periods and top vs rest need at least ${L.minVideos} videos with a known length.`,
     "Traits for the top-vs-rest comparison: longer than the channel's median length; shorter than its 25th percentile.",
+  ].join("\n"),
+  inflection: [
+    "Inflection point: where the channel's usual level rose clearly and stayed. Unbox estimate · not YouTube data. Provisional until calibration.",
+    `Uses the eligible videos of the usual-level part, oldest first; at least ${I.minEligible} are needed. Level before a position: median views of the ${I.before} videos before it (at least ${I.minLevel} views).`,
+    `A position passes when ${I.heldFor} rolling levels in a row (each the median of ${I.rolling} videos, starting at the position) are at least ${I.minRise}× the level before, and the median of every video from it to the newest is too. Rises only.`,
+    "Of consecutive passing positions, the one that best splits views into a low and a high level is kept. With several separate rises, the largest is shown and the others are counted.",
+    `Before and after: up to ${I.compareWindow} videos on each side. A trait is listed when its share differs by at least ${I.minChangePoints} points and it is in at least ${I.minChangeVideos} videos on the side where it is more common; at most ${I.maxChanges}. Not tested: correlation, not cause.`,
+    `Upload gap: median days between uploads on each side, given only when at least ${Math.round(I.datedShareForCadence * 100)}% of that side is dated; a gap that spans undated uploads is divided by the uploads it spans.`,
   ].join("\n"),
 };
