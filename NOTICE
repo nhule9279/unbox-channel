@@ -18,7 +18,7 @@ Copied files:
 - src/types.ts (the Video and ChannelSnapshot types only)
 - src/categories.ts (the category name table from src/genre.ts only)
 - test/ingest.test.ts, test/publicpages.test.ts, test/thumbnails.test.ts
-- tsconfig.json, LICENSE, CLAUDE.md, .claude/settings.json and the review workflow, adapted
+- tsconfig.json, LICENSE, CLAUDE.md and the review workflow, adapted
 
 Changes made for Unbox:
 - The cache directory is named "unbox-channel" and is set with UNBOX_CACHE_DIR (was UNSLOP_CACHE_DIR).
