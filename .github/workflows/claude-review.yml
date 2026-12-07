@@ -50,7 +50,8 @@ jobs:
                stays quiet, correlation never cause (no "clone", "copy what works", "viral score", "safe",
                "guaranteed", "secret", "formula"), no viral score or view/revenue prediction, labels shown before calibration
                marked "provisional", transcript quotes only as evidence within the cap of PRD principle 8 (one sentence of at
-               most 25 words, at most 5 per video, at most 10% of its words, with timestamp, never a full script), no more than
+               most 25 words, at most 5 per video, at most 10% of its words, with timestamp, never two consecutive sections,
+               never a full script; proposed numbers that the approved R4 spec may change), no more than
                10 consecutive words from a description, transcripts and preview frames only in the local 7-day cache, no images
                in reports, no public rankings, public data read politely, fictional fixtures only, English.
             3. The "Never" list in AGENTS.md: no version bump outside a release pull request, nothing under docs/

@@ -287,7 +287,7 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 
 1. **Name:** "Unbox: Channel Teardown", package `unbox-channel`. Approved.
 2. **R5 in v0.1:** titles only, script check later. Approved.
-3. **Videos that did well:** kept in R1, with the "outperformer" label only after calibration; until then sorted by ratio. Approved.
+3. **Videos that did well:** kept in R1, sorted by ratio. Approved. The label rule was amended on 2026-12-07: see item 8.
 4. **Transcripts of others are cached locally for 7 days, as in Unslop.** Decided by the maintainer on 2026-12-07, who accepts the risk (this replaces the earlier "no stored transcripts" decision). The cache stays on the user's machine and is never committed or shared.
 5. **Calibration sample:** details kept outside the repository.
 6. **Bridge to Unslop:** v0.1 copies the string comparison; calling the Unslop engine directly is for a later version.
