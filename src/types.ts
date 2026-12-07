@@ -1,8 +1,11 @@
 // Video and ChannelSnapshot copied from unslop-channel@53cd10c (src/types.ts). Unslop's report types are not copied.
 
-/** One line of a transcript and the second of the video it starts at. */
+/**
+ * One line of a transcript and the second of the video it starts at.
+ * startSeconds is null when the source gave the line but its time could not be read: not measured, never guessed.
+ */
 export interface TranscriptSegment {
-  startSeconds: number;
+  startSeconds: number | null;
   text: string;
 }
 

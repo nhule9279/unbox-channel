@@ -128,3 +128,18 @@ test("a transcript that cannot be read is marked, and the note points to the use
   assert.equal(out.videos[0]!.transcriptSegments, undefined);
   assert.match(out.notes!.join(" "), /could not be read.*--transcripts/);
 });
+
+test("a segment whose time cannot be read keeps its text, with the start marked unknown (null)", () => {
+  const json = {
+    items: [
+      { transcriptSegmentViewModel: { timestamp: "0:03", simpleText: "Starfish move slowly" } },
+      { transcriptSegmentViewModel: { stampSomewhereElse: "three seconds later", simpleText: "but they do move" } },
+    ],
+  };
+  assert.deepEqual(parseTranscriptPanel(json), [
+    { startSeconds: 3, text: "Starfish move slowly" },
+    { startSeconds: null, text: "but they do move" },
+  ]);
+  const untimed = { items: [{ transcriptSegmentViewModel: { simpleText: "No stamp at all" } }] };
+  assert.deepEqual(parseTranscriptPanel(untimed), [{ startSeconds: null, text: "No stamp at all" }]);
+});

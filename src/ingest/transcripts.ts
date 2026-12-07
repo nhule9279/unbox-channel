@@ -23,9 +23,12 @@ const obj = (x: unknown): Obj => (x && typeof x === "object" ? (x as Obj) : {});
 const clean = (s: string) => s.replace(/\[[^\]\[]{1,24}\]/g, " ").replace(/\s+/g, " ").trim();
 
 const seconds = (ms: number) => Math.round(ms) / 1000;
-/** Segments with text left after cleaning, in time order. */
-const keep = (segments: TranscriptSegment[]) =>
-  segments.map((s) => ({ startSeconds: s.startSeconds, text: clean(s.text) })).filter((s) => s.text && Number.isFinite(s.startSeconds)).sort((a, b) => a.startSeconds - b.startSeconds);
+/**
+ * Segments with text left after cleaning, in the order the source gives them (its time order).
+ * A line whose time could not be read keeps its text, with a null start: the words were read even if the time was not.
+ */
+const keep = (segments: { startSeconds: number; text: string }[]): TranscriptSegment[] =>
+  segments.map((s) => ({ startSeconds: Number.isFinite(s.startSeconds) ? s.startSeconds : null, text: clean(s.text) })).filter((s) => s.text);
 
 /** The whole transcript as one text, for checks that read words and not times. */
 export const segmentsToText = (segments: TranscriptSegment[]): string => segments.map((s) => s.text).join(" ");
