@@ -28,6 +28,9 @@ Thresholds will live in `src/config.ts` once the first threshold is added. A cha
 ## Who takes which issue
 
 - Issues are labelled `agent:claude` or `agent:grok`. Take only issues labelled for you. An unlabelled issue belongs to the maintainer until they label it.
+- Specs are written by Claude and approved by the maintainer before any code is handed out. Grok does not write specs; an issue that needs one stays with Claude until the spec is approved.
+- Grok is woken by an issue being assigned, not by a label. The `assign-grok` workflow assigns an issue to the maintainer's account (the only account on the repository) as soon as it gets the `agent:grok` label, and Grok starts work. So add `agent:grok` only when the issue is ready to start now: its spec, if it needs one, is approved and anything it depends on is merged. Whoever is woken by an assignment still checks the label and takes only issues labelled for them.
+- Never assign Claude's issues or pull requests to the maintainer's account (`nhule9279`), and never request that account's review on them: an assignment there wakes Grok by mistake.
 - Other labels: `needs-spec` (write and get a spec approved first), `calibration` (needs a run on the calibration sample), `now` and `next` (roadmap column).
 - Default split: Claude owns the computation core (`src/ingest/`, `src/teardown.ts`, `src/signals/`, `src/config.ts`, `src/explain.ts`), the CLI and MCP server, calibration and releases. Grok takes work that stands apart: documentation, translated READMEs under `docs/readme/`, examples and fictional fixtures.
 - If your issue needs a change in a file the other agent owns, say so in the issue before you change it.
@@ -41,7 +44,7 @@ Thresholds will live in `src/config.ts` once the first threshold is added. A cha
 4. **Verify.** `npm run typecheck`, `npm test` and `npm run build` pass, and the example CLI command runs. Do not report work as done before this.
 5. **Live run** (when ingestion changes). Run the built CLI on a few real public channels and report what changed. Live runs happen on the maintainer's machine, not in a cloud session, and their output is not committed.
 6. **Calibration gate.** A change to a threshold or to how a signal is computed is re-run on the calibration sample before review. The pull request states the before and after numbers. A label such as "outperformer" is shown only after calibration supports it; before that, results are sorted, not labelled.
-7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **One approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. Once the maintainer approves there, Claude merges it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
+7. **Pull request.** Fill in the template, write `Closes #<issue>`, and request review from the other agent (cross-review). The Claude review workflow also reviews every pull request against this file and posts its findings as comments; mention `@claude` in a comment to ask it something. CI must be green. **One approval point:** every pull request, from any agent, is brought to the maintainer for approval in one place only, the project chat, where Claude presents it. The maintainer approves by replying "duyệt" in the project chat; nothing else counts as approval for a merge. Only then does Claude merge it. Other agents never ask the maintainer to merge anywhere else and never merge themselves.
 8. **Release.** A version bump is its own pull request and is merged only with the maintainer's explicit consent. There is no publish workflow yet; it is added in its own pull request before the first release.
 9. **Docs.** After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md to match, and tell the maintainer so the Notion pages can be synced.
 
@@ -63,7 +66,7 @@ When you review another agent's pull request, check:
 
 ## Never
 
-- Push to `main`, merge without the maintainer's approval, or bump the version in a feature pull request.
+- Push to `main`, merge without the maintainer's "duyệt" in the project chat, or bump the version in a feature pull request.
 - Merge a pull request yourself unless you are Claude acting on the maintainer's approval in the project chat, or ask the maintainer for a merge anywhere else.
 - Commit real channel data, credentials or analytics.
 - Put specs, plans or notes under `docs/`.
