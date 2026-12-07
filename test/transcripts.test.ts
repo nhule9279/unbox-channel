@@ -1,7 +1,7 @@
-// Transcript reader for Unbox (#3): segments keep their start time, and no transcript is written to disk.
+// Transcript reader for Unbox (#3): segments keep their start time, and are cached on this machine for 7 days.
 // Every line of text below is made up for these tests.
 import assert from "node:assert/strict";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -96,34 +96,68 @@ function filesUnder(dir: string): string[] {
   });
 }
 
-test("fetched transcripts keep their segments, and nothing of them is written under the cache folder", async () => {
+const NO_PAGES = async () => ({ ok: false, status: 404, text: async () => "" });
+const DEC7 = Date.parse("2026-12-07T10:00:00Z");
+const DAY = 86_400_000;
+const SEGMENTS = [
+  { startSeconds: 0, text: words(15) },
+  { startSeconds: 12.5, text: words(15, 15) },
+];
+
+async function inCache(fn: (dir: string) => Promise<void>) {
   const dir = mkdtempSync(join(tmpdir(), "unbox-transcripts-"));
   process.env.UNBOX_CACHE_DIR = dir;
   try {
-    const segments = [
-      { startSeconds: 0, text: words(15) },
-      { startSeconds: 12.5, text: words(15, 15) },
-    ];
-    const browser = fakeBrowser({ vid0: { segments }, vid1: { segments } });
-    const opts = { sample: 2, direct: false, browser: true, openBrowser: browser.open };
-    const first = await attachFetchedTranscripts(snapshot(2), async () => ({ ok: false, status: 404, text: async () => "" }), opts);
-    assert.deepEqual(first.videos[0]!.transcriptSegments, segments);
-    assert.equal(first.videos[0]!.transcript, `${words(15)} ${words(15, 15)}`);
-    assert.equal(first.videos[0]!.transcriptSource, "browser");
-    for (const f of filesUnder(dir)) assert.ok(!readFileSync(f, "utf8").includes("word1"), `transcript text found in ${f}`);
-    assert.deepEqual(filesUnder(dir), []);
-    // A second run reads the page again: there is no transcript cache to fall back on.
-    await attachFetchedTranscripts(snapshot(2), async () => ({ ok: false, status: 404, text: async () => "" }), opts);
-    assert.equal(browser.reads(), 4);
+    await fn(dir);
   } finally {
     delete process.env.UNBOX_CACHE_DIR;
     rmSync(dir, { recursive: true, force: true });
   }
+}
+
+test("fetched transcripts keep their segments; a second run within 7 days takes them, with their times, from this machine's cache", async () => {
+  await inCache(async () => {
+    const browser = fakeBrowser({ vid0: { segments: SEGMENTS }, vid1: { segments: SEGMENTS } });
+    const opts = { sample: 2, cache: true, direct: false, browser: true, openBrowser: browser.open, now: DEC7 };
+    const first = await attachFetchedTranscripts(snapshot(2), NO_PAGES, opts);
+    assert.deepEqual(first.videos[0]!.transcriptSegments, SEGMENTS);
+    assert.equal(first.videos[0]!.transcript, `${words(15)} ${words(15, 15)}`);
+    assert.equal(first.videos[0]!.transcriptSource, "browser");
+    const second = await attachFetchedTranscripts(snapshot(2), NO_PAGES, { ...opts, now: DEC7 + 6 * DAY });
+    assert.equal(browser.reads(), 2);
+    assert.deepEqual(second.videos[1]!.transcriptSegments, SEGMENTS);
+    assert.equal(second.videos[1]!.transcriptSource, "cache");
+    assert.match(second.notes!.join(" "), /2 from this machine's cache \(read within the last 7 days; run with --no-cache/);
+  });
+});
+
+test("transcript cache: an entry older than 7 days, of another version or broken is not used", async () => {
+  await inCache(async (dir) => {
+    const browser = fakeBrowser({ vid0: { segments: SEGMENTS }, vid1: { segments: SEGMENTS }, vid2: { segments: SEGMENTS } });
+    const opts = { sample: 3, cache: true, direct: false, browser: true, openBrowser: browser.open, now: DEC7 };
+    await attachFetchedTranscripts(snapshot(3), NO_PAGES, opts);
+    writeFileSync(join(dir, "transcripts", "vid1.txt"), words(30)); // Unslop's plain-text entry
+    writeFileSync(join(dir, "transcripts", "vid2.txt"), "{broken");
+    const later = await attachFetchedTranscripts(snapshot(3), NO_PAGES, { ...opts, now: DEC7 + 7 * DAY });
+    assert.equal(browser.reads(), 6);
+    assert.ok(later.videos.every((v) => v.transcriptSource === "browser"));
+  });
+});
+
+test("transcript cache: with the cache off nothing is read from it or written to it", async () => {
+  await inCache(async (dir) => {
+    const browser = fakeBrowser({ vid0: { segments: SEGMENTS } });
+    const opts = { sample: 1, cache: false, direct: false, browser: true, openBrowser: browser.open, now: DEC7 };
+    await attachFetchedTranscripts(snapshot(1), NO_PAGES, opts);
+    await attachFetchedTranscripts(snapshot(1), NO_PAGES, opts);
+    assert.equal(browser.reads(), 2);
+    assert.deepEqual(filesUnder(dir), []);
+  });
 });
 
 test("a transcript that cannot be read is marked, and the note points to the user's own file", async () => {
   const browser = fakeBrowser({ vid0: { reason: "the transcript panel stayed empty" } });
-  const out = await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, direct: false, browser: true, openBrowser: browser.open });
+  const out = await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, cache: false, direct: false, browser: true, openBrowser: browser.open });
   assert.equal(out.videos[0]!.transcriptStatus, "could-not-fetch");
   assert.equal(out.videos[0]!.transcriptSegments, undefined);
   assert.match(out.notes!.join(" "), /could not be read.*--transcripts/);
@@ -161,24 +195,6 @@ test("a folder of the user's files: .srt keeps cue times, .txt gives text only, 
     assert.equal(out.videos[1]!.transcriptSource, "file");
     assert.deepEqual(out.videos[2], snapshot(3).videos[2]);
   } finally {
-    rmSync(dir, { recursive: true, force: true });
-  }
-});
-
-test("transcripts cached by an earlier version are deleted on the next run; other cache folders stay", async () => {
-  const dir = mkdtempSync(join(tmpdir(), "unbox-oldcache-"));
-  process.env.UNBOX_CACHE_DIR = dir;
-  try {
-    mkdirSync(join(dir, "transcripts"));
-    writeFileSync(join(dir, "transcripts", "vid0.txt"), "made-up words someone else said");
-    mkdirSync(join(dir, "frames"));
-    writeFileSync(join(dir, "frames", "vid0.txt"), "{}");
-    const browser = fakeBrowser({});
-    await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, direct: false, browser: true, openBrowser: browser.open });
-    assert.equal(existsSync(join(dir, "transcripts")), false);
-    assert.equal(existsSync(join(dir, "frames", "vid0.txt")), true);
-  } finally {
-    delete process.env.UNBOX_CACHE_DIR;
     rmSync(dir, { recursive: true, force: true });
   }
 });

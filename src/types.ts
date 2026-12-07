@@ -20,11 +20,11 @@ export interface Video {
   transcript?: string;
   /**
    * The transcript line by line with start times, when the source has them (captions, the transcript panel,
-   * a user's .srt or .vtt file). Held in memory for this run only: Unbox never writes another creator's transcript to disk.
+   * a user's .srt or .vtt file). A transcript read from YouTube is kept in this machine's cache for 7 days, never elsewhere.
    */
   transcriptSegments?: TranscriptSegment[];
-  /** Where the transcript came from: the user's file, a public caption track, or the video page read in a browser. */
-  transcriptSource?: "file" | "captions" | "browser";
+  /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
+  transcriptSource?: "file" | "cache" | "captions" | "browser";
   /** Why there is no transcript, when one was looked for. */
   transcriptStatus?: "no-captions" | "could-not-fetch";
   /** Whether YouTube lists captions for the video: none, open to a plain request, or served only to a browser. */

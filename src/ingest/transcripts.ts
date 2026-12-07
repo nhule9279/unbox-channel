@@ -1,23 +1,23 @@
 // Copied from unslop-channel@53cd10c (src/ingest/transcripts.ts). Changes for Unbox are listed in NOTICE.
-import { rmSync } from "node:fs";
-import { join } from "node:path";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../types.ts";
-import { cacheDir } from "./cache.ts";
+import { cacheGet, cachePut } from "./cache.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
 import { fetchWatchPage, type WatchPage } from "./watch.ts";
 
 /**
  * Where a video's transcript comes from, tried in this order:
  *  1. a file the user provided (attached before this module runs, always wins)
- *  2. the public caption track, when YouTube serves it to a plain request (now rare)
- *  3. the "Show transcript" panel of the public video page, read in the Chrome installed on
+ *  2. this machine's cache from a run in the last 7 days
+ *  3. the public caption track, when YouTube serves it to a plain request (now rare)
+ *  4. the "Show transcript" panel of the public video page, read in the Chrome installed on
  *     this machine, started hidden with a temporary profile that is deleted afterwards.
  *     The user's own Chrome profile, tabs and accounts are never opened.
  * Nothing here signs in, forges a verification token, uses a proxy or downloads video or audio.
  * When every route fails the video is marked, and the report says the script check was not measured.
  *
- * Each line keeps the second it starts at. A transcript read here is held in memory for this run only:
- * it is never written to the cache or anywhere else on disk, because it is another creator's words.
+ * Each line keeps the second it starts at. A transcript read from YouTube is kept in this machine's cache
+ * for 7 days, with its times, so that a second run does not read the same pages again. The cache stays on
+ * this machine and is never committed or sent anywhere; --no-cache turns it off.
  */
 
 type Obj = Record<string, unknown>;
@@ -215,8 +215,39 @@ export function pickSpread<T>(items: T[], n: number): T[] {
   return Array.from({ length: n }, (_, i) => items[Math.round((i * (items.length - 1)) / (n - 1))]!);
 }
 
+/** Bump when the cached transcript changes shape, so that older entries (such as Unslop's plain text) are read again. */
+const TRANSCRIPT_CACHE_VERSION = 1;
+export const TRANSCRIPT_CACHE_DAYS = 7;
+const DAY_MS = 86_400_000;
+
+interface CachedTranscript {
+  version: number;
+  readAt: string;
+  source: "captions" | "browser";
+  segments: TranscriptSegment[];
+}
+
+function cachedTranscript(id: string, now: number): CachedTranscript | undefined {
+  try {
+    const raw = cacheGet("transcripts", id);
+    if (!raw) return undefined;
+    const c = JSON.parse(raw) as CachedTranscript;
+    const age = now - Date.parse(c.readAt);
+    if (c.version !== TRANSCRIPT_CACHE_VERSION || !(age >= 0 && age < TRANSCRIPT_CACHE_DAYS * DAY_MS)) return undefined;
+    if (c.source !== "captions" && c.source !== "browser") return undefined;
+    const ok = Array.isArray(c.segments) && c.segments.every((x) => x && typeof x.text === "string" && (x.startSeconds === null || typeof x.startSeconds === "number"));
+    return ok && usable(c.segments) ? c : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export interface TranscriptOptions {
   sample: number;
+  /** Reuse transcripts read in the last 7 days and keep new ones, on this machine only. */
+  cache: boolean;
+  /** For tests: the current time in milliseconds. */
+  now?: number;
   /** Read the public caption track where YouTube still serves it. */
   direct: boolean;
   /** Fall back to the installed Chrome. */
@@ -232,22 +263,18 @@ export interface TranscriptOptions {
  * Videos that already carry a transcript (the user's files) are kept and count toward the sample.
  */
 export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages: PageFetcher, opts: TranscriptOptions): Promise<ChannelSnapshot> {
-  // Transcripts are never cached. An earlier version kept them in this folder; remove what it left.
-  try {
-    rmSync(join(cacheDir(), "transcripts"), { recursive: true, force: true });
-  } catch {
-    // If it cannot be removed, the run goes on.
-  }
+  const now = opts.now ?? Date.now();
   const videos = snapshot.videos.map((v) => ({ ...v }));
   const have = videos.filter((v) => v.transcript?.trim());
   for (const v of have) v.transcriptSource ??= "file";
   const wanted = pickSpread(videos.filter((v) => !v.transcript?.trim()), Math.max(0, opts.sample - have.length));
-  const counts = { file: have.length, captions: 0, browser: 0, none: 0, failed: 0 };
-  const attach = (v: Video, segments: TranscriptSegment[], source: "captions" | "browser") => {
+  const counts = { file: have.length, cache: 0, captions: 0, browser: 0, none: 0, failed: 0 };
+  const attach = (v: Video, segments: TranscriptSegment[], source: "cache" | "captions" | "browser") => {
     v.transcriptSegments = segments;
     v.transcript = segmentsToText(segments);
     v.transcriptSource = source;
     counts[source]++;
+    if (opts.cache && source !== "cache") cachePut("transcripts", v.id, JSON.stringify({ version: TRANSCRIPT_CACHE_VERSION, readAt: new Date(now).toISOString(), source, segments } satisfies CachedTranscript));
   };
   const reasons = new Map<string, number>();
   const fail = (v: Video, reason: string) => {
@@ -261,6 +288,11 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const known = videos.filter((v) => v.captions && v.captions !== "none");
   const direct = opts.direct && (known.length < 3 || known.some((v) => v.captions === "open"));
   for (const v of wanted) {
+    const cached = opts.cache ? cachedTranscript(v.id, now) : undefined;
+    if (cached) {
+      attach(v, cached.segments, "cache");
+      continue;
+    }
     if (direct && !refused && v.captions !== "locked" && v.captions !== "none") {
       try {
         const page = await fetchWatchPage(pages, v.id);
@@ -322,6 +354,7 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   }
   const parts = [
     counts.file && `${counts.file} from your files`,
+    counts.cache && `${counts.cache} from this machine's cache (read within the last ${TRANSCRIPT_CACHE_DAYS} days; run with --no-cache to read them again)`,
     counts.captions && `${counts.captions} from public caption tracks`,
     counts.browser && `${counts.browser} read from the video page in a hidden Chrome window`,
     counts.none && `${counts.none} have no captions`,

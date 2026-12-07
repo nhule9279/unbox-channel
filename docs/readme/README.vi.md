@@ -43,7 +43,7 @@ Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`
 
 - Unbox chạy trên máy của bạn. Không cần tài khoản, không có telemetry.
 - Nó đọc các trang YouTube công khai (`www.youtube.com`), và chỉ đọc YouTube Data API (`www.googleapis.com`) khi có đặt `YOUTUBE_API_KEY`. Các phiên bản sau cũng sẽ đọc ảnh thumbnail (`i.ytimg.com`).
-- Nó lưu đệm danh sách video công khai trên máy bạn tối đa 7 ngày (đặt `UNBOX_CACHE_DIR` để đổi chỗ lưu).
+- Nó lưu đệm danh sách video công khai, và transcript đọc từ các trang video công khai, trên máy bạn tối đa 7 ngày (đặt `UNBOX_CACHE_DIR` để đổi chỗ lưu). Bộ nhớ đệm không bao giờ rời khỏi máy bạn.
 - Nó không bao giờ tải video hay âm thanh, không bao giờ đăng nhập, và dừng ngay ở lần đầu tiên YouTube từ chối.
 
 Đọc trang công khai ngoài API chính thức là một rủi ro mà chúng tôi chấp nhận và nói rõ.
