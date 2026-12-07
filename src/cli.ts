@@ -58,7 +58,10 @@ async function main(argv: string[]): Promise<number> {
         imageFetcher: null,
         onProgress: (m) => process.stderr.write(`${m}\n`),
       });
-  const teardown = teardownChannel(snapshot, top !== undefined ? { top } : {});
+  // The reference time for the 28-day rule: when the snapshot was read, or now for a file without one.
+  const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
+  const now = Number.isNaN(fetched) ? Date.now() : fetched;
+  const teardown = teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}) });
   process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : renderMarkdown(teardown));
   return 0;
 }

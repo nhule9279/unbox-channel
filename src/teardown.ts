@@ -1,14 +1,16 @@
+import { SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
+import { median } from "./stats.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
 /**
  * A first, minimal channel teardown (PRD R1): what can be counted from public data alone.
- * Pure: snapshot in, numbers out. No network, no model. Later signals (title forms, groups,
- * views relative to the channel's usual level, cadence, inflection point) are added here
- * one spec at a time.
+ * Pure: snapshot and reference time in, numbers out. No network, no model. Signals live in
+ * src/signals/ and are added one spec at a time.
  */
 
-/** Videos this long or shorter are treated as Shorts and left out. YouTube Shorts can be up to 3 minutes. */
-export const SHORTS_MAX_SECONDS = 180;
+export { SHORTS_MAX_SECONDS } from "./config.ts";
+export { median } from "./stats.ts";
 
 export interface VideoLine {
   id: string;
@@ -32,8 +34,32 @@ export interface ChannelTeardown {
   medianDurationSeconds?: number;
   newest: VideoLine[];
   mostViewed: VideoLine[];
+  /** Views relative to the channel's usual level (src/signals/usual-level.ts). */
+  usualLevel: UsualLevel;
+  /** How many rows of each list are shown. */
+  top: number;
   /** Parts that could not be measured, and what the reader could not get, in plain words. */
   limits: string[];
+}
+
+const REASONS: [keyof UsualLevel["excluded"], string][] = [
+  ["short", "Shorts"],
+  ["lengthUnknown", "length unknown"],
+  ["viewsUnknown", "views hidden or unknown"],
+  ["tooRecentOrAgeUnknown", `under ${USUAL_LEVEL.minAgeDays} days old or age unknown`],
+  ["channelBelowMinimum", "channel below the minimum"],
+  ["tooCloseToEdge", "too close to the start or end of the history"],
+  ["usualLevelUnder100", `usual level under ${USUAL_LEVEL.minUsualLevel} views`],
+];
+
+function usualLevelLimits(u: UsualLevel, snapshot: ChannelSnapshot): string[] {
+  const out: string[] = [];
+  const left = REASONS.filter(([k]) => u.excluded[k] > 0).map(([k, label]) => `${u.excluded[k]} ${label}`);
+  if (left.length) out.push(`Views relative to the usual level: left out ${left.join(", ")}.`);
+  if (!u.measured) return out;
+  if (snapshot.source !== "youtube-data-api") out.push("Views read without an API key are rounded by YouTube, so ratios are approximate.");
+  out.push("Livestreams and premieres are not told apart from other videos, and a premiere's first days can move a usual level.");
+  return out;
 }
 
 const line = (v: Video): VideoLine => ({
@@ -44,18 +70,14 @@ const line = (v: Video): VideoLine => ({
   ...(v.publishedAt !== undefined ? { publishedAt: v.publishedAt } : {}),
 });
 
-export function median(xs: number[]): number | undefined {
-  if (xs.length === 0) return undefined;
-  const s = [...xs].sort((a, b) => a - b);
-  const mid = Math.floor(s.length / 2);
-  return s.length % 2 ? s[mid]! : (s[mid - 1]! + s[mid]!) / 2;
-}
-
 /**
  * The snapshot lists videos newest first (feed, then upload history). Order is kept as the upload order.
  * A video with no length is counted, and the count of such videos is reported.
+ *
+ * `now` is the reference time for the minimum-age rule. Without it, the snapshot's fetchedAt is used;
+ * with neither, views relative to the usual level are not measured. This function never reads the clock.
  */
-export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number } = {}): ChannelTeardown {
+export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
   const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
@@ -68,6 +90,11 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number 
   if (long.length === 0) limits.push("No long-form videos were found.");
   if (withViews.length < long.length) limits.push(`${long.length - withViews.length} of ${long.length} videos have no public view count.`);
   if (dates.length < long.length) limits.push(`Only ${dates.length} of ${long.length} videos have an exact upload date, so the first upload date is the earliest of those.`);
+  const now = opts.now ?? (snapshot.fetchedAt !== undefined && !Number.isNaN(Date.parse(snapshot.fetchedAt)) ? Date.parse(snapshot.fetchedAt) : undefined);
+  const ratio: UsualLevel =
+    now !== undefined
+      ? usualLevel(snapshot, now)
+      : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },
@@ -79,7 +106,9 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number 
     ...(medianDurationSeconds !== undefined ? { medianDurationSeconds } : {}),
     newest: long.slice(0, top).map(line),
     mostViewed: mostViewed.map(line),
-    limits: [...limits, ...(snapshot.notes ?? [])],
+    usualLevel: ratio,
+    top,
+    limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
   };
 }
 
@@ -92,6 +121,23 @@ const clock = (s: number) => {
 };
 const count = (n: number | undefined) => (n === undefined ? "n/a" : n.toLocaleString("en-US"));
 const row = (v: VideoLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${v.durationSeconds !== undefined ? clock(v.durationSeconds) : "n/a"} | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
+
+const ratioRow = (v: RatioLine) => `| ${v.title.replace(/\|/g, "\\|")} | ${count(v.views)} | ${count(Math.round(v.usualLevel))} | ${v.ratio.toFixed(1)}× | ${v.publishedAt?.slice(0, 10) ?? "n/a"} |`;
+
+function usualLevelSection(t: ChannelTeardown): string[] {
+  const u = t.usualLevel;
+  const head = ["## Views relative to the channel's usual level", ""];
+  if (!u.measured) return [...head, `Unbox estimate · not YouTube data. ${u.notMeasured}`];
+  const long = t.videos;
+  return [
+    ...head,
+    `Unbox estimate · not YouTube data. Usual level: median views of up to ${USUAL_LEVEL.window} videos before and ${USUAL_LEVEL.window} after, by upload order. ${u.measuredCount} of ${long} long-form videos measured.`,
+    "",
+    "| Title | Views | Usual level | Ratio | Date |",
+    "|---|---|---|---|---|",
+    ...u.videos.slice(0, t.top).map(ratioRow),
+  ];
+}
 
 export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
@@ -111,6 +157,8 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "| Title | Views | Length | Date |",
     "|---|---|---|---|",
     ...t.newest.map(row),
+    "",
+    ...usualLevelSection(t),
   ];
   if (t.limits.length) out.push("", "## Limits", "", ...t.limits.map((n) => `- ${n}`));
   out.push("", "Counts from public data. Unbox estimate · not YouTube data.");

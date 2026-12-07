@@ -26,7 +26,7 @@ npm run build
 node dist/cli.js channel --from examples/channels/fictional-channel.json
 ```
 
-If you change how a signal is computed, update its entry in `src/explain.ts` (once it exists) in the same pull request.
+Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
 
 ## Releasing (maintainers)
 

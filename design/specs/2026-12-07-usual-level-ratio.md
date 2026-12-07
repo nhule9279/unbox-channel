@@ -2,7 +2,7 @@
 
 - Issue: #2
 - PRD: R1 (Top and newest videos), section 7 (Videos that did well), section 9 (data minimums)
-- Status: draft, waiting for the maintainer's approval
+- Status: approved by the maintainer on 2026-12-07, with both open questions approved as proposed
 
 ## What is measured
 
@@ -35,7 +35,7 @@ A video is **eligible** when all of these hold:
 2. Its view count is known. Hidden or missing views are left out and counted.
 3. It is at least 28 days old. Age is known when the video has a date, or when a video *newer* in upload order has a date that is at least 28 days old (upload order implies the older video is older still). Otherwise its age is unknown and it is left out and counted ("too recent or age unknown").
 
-Each left-out video is counted under the first reason that applies, in the order above (Short, then length unknown, then views unknown, then too recent or age unknown). Eligible videos that get no ratio are then counted under "too close to the start or end of the history" or "usual level under 100 views", in that order. So every long-form and Short video in the snapshot is counted exactly once: measured plus all `excluded` counts equals the number of videos, and a test checks that.
+Each left-out video is counted under the first reason that applies, in the order above (Short, then length unknown, then views unknown, then too recent or age unknown). Eligible videos that get no ratio are then counted under "too close to the start or end of the history" or "usual level under 100 views", in that order. When the channel is under the 20-video minimum, its eligible videos are counted under "channel below the minimum" instead. So every video in the snapshot is counted exactly once: `measuredCount` plus all `excluded` counts equals the number of videos, and a test checks that.
 
 **Not checked in this change: livestreams and premieres.** The no-key reader cannot tell them apart, so they can be eligible, listed and used as neighbours. A Limits line in the output says so, because a premiere's first-days views can skew a usual level. With an API key, a later change can read `liveStreamingDetails`.
 
@@ -68,7 +68,7 @@ and 10 after, by upload order. 42 of 57 long-form videos measured.
 - **No label.** No "outperformer", no levels, no colours, until calibration (issue #17) sets a threshold.
 - Videos left out, with the count per reason, go under Limits. In no-key mode a Limits line says views are rounded by YouTube. A Limits line always says livestreams and premieres are not told apart.
 
-JSON adds a `usualLevel` object: `{ measured: boolean, eligible, excluded: { short, lengthUnknown, viewsUnknown, tooRecentOrAgeUnknown, tooCloseToEdge, usualLevelUnder100 }, videos: [{ id, title, views, usualLevel, ratio, neighbours }] }` with every eligible video that has a ratio, sorted as above. The full list is there so calibration can count shares of videos at 2×, 3× and 5× outside the code.
+JSON adds a `usualLevel` object: `{ measured: boolean, measuredCount, eligible, excluded: { short, lengthUnknown, viewsUnknown, tooRecentOrAgeUnknown, channelBelowMinimum, tooCloseToEdge, usualLevelUnder100 }, videos: [{ id, title, views, usualLevel, ratio, neighbours }] }` with every eligible video that has a ratio, sorted as above. The full list is there so calibration can count shares of videos at 2×, 3× and 5× outside the code.
 
 ## Wording
 
@@ -96,9 +96,9 @@ Each one is a test on a fictional fixture:
 - Inflection point (#8), which will reuse the usual level.
 - Livestream and premiere detection.
 
-## Open questions for the maintainer
+## Decisions
 
-Approve or change these with the spec; the PRD sets only the channel minimum (20).
+Approved by the maintainer with the spec (the PRD sets only the channel minimum of 20):
 
 1. A symmetric window with at least 5 videos on each side. The 5 newest eligible videos get no ratio; in exchange, a growing channel does not make every new video look high.
 2. A floor of 100 views on the usual level.

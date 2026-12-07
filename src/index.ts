@@ -3,3 +3,6 @@ export { fetchChannel, parseChannelRef, type FetchOptions } from "./ingest/youtu
 export { loadSnapshot } from "./ingest/files.ts";
 export type { ChannelSnapshot, Video } from "./types.ts";
 export { VERSION } from "./version.ts";
+export { usualLevel, type UsualLevel, type RatioLine } from "./signals/usual-level.ts";
+export { USUAL_LEVEL } from "./config.ts";
+export { EXPLAIN } from "./explain.ts";
