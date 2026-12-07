@@ -1,4 +1,4 @@
-import { LENGTH, SHORTS_MAX_SECONDS } from "../config.ts";
+import { LENGTH, SHORTS_MAX_SECONDS, TOP_VS_REST } from "../config.ts";
 import { median, quantile } from "../stats.ts";
 import type { ChannelSnapshot } from "../types.ts";
 import type { Trait } from "./traits.ts";
@@ -57,7 +57,8 @@ export function lengthPart(snapshot: ChannelSnapshot, usual: UsualLevel, cfg = L
     const byId = new Map(long.map((v) => [v.id, v.durationSeconds!] as const));
     const pick = (top: boolean) => usual.videos.filter((v) => v.outperformer === top && byId.has(v.id)).map((v) => byId.get(v.id)!);
     const [t, r] = [pick(true), pick(false)];
-    out.topVsRest = { top: t.length, rest: r.length, ...(t.length ? { topMedianSeconds: median(t)! } : {}), ...(r.length ? { restMedianSeconds: median(r)! } : {}) };
+    // Below the comparison's minimum the medians are not shown (spec: "the whole comparison" is Not measured).
+    if (t.length >= TOP_VS_REST.minTop && r.length >= TOP_VS_REST.minRest) out.topVsRest = { top: t.length, rest: r.length, ...(t.length ? { topMedianSeconds: median(t)! } : {}), ...(r.length ? { restMedianSeconds: median(r)! } : {}) };
   }
   return out;
 }

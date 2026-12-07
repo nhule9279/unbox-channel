@@ -139,6 +139,10 @@ test("case 10: length periods are blocks of 10 without dates and quarters with t
   assert.equal(above!.has({ id: "x", title: "", durationSeconds: 1100 }), true);
   assert.equal(below!.has({ id: "x", title: "", durationSeconds: 600 }), true);
   assert.equal(above!.has({ id: "x", title: "" }), undefined);
+  const twoTop = channel(60, new Set([8, 22]));
+  assert.equal(lengthPart(twoTop, usualLevel(twoTop, NOW)).topVsRest, undefined, "below 3 top videos, no top-vs-rest medians");
+  const sixTop = channel(60, TOP6);
+  assert.deepEqual(lengthPart(sixTop, usualLevel(sixTop, NOW)).topVsRest, { top: 6, rest: 44, topMedianSeconds: 600, restMedianSeconds: 600 });
   const small = channel(9, new Set());
   assert.match(lengthPart(small, usualLevel(small, NOW)).notMeasured!, /9 long-form videos with a known length, 10 needed/);
 });
