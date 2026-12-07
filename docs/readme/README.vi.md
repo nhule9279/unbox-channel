@@ -36,7 +36,7 @@ npx unbox-channel channel @somechannel --json
 YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
 ```
 
-Cần Node 20 trở lên. Từ bản clone, với kênh ví dụ hư cấu:
+Cần Node 22 trở lên. Từ bản clone, với kênh ví dụ hư cấu:
 
 ```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
@@ -80,7 +80,7 @@ Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`
 
 ## Cách nó được xây dựng
 
-TypeScript, Node 20 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
+TypeScript, Node 22 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
 
 ## Lộ trình
 

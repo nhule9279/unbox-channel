@@ -2,6 +2,8 @@ Unbox: Channel Teardown (unbox-channel)
 Copyright 2026 The Unbox authors
 
 Code is licensed under the Apache License, Version 2.0 (see LICENSE).
+docs/policy-map.md is adapted from Unslop's docs/policy-map.md and is licensed under CC BY 4.0
+(https://creativecommons.org/licenses/by/4.0/).
 
 This project is not affiliated with, endorsed by, or sponsored by YouTube or Google.
 
@@ -18,7 +20,7 @@ Copied files:
 - src/types.ts (the Video and ChannelSnapshot types only)
 - src/categories.ts (the category name table from src/genre.ts only)
 - test/ingest.test.ts, test/publicpages.test.ts, test/thumbnails.test.ts
-- tsconfig.json, LICENSE, CLAUDE.md, .claude/settings.json and the review workflow, adapted
+- tsconfig.json, LICENSE, CLAUDE.md and the review workflow, adapted
 
 Changes made for Unbox:
 - The cache directory is named "unbox-channel" and is set with UNBOX_CACHE_DIR (was UNSLOP_CACHE_DIR).
@@ -31,3 +33,12 @@ Changes made for Unbox:
   tracks and the transcript panel. Its cache keeps those lines with their times as versioned JSON for
   7 days (Unslop kept plain text with no expiry). files.ts keeps cue start times from .srt and .vtt files.
 - types.ts adds Video.transcriptSegments.
+
+Bundled font
+------------
+assets/fonts/Inter-SemiBold.ttf is Inter (SemiBold), Copyright 2020 The Inter Project Authors
+(https://github.com/rsms/inter), licensed under the SIL Open Font License, Version 1.1
+(assets/fonts/OFL.txt). It is used only to draw the share card.
+
+Share card rendering uses @resvg/resvg-wasm (https://github.com/yisibl/resvg-js), licensed under
+the Mozilla Public License 2.0, as an unmodified npm dependency.

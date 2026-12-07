@@ -1,4 +1,7 @@
 import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
+import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
+import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { median, ratioShown } from "./stats.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
@@ -33,9 +36,19 @@ export interface ChannelTeardown {
   dated: number;
   medianDurationSeconds?: number;
   newest: VideoLine[];
+  /** Every long-form video, newest first (for the report's timeline and evidence). */
+  longVideos: VideoLine[];
+  /** When the snapshot was read, if known. */
+  readAt?: string;
   mostViewed: VideoLine[];
   /** Views relative to the channel's usual level (src/signals/usual-level.ts). */
   usualLevel: UsualLevel;
+  /** Length distribution, per period, top vs rest (src/signals/length.ts). */
+  length: LengthPart;
+  /** Traits more common among top videos (src/signals/top-vs-rest.ts). */
+  topVsRest: TopVsRest;
+  /** Where the usual level rose and stayed (src/signals/inflection.ts). */
+  inflection: Inflection;
   /** How many rows of each list are shown. */
   top: number;
   /** Parts that could not be measured, and what the reader could not get, in plain words. */
@@ -98,6 +111,11 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     now !== undefined
       ? usualLevel(snapshot, now)
       : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
+  const length = lengthPart(snapshot, ratio);
+  const traits = [...lengthTraits(length)];
+  const comparison = topVsRest(snapshot, ratio, traits);
+  const point: Inflection =
+    now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },
@@ -108,8 +126,13 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     dated: dates.length,
     ...(medianDurationSeconds !== undefined ? { medianDurationSeconds } : {}),
     newest: long.slice(0, top).map(line),
+    longVideos: long.map(line),
+    ...(snapshot.fetchedAt ? { readAt: snapshot.fetchedAt } : {}),
     mostViewed: mostViewed.map(line),
     usualLevel: ratio,
+    length,
+    topVsRest: comparison,
+    inflection: point,
     top,
     limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
   };
@@ -146,6 +169,25 @@ function usualLevelSection(t: ChannelTeardown): string[] {
   ];
 }
 
+function lengthSection(t: ChannelTeardown): string[] {
+  const l = t.length;
+  const out = ["## Length", ""];
+  if (!l.distribution) return [...out, "Not measured: no long-form video has a known length."];
+  const d = l.distribution;
+  out.push(`${l.videos} long-form videos. Shortest ${clock(d.shortest)}, 25th percentile ${clock(d.q25)}, median ${clock(d.median)}, 75th percentile ${clock(d.q75)}, longest ${clock(d.longest)}.`);
+  if (l.notMeasured) return [...out, "", l.notMeasured];
+  out.push("", `Median length ${l.periodKind === "quarters" ? "per quarter" : "per block of 10 videos by upload order (most videos have no date without an API key)"}:`, "", "| Period | Videos | Median length |", "|---|---|---|");
+  out.push(...l.periods.map((p) => `| ${p.label} | ${p.videos} | ${p.medianSeconds !== undefined ? clock(p.medianSeconds) : "n/a"} |`));
+  const tv = l.topVsRest;
+  if (tv && tv.top && tv.rest) out.push("", `Median length of top videos (${tv.top}, ${outperformerLabel()}): ${clock(tv.topMedianSeconds!)}; of the others (${tv.rest}): ${clock(tv.restMedianSeconds!)}.`);
+  return out;
+}
+
+function topVsRestSection(t: ChannelTeardown): string[] {
+  const titles = new Map([...t.usualLevel.videos].map((v) => [v.id, v.title] as const));
+  return ["## Top videos vs the rest", "", `Top videos: ${outperformerLabel()}. Correlation, not cause. Unbox estimate · not YouTube data.`, "", ...topVsRestLines(t.topVsRest, (id) => titles.get(id) ?? id)];
+}
+
 export function renderMarkdown(t: ChannelTeardown): string {
   const out = [
     `# Channel teardown: ${t.channel.title}`,
@@ -166,6 +208,14 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...t.newest.map(row),
     "",
     ...usualLevelSection(t),
+    "",
+    "## Inflection point (provisional)",
+    "",
+    ...inflectionLines(t.inflection),
+    "",
+    ...lengthSection(t),
+    "",
+    ...topVsRestSection(t),
   ];
   if (t.limits.length) out.push("", "## Limits", "", ...t.limits.map((n) => `- ${n}`));
   out.push("", "Counts from public data. Unbox estimate · not YouTube data.");
