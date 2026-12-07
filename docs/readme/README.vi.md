@@ -15,9 +15,14 @@ Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng v
 ## Bạn nhận được gì (dự kiến cho v0.1)
 
 - **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.
-- **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại** và **thay đổi để khác biệt**, mỗi dòng kèm số lần thấy, mức lặp lại (cao, vừa, thấp) và bằng chứng.
-- **Mổ xẻ video**: hook, cấu trúc và nhịp độ, kèm mốc thời gian và một câu trích ngắn của câu hook và câu mở đầu các phần làm bằng chứng.
+- **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại**, **thay đổi để khác biệt** và **không được chép** (dấu ấn riêng của kênh tham khảo), mỗi dòng kèm số lần thấy, mức lặp lại (cao, vừa, thấp) và bằng chứng.
+- **Mổ xẻ video**: hook, cấu trúc, nhịp độ và phong cách hình ảnh (nhịp dựng, loại cảnh quay, chữ trên màn hình, màu sắc, từ khung hình xem trước công khai), kèm mốc thời gian và một câu trích ngắn của câu hook và câu mở đầu các phần làm bằng chứng.
 - **Kiểm tra độ khác biệt** của các tiêu đề nháp của bạn so với những kênh bạn đã phân tích.
+- **Ý tưởng video tiếp theo**: tối đa 3 hướng cho video tiếp theo của bạn (chủ đề, góc tiêu đề, kiểu hook), mỗi hướng kèm bằng chứng.
+- **Người xem nói gì và thumbnail cho thấy gì** ở các video đứng đầu so với phần còn lại.
+- **Kênh của bạn cạnh kênh của họ** (`--mine`).
+
+Chỉ cần một câu hoặc một lệnh kèm kênh: báo cáo tự mở, và trong agent (Claude Code, Claude desktop hoặc claude.ai, Codex, Cursor) cùng phần tóm tắt đó sẽ hiện ngay trong chat. Màn hình đầu tóm tắt kênh, mỗi dòng mở ra bằng chứng của nó, và một thẻ chia sẻ cho thấy điều bạn học được cùng góc riêng của bạn, không có số liệu hay tên của kênh kia trừ khi bạn thêm vào.
 
 ## Dùng thử
 
