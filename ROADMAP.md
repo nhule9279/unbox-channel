@@ -14,7 +14,7 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 2. **Repository scaffold.** Workflow, CI, review workflow, templates; public-page reading copied from Unslop with its tests; a minimal `channel` command on a fictional example channel.
 3. **Issues and the first spec.** One issue per v0.1 part, labelled for the agent that takes it; a spec for the first signal.
 
-## Next (v0.1)
+## Next (0.2)
 
 - **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, with an "outperformer (provisional)" label at 3× until calibration), inflection point; several channels side by side.
 - **Transcript reader for Unbox:** keeps segment timestamps; transcripts read from YouTube are cached on the user's machine for 7 days.
