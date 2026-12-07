@@ -82,9 +82,9 @@ Each one is a test on a fictional fixture:
 4. **Unknown age in no-key mode:** undated videos older than a dated video of 28+ days count as old enough; undated videos only newer than recent dated ones are left out as "age unknown".
 5. **Shorts and unknown length:** never listed, never neighbours.
 6. **Growth over time:** on a fixture whose views rise linearly with upload order, every measured video has a ratio between 0.9 and 1.1, and the 5 newest and 5 oldest eligible videos are counted as "too close to the start or end of the history".
-8. **No dates:** a snapshot with no dated video gives "Not measured" with the reason above.
-9. **Tiny channel numbers:** neighbours with views around 50 give no ratio and are counted under "usual level under 100 views".
-7. **Same input, same output:** two runs give identical JSON.
+7. **No dates:** a snapshot with no dated video gives "Not measured" with the reason above.
+8. **Tiny channel numbers:** neighbours with views around 50 give no ratio and are counted under "usual level under 100 views".
+9. **Same input, same output:** two runs on the same snapshot and the same `now` give identical JSON.
 
 ## What is not in this change
 
