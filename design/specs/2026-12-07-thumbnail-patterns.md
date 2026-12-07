@@ -91,6 +91,6 @@ Tests on fictional, generated data:
 7. **Agent labels marked judgment:** every line built from `thumb-label:*` carries `judgment`; with no labels file, the "Not measured, needs an agent" line appears.
 8. **Determinism:** same pixels, same numbers and families.
 
-## Open question
+## Decision
 
-1. Measuring at read time and storing no thumbnail image (recommended) instead of caching the JPEG for 7 days. The only cost: changing a measure later needs the thumbnails read again.
+1. Thumbnails are measured at read time and no thumbnail image is stored, instead of caching the JPEG for 7 days. Decided by the maintainer on 2026-12-07. The cost: changing a measure later needs the thumbnails read again.

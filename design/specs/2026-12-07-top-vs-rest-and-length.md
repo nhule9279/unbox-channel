@@ -36,7 +36,7 @@ A trait is reported as **"more common among top videos (provisional)"** when all
 
 **p-value:** `p = (1 + shuffles with difference ≥ real) / (1 + S)`.
 
-**Correction for the number of traits tried (proposed, open question 1).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Proposal: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed).
+**Correction for the number of traits tried (decided 2026-12-07).** The PRD's rule is "larger in at least 95% of shuffles", which is p ≤ 0.05 for each trait. With 20 traits tried on a channel with no real pattern, about one would pass by chance, and section 13 requires zero patterns on shuffled data before a release. Proposal: apply Holm's correction across all traits tried in one comparison (sort p-values ascending; the i-th of m passes if p ≤ 0.05 / (m − i + 1) and every smaller p passed).
 
 **Enough shuffles for the traits tried.** The smallest possible p is `1 / (shuffles + 1)`, and with Holm the first trait needs `p ≤ 0.05 / m`. So the number of shuffles is `S = max(1,000, ceil(2 × m / 0.05))`, that is 40 per trait: 1,000 up to 25 traits, 4,000 for 100 traits. Without this, past about 50 traits nothing could ever pass and the report would say "no trait is clearly more common" for a reason that is not about the data. The cost is small (a shuffle is a pass over a few hundred booleans). The report prints "N traits tried; significance corrected for N" so the reader sees it.
 
@@ -90,7 +90,10 @@ Tests on fictional fixtures:
 9. **Many traits:** a fixture with 120 traits tried and one strong real trait reports it (the shuffle count grows to 4,800), and the report prints the shuffle count.
 10. **Length periods:** a no-key fixture uses blocks of 10; an API fixture with dates uses quarters.
 
-## Open questions
+## Decisions
 
-1. Holm correction across traits tried (recommended), or the PRD's per-trait 95% rule as written. Without a correction, the zero-on-shuffled-data target of section 13 is not reachable once more than a few traits are tried.
-2. Calibration (#17) will report, per channel, how many traits pass on real data and on shuffled data, before and after.
+1. Holm correction across the traits tried, with the shuffle count growing with them. Decided by the maintainer on 2026-12-07.
+
+## Calibration
+
+Calibration (#17) will report, per channel, how many traits pass on real data and on shuffled data, before and after.

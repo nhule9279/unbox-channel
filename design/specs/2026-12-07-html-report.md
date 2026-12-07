@@ -136,7 +136,7 @@ The Not measured section is a few lines at the end: "{part}: {reason}. {unlock}"
 - Every string from the snapshot (titles, channel name, keywords, agent labels) is HTML-escaped by one function; a test feeds a title containing `<script>` and `"><img src=x>` and checks the output.
 - Links only to `https://www.youtube.com/watch?…` and the project README; all with `rel="noopener noreferrer"`.
 - Footer, always: "Counts from public data. Views ÷ usual level is an Unbox estimate · not YouTube data. Labels marked provisional wait for calibration. Patterns are correlations, not causes. No view or revenue prediction."
-- Where it goes: `<cache dir>/reports/<channel id>-<YYYY-MM-DD>.html`, with the report JSON next to it. It stays on the user's machine. `--html <file>` writes a copy to the given path only when the user asks (PRD R8). Opening it by itself is #32.
+- Where it goes: `<cache dir>/reports/<channel id>-<YYYY-MM-DD>.html`, with the report JSON next to it; the path is printed at the end of the run. It stays on the user's machine. `--html <file>` writes a copy to the given path only when the user asks (PRD R8). Opening it by itself is #32.
 - Size target: under 1 MB for 5 channels of 500 videos.
 
 ## 6. Share card (#34)
@@ -160,7 +160,7 @@ Views, ratios, usual level, "outperformer", inflection, rankings, comparisons of
 
 `buildCard` returns lines; `renderCardSvg` lays them out at 1200×630 (deterministic word wrap from fixed font metrics); `renderCardPng` turns the SVG into PNG locally. A text version (plain lines, same content) is printed for pasting.
 
-PNG rendering (open question 1): proposed `@resvg/resvg-wasm` with one bundled open-licence font (Inter, SIL OFL, listed in NOTICE), so the card looks the same on every machine and needs no network and no Chrome. Cost: `@resvg/resvg-wasm` 2.6.2 is 2.5 MB unpacked and licensed MPL-2.0 (file-level copyleft; using it unmodified as a dependency is fine for an Apache-2.0 package), plus one font weight of a few hundred KB. The alternative is to save SVG only and let the user convert it.
+PNG rendering (decided 2026-12-07): `@resvg/resvg-wasm` with one bundled open-licence font (Inter, SIL OFL, listed in NOTICE), so the card looks the same on every machine and needs no network and no Chrome. Cost: `@resvg/resvg-wasm` 2.6.2 is 2.5 MB unpacked and licensed MPL-2.0 (file-level copyleft; using it unmodified as a dependency is fine for an Apache-2.0 package), plus one font weight of a few hundred KB. The alternative is to save SVG only and let the user convert it.
 
 ## Files
 
@@ -178,7 +178,9 @@ PNG rendering (open question 1): proposed `@resvg/resvg-wasm` with one bundled o
 8. **Share card limits:** for every fixture, the card text contains no "×", no "views", no "outperformer", no "usual level", no "top videos", no "above", no channel title or handle (default), and every number on it is inside an "N of M"; with `--show-name` the title appears; the footer is always there; the SVG has no `<image>`.
 9. **Determinism:** same inputs, byte-identical HTML and SVG (the report date comes from the snapshot's `fetchedAt`, not the clock).
 
-## Open questions
+## Decisions
 
-1. Share card PNG: bundle `@resvg/resvg-wasm` and one OFL font (recommended), or SVG only.
-2. Report location: the cache folder (recommended, so nothing appears in the user's project unless asked), or the current folder.
+Decided by the maintainer on 2026-12-07:
+
+1. Share card PNG: bundle `@resvg/resvg-wasm` and one OFL font.
+2. Report location: the cache folder, with the path printed at the end of every run, so nothing appears in the user's project unless asked; `--html <file>` writes a copy elsewhere.
