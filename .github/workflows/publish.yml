@@ -1,5 +1,7 @@
 name: Publish
-# Publishes the package to npm when a release pull request changes the version on main.
+# Publishes the package to npm when a release pull request changes the version on main,
+# then creates the matching tag (v<version>) and GitHub release with notes generated from
+# the pull requests merged since the previous release.
 # Nothing is published while package.json is marked private, or when the version is already on npm.
 # The MCP Registry step (mcpName in package.json) is left out until the package has an MCP server.
 on:
@@ -9,13 +11,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write # npm trusted publishing (OIDC) and provenance; no token secret
 concurrency:
   group: publish
   cancel-in-progress: false
 jobs:
   publish:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the tag and the GitHub release
+      id-token: write # npm trusted publishing (OIDC) and provenance; no token secret
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -46,6 +50,13 @@ jobs:
             fi
           fi
       - if: steps.check.outputs.publish == 'true'
+        name: Versions agree
+        run: |
+          v="${{ steps.check.outputs.version }}"
+          test "$(node -p "require('./package-lock.json').version")" = "$v"
+          test "$(node -p "require('./package-lock.json').packages[''].version")" = "$v"
+          grep -q "VERSION = \"$v\"" src/version.ts
+      - if: steps.check.outputs.publish == 'true'
         name: Latest npm 11 (trusted publishing needs 11.5.1 or later)
         run: npm install -g npm@11
       - if: steps.check.outputs.publish == 'true'
@@ -65,3 +76,8 @@ jobs:
           npx --no-install unbox-channel channel --from node_modules/unbox-channel/examples/channels/outliers-channel.json
       - if: steps.check.outputs.publish == 'true'
         run: npm publish --provenance --access public
+      - if: steps.check.outputs.publish == 'true'
+        name: Tag and GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.check.outputs.version }}" --target "$GITHUB_SHA" --title "v${{ steps.check.outputs.version }}" --generate-notes
