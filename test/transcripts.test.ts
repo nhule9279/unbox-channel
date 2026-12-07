@@ -1,7 +1,7 @@
 // Transcript reader for Unbox (#3): segments keep their start time, and no transcript is written to disk.
 // Every line of text below is made up for these tests.
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -105,7 +105,7 @@ test("fetched transcripts keep their segments, and nothing of them is written un
       { startSeconds: 12.5, text: words(15, 15) },
     ];
     const browser = fakeBrowser({ vid0: { segments }, vid1: { segments } });
-    const opts = { sample: 2, cache: true, direct: false, browser: true, openBrowser: browser.open };
+    const opts = { sample: 2, direct: false, browser: true, openBrowser: browser.open };
     const first = await attachFetchedTranscripts(snapshot(2), async () => ({ ok: false, status: 404, text: async () => "" }), opts);
     assert.deepEqual(first.videos[0]!.transcriptSegments, segments);
     assert.equal(first.videos[0]!.transcript, `${words(15)} ${words(15, 15)}`);
@@ -123,7 +123,7 @@ test("fetched transcripts keep their segments, and nothing of them is written un
 
 test("a transcript that cannot be read is marked, and the note points to the user's own file", async () => {
   const browser = fakeBrowser({ vid0: { reason: "the transcript panel stayed empty" } });
-  const out = await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, cache: false, direct: false, browser: true, openBrowser: browser.open });
+  const out = await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, direct: false, browser: true, openBrowser: browser.open });
   assert.equal(out.videos[0]!.transcriptStatus, "could-not-fetch");
   assert.equal(out.videos[0]!.transcriptSegments, undefined);
   assert.match(out.notes!.join(" "), /could not be read.*--transcripts/);
@@ -163,4 +163,27 @@ test("a folder of the user's files: .srt keeps cue times, .txt gives text only, 
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("transcripts cached by an earlier version are deleted on the next run; other cache folders stay", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-oldcache-"));
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    mkdirSync(join(dir, "transcripts"));
+    writeFileSync(join(dir, "transcripts", "vid0.txt"), "made-up words someone else said");
+    mkdirSync(join(dir, "frames"));
+    writeFileSync(join(dir, "frames", "vid0.txt"), "{}");
+    const browser = fakeBrowser({});
+    await attachFetchedTranscripts(snapshot(1), async () => ({ ok: false, status: 404, text: async () => "" }), { sample: 1, direct: false, browser: true, openBrowser: browser.open });
+    assert.equal(existsSync(join(dir, "transcripts")), false);
+    assert.equal(existsSync(join(dir, "frames", "vid0.txt")), true);
+  } finally {
+    delete process.env.UNBOX_CACHE_DIR;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a .vtt file's NOTE blocks and cue identifiers are not read as spoken lines", () => {
+  const vtt = "WEBVTT\n\nNOTE made-up comment\nthat spans two lines\n\nintro-cue\n00:00:01.000 --> 00:00:02.000\nSpoken made-up line\n";
+  assert.deepEqual(captionsToSegments(vtt), [{ startSeconds: 1, text: "Spoken made-up line" }]);
 });

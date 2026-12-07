@@ -1,5 +1,8 @@
 // Copied from unslop-channel@53cd10c (src/ingest/transcripts.ts). Changes for Unbox are listed in NOTICE.
+import { rmSync } from "node:fs";
+import { join } from "node:path";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "../types.ts";
+import { cacheDir } from "./cache.ts";
 import { findAll, Refused, type PageFetcher } from "./pages.ts";
 import { fetchWatchPage, type WatchPage } from "./watch.ts";
 
@@ -214,8 +217,6 @@ export function pickSpread<T>(items: T[], n: number): T[] {
 
 export interface TranscriptOptions {
   sample: number;
-  /** Accepted for the other readers' sake; transcripts are never cached. */
-  cache?: boolean;
   /** Read the public caption track where YouTube still serves it. */
   direct: boolean;
   /** Fall back to the installed Chrome. */
@@ -231,6 +232,12 @@ export interface TranscriptOptions {
  * Videos that already carry a transcript (the user's files) are kept and count toward the sample.
  */
 export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages: PageFetcher, opts: TranscriptOptions): Promise<ChannelSnapshot> {
+  // Transcripts are never cached. An earlier version kept them in this folder; remove what it left.
+  try {
+    rmSync(join(cacheDir(), "transcripts"), { recursive: true, force: true });
+  } catch {
+    // If it cannot be removed, the run goes on.
+  }
   const videos = snapshot.videos.map((v) => ({ ...v }));
   const have = videos.filter((v) => v.transcript?.trim());
   for (const v of have) v.transcriptSource ??= "file";
