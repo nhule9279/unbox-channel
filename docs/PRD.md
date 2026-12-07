@@ -97,7 +97,7 @@ Binding. A change that breaks a principle is not merged.
 
 ### R1. Channel teardown
 
-**Input.** Up to 5 reference channels per run (proposed), each given as an `@handle`, a channel ID (`UC…`), a channel link, or a link to any of its videos (Unbox reads the channel from the video page), separated by spaces in a command or written in one sentence to an agent; or a JSON channel snapshot (offline, for tests). Long-form videos only. Public data only.
+**Input.** Up to 5 reference channels per run, each given as an `@handle`, a channel ID (`UC…`), a channel link, or a link to any of its videos (Unbox reads the channel from the video page), separated by spaces in a command or written in one sentence to an agent; or a JSON channel snapshot (offline, for tests). Long-form videos only. Public data only.
 
 | Mode | Source | Coverage |
 | --- | --- | --- |
@@ -187,7 +187,9 @@ Checking a draft script against reference channels comes in a later version.
 
 ### R8. Report experience and sharing
 
-**Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The channel teardown (R1) prints within seconds; the breakdown fills in while transcripts are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
+**Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The report fills in step by step: channel-level parts (R1: cadence, top and newest, ratios, title forms, topic groups) within about a minute; transcript and preview-frame parts (R3, R4, R6) as they are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left; parts across channels last. These timings are estimates, to be checked in the first live run.
+
+**Several channels: how they are analysed.** Each channel is first analysed on its own, against its own usual level and its own videos. Only then are channels put together: a pattern is reported as "seen in N of M channels" when it passes its own rule in each of those channels. A signature element found in only one channel goes to "What not to copy" for that channel; it is never averaged into a niche pattern. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
 
 **First screen (summary).**
 
@@ -395,4 +397,4 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 19. **Viewer comment themes (R10).** Added to v0.1 on 2026-12-07.
 20. **Thumbnail patterns of top videos (R11).** Added to v0.1 on 2026-12-07.
 21. **"What not to copy" as its own part of R3.** Decided 2026-12-07: the reference channel's signature elements (repeated opening and closing lines, series names, characters and mascots, logo, name and handle, distinctive thumbnail style or layout) are listed apart from "Change".
-22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. A limit of 5 channels per run is proposed.
+22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests.
