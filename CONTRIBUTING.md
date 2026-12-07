@@ -30,4 +30,13 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## Releasing (maintainers)
 
-No release has been made yet. `package.json` is marked private until the first release pull request adds a publish workflow, removes that flag and bumps the version. That pull request is merged only with the maintainer's explicit consent.
+A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, and `VERSION` in `src/version.ts` (a test checks they match), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent ("duyệt" in the project chat).
+
+When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance. It publishes nothing while `package.json` is private or when that version is already on npm. It needs no token secret: it publishes through npm trusted publishing (OIDC), as Unslop does.
+
+Trusted publishing is set on an existing package, so before the first release the maintainer, once, from their own machine:
+
+1. Publishes a placeholder so the package exists: in an empty folder, `npm init -y`, set `"name": "unbox-channel"` and `"version": "0.0.0-stage"`, then `npm publish --tag stage`.
+2. On npmjs.com, package `unbox-channel` > Settings > Trusted publishing: GitHub Actions, owner `nhule9279`, repository `unbox-channel`, workflow `publish.yml`, no environment. npm drops a new trusted-publishing setting that has no successful publish within 2 days, so do this just before merging the release pull request.
+
+The MCP Registry step is left out until the package has an MCP server.
