@@ -6,8 +6,8 @@
 
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { Trait } from "./traits.ts";
-import { TITLE_FRAMES } from "../config.ts";
-import { STOPWORDS, words } from "../text.ts";
+import { TITLE_FRAMES, SHORTS_MAX_SECONDS } from "../config.ts";
+import { STOPWORDS, words, NOT_PROPER } from "../text.ts";
 import { splitMainPart, areEnglishTitles, ACRONYMS } from "./title-text.ts";
 
 /**
@@ -19,6 +19,7 @@ export interface TitleFormsResult {
   traits: Array<{ id: string; label: string; seen: number }>;
   frames: Array<{ id: string; pattern: string; titles: string[] }>;
   notMeasured?: string;
+  allTraitsForTopVsRest?: Array<{ id: string; label: string; seen: number }>;
 }
 
 /**
@@ -26,7 +27,7 @@ export interface TitleFormsResult {
  * Returns the spec's JSON shape.
  */
 export function titleForms(snapshot: ChannelSnapshot): TitleFormsResult {
-  const longFormVideos = snapshot.videos.filter((v) => (v.durationSeconds ?? 0) > 180);
+  const longFormVideos = snapshot.videos.filter((v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS);
   
   if (longFormVideos.length === 0) {
     return {
@@ -44,58 +45,72 @@ export function titleForms(snapshot: ChannelSnapshot): TitleFormsResult {
   
   const allTraits = computeTitleTraits(longFormVideos, englishCheck);
   
-  const traits = allTraits.filter((t) => t.seen >= 2);
-  
-  const frames = englishCheck ? computeRepeatedFrames(titles, longFormVideos) : [];
+  const frames = computeRepeatedFrames(titles, longFormVideos);
   
   if (!englishCheck) {
     return {
       measured: true,
       titles: titles.length,
-      traits: traits.filter((t) => ["number", "brackets", "colon-or-dash", "words-short", "words-long"].includes(t.id)),
-      frames: [],
+      traits: allTraits.filter((t) => t.seen >= 2 && ["number", "brackets", "colon-or-dash", "words-short", "words-long"].includes(t.id)),
+      frames,
       notMeasured: "Titles are not in English (language-dependent traits not measured)",
+      allTraitsForTopVsRest: allTraits,
     };
   }
 
   return {
     measured: true,
     titles: titles.length,
-    traits,
+    traits: allTraits.filter((t) => t.seen >= 2),
     frames,
+    allTraitsForTopVsRest: allTraits,
   };
+}
+
+/**
+ * Definition of all title traits.
+ * Each trait is defined once with its test function.
+ */
+interface TraitDefinition {
+  id: string;
+  has: (title: string) => boolean;
+  languageDependent: boolean;
+}
+
+const TRAIT_DEFINITIONS: TraitDefinition[] = [
+  { id: "words-short", has: (t) => words(t).length <= 6, languageDependent: false },
+  { id: "words-long", has: (t) => words(t).length >= 11, languageDependent: false },
+  { id: "number", has: (t) => words(t).some((w) => /^\d/.test(w)), languageDependent: false },
+  { id: "question", has: (t) => t.endsWith("?") || /^(how|why|what|when|where|which|who|can|is|are|do|does|should)\b/i.test(t), languageDependent: true },
+  { id: "you", has: (t) => /\b(you|your|you're|yourself)\b/i.test(t), languageDependent: true },
+  { id: "caps-word", has: (t) => hasCapitalizedWord(t), languageDependent: true },
+  { id: "brackets", has: (t) => /[()[\]]/.test(t), languageDependent: false },
+  { id: "colon-or-dash", has: (t) => hasSeparator(t), languageDependent: false },
+];
+
+/**
+ * Check if a title has a separator (colon or dash) that separates two parts.
+ * Must not match ":" in timestamps like "10:30".
+ */
+function hasSeparator(title: string): boolean {
+  const separators = [" : ", ": ", " - ", " – ", " — ", " | "];
+  return separators.some((sep) => title.includes(sep));
 }
 
 /**
  * Compute all title traits for the channel.
  */
 function computeTitleTraits(videos: Video[], measureLanguageTraits: boolean): Array<{ id: string; label: string; seen: number }> {
-  const traits: Array<{ id: string; compute: (title: string) => boolean }> = [
-    { id: "words-short", compute: (t) => words(t).length <= 6 },
-    { id: "words-long", compute: (t) => words(t).length >= 11 },
-    { id: "number", compute: (t) => /\d/.test(t) },
-  ];
-
-  if (measureLanguageTraits) {
-    traits.push(
-      { id: "question", compute: (t) => t.endsWith("?") || /^(how|why|what|when|where|which|who|can|is|are|do|does|should)\b/i.test(t) },
-      { id: "you", compute: (t) => /\b(you|your|you're|yourself)\b/i.test(t) },
-      { id: "caps-word", compute: (t) => hasCapitalizedWord(t) },
-    );
-  }
-
-  traits.push(
-    { id: "brackets", compute: (t) => /[()[\]]/.test(t) },
-    { id: "colon-or-dash", compute: (t) => /:|( - )|( – )|( — )|( \| )/.test(t) },
-  );
-
   const result: Array<{ id: string; label: string; seen: number }> = [];
 
-  for (const trait of traits) {
-    const count = videos.filter((v) => trait.compute(v.title)).length;
+  for (const traitDef of TRAIT_DEFINITIONS) {
+    if (!measureLanguageTraits && traitDef.languageDependent) {
+      continue;
+    }
+    const count = videos.filter((v) => traitDef.has(v.title)).length;
     result.push({
-      id: trait.id,
-      label: traitIdToLabel(trait.id),
+      id: traitDef.id,
+      label: traitIdToLabel(traitDef.id),
       seen: count,
     });
   }
@@ -253,6 +268,7 @@ function maskTitle(mainPart: string, wordFreqs: Map<string, number>, totalTitles
 
 /**
  * Find proper nouns: words that appear capitalized mid-title in at least 2 of the channel's titles.
+ * Excludes words in NOT_PROPER (like "I" and "I'm").
  */
 function findProperNouns(titles: string[]): Set<string> {
   const properNouns = new Set<string>();
@@ -265,7 +281,9 @@ function findProperNouns(titles: string[]): Set<string> {
       const word = titleWords[i]!;
       if (/^[A-Z]/.test(word)) {
         const lower = word.toLowerCase();
-        capitalizedMidTitle.set(lower, (capitalizedMidTitle.get(lower) ?? 0) + 1);
+        if (!NOT_PROPER.has(lower)) {
+          capitalizedMidTitle.set(lower, (capitalizedMidTitle.get(lower) ?? 0) + 1);
+        }
       }
     }
   }
@@ -302,7 +320,9 @@ function isValidFrame(pattern: string): boolean {
 export function titleTraits(result: TitleFormsResult): Trait[] {
   const traits: Trait[] = [];
   
-  for (const trait of result.traits) {
+  const allTraits = result.allTraitsForTopVsRest ?? result.traits;
+  
+  for (const trait of allTraits) {
     traits.push({
       id: trait.id,
       label: `Title ${traitIdToLabel(trait.id).toLowerCase()}`,
@@ -346,26 +366,9 @@ function traitIdToPhrase(id: string): string {
  * Check if a video has a specific trait.
  */
 function checkTraitForVideo(traitId: string, video: Video): boolean {
-  const title = video.title;
-  
-  switch (traitId) {
-    case "words-short":
-      return words(title).length <= 6;
-    case "words-long":
-      return words(title).length >= 11;
-    case "number":
-      return /\d/.test(title);
-    case "question":
-      return title.endsWith("?") || /^(how|why|what|when|where|which|who|can|is|are|do|does|should)\b/i.test(title);
-    case "you":
-      return /\b(you|your|you're|yourself)\b/i.test(title);
-    case "caps-word":
-      return hasCapitalizedWord(title);
-    case "brackets":
-      return /[()[\]]/.test(title);
-    case "colon-or-dash":
-      return /:|( - )|( – )|( — )|( \| )/.test(title);
-    default:
-      return false;
+  const traitDef = TRAIT_DEFINITIONS.find((t) => t.id === traitId);
+  if (!traitDef) {
+    return false;
   }
+  return traitDef.has(video.title);
 }

@@ -16,7 +16,7 @@ export function sentences(s: string): string[] {
 
 const isNumber = (w: string) => /^\p{N}/u.test(w);
 const isCapitalized = (w: string) => /^\p{Lu}/u.test(w);
-const NOT_PROPER = new Set(["i", "i'm", "i’m", "i'll", "i’ll", "i've", "i’ve", "i'd", "i’d"]);
+export const NOT_PROPER = new Set(["i", "i'm", "i’m", "i'll", "i’ll", "i've", "i’ve", "i'd", "i’d"]);
 
 /**
  * Tokens for script comparison. Numbers become "#" and proper nouns become "@",

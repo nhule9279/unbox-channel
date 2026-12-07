@@ -180,19 +180,25 @@ describe("titleForms", () => {
     assert.ok(totalCounted <= snapshot.videos.length, "Total titles in frames should not exceed video count");
   });
 
-  it("case 7: non-English titles", () => {
+  it("case 7: non-English titles still compute frames", () => {
     const snapshot: ChannelSnapshot = {
       channel: { id: "non-english", title: "Non-English Channel", url: "https://youtube.example/@non-english" },
       source: "test",
       videos: [
-        { id: "vid1", title: "Comment réparer un radio", durationSeconds: 600 },
-        { id: "vid2", title: "Guide de réparation téléviseur", durationSeconds: 600 },
-        { id: "vid3", title: "Construire un amplificateur", durationSeconds: 600 },
+        { id: "vid1", title: "Réparer ancien radio", durationSeconds: 600 },
+        { id: "vid2", title: "Réparer ancien télévision", durationSeconds: 600 },
+        { id: "vid3", title: "Réparer ancien amplificateur", durationSeconds: 600 },
+        { id: "vid4", title: "Guide moderne circuits", durationSeconds: 600 },
+        { id: "vid5", title: "Manuel technique composants", durationSeconds: 600 },
+        { id: "vid6", title: "Introduction débutants équipement", durationSeconds: 600 },
       ],
     };
     const result = titleForms(snapshot);
     assert.ok(result.notMeasured, "Should have notMeasured message");
     assert.ok(result.notMeasured!.includes("not in English") || result.notMeasured!.includes("English"));
+    assert.ok(result.frames.length > 0, "Frames should still be computed for non-English titles");
+    const frame = result.frames.find((f) => f.titles.length === 3);
+    assert.ok(frame, "Should find a frame with 3 titles (the 'réparer ancien ...' pattern)");
   });
 
   it("case 8: determinism - same input gives same output", () => {
