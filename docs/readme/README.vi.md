@@ -16,7 +16,6 @@ Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng v
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
-
 ## Bạn nhận được gì (dự kiến, sau 0.1.0)
 
 - **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.

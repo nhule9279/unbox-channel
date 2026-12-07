@@ -16,7 +16,6 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
-
 ## What you get (planned, after 0.1.0)
 
 - **Channel teardown** of one or several reference channels.
