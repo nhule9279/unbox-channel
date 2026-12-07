@@ -1,0 +1,293 @@
+# PRD: Unbox, Channel Teardown
+
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. Every threshold is Unbox's own, not YouTube's, and must be calibrated (section 10) before it is used to label anything. Open questions are in section 14.
+
+Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
+
+## 1. Summary
+
+Unbox answers one question: *What's working in my niche, and what do I need to do differently?*
+
+A creator gives Unbox one or a few reference channels. Unbox takes each channel apart layer by layer: upload cadence, title forms, top and newest videos, topic groups, length, videos that did well against the channel's own usual level. It then reads the transcripts of 10 representative videos to describe the hook, structure and pace. The result is a **breakdown** in two parts: **keep** (the system worth learning) and **change to stand apart** (what would make your channel a copy). Every line says how often it was seen, for example "seen in 7 of 10 videos", with the videos as evidence. Creators can then check their own draft titles against the channels they studied before making a video.
+
+Promise: **"Learn from top channels without becoming a copy."** Tagline: **"Learn the system, change what makes you a copy."**
+
+Unbox is an open-source, free engine that runs on the creator's machine, used through a CLI, an MCP server and agent skills. It is a sister tool to Unslop (a channel check against monetization risk): Unbox says what to learn, Unslop says not to copy so closely that the channel reads as repetitive. Numbers are computed by code. An agent only explains and answers the judgment parts; it never creates or changes a number.
+
+**Name:** Unbox: Channel Teardown. npm package `unbox-channel`, MCP Registry name `io.github.nhule9279/unbox-channel`.
+
+## 2. Problem
+
+1. **Learning from other channels is how faceless creators choose a direction, but learning by eye goes wrong.** Absolute views make an ordinary video on a big channel look like a lesson. Views have to be compared with that channel's own usual level.
+2. **Existing tools stop at ideas and numbers.** They find videos that did well and let an AI guess why. Creators distrust AI suggestions that come without evidence.
+3. **Learning too closely produces a copy, and copies are what YouTube declines to monetize.** YouTube's monetization policy page has a "Generic or Repetitive Content" section (videos within a channel that are interchangeable) and an "Unsatisfying or Off-putting Content" section (including imitating an existing format or story so closely that videos are interchangeable). No tool both teaches what is working and says what to change so as not to become a copy.
+4. **The policy has no numbers.** The policy page gives allowed and not-allowed examples, but no threshold. Creators need a transparent measure that is honest about its level of evidence.
+
+## 3. Who it is for
+
+| User | What they need | How they use Unbox |
+| --- | --- | --- |
+| Operator of a long-form faceless channel | Know the system behind reference channels in the niche, and what to change to stand apart | Channel teardown and channel breakdown on 1–5 reference channels |
+| Creator about to start a channel, or a few months in | Pick a direction without becoming a copy | As above, then check draft titles |
+| Script writer, channel manager | Hook, structure and pace of a top video, with timestamps | Video teardown |
+| Creator who produces with an agent (Claude Code, Codex, Grok, Cursor) | Call it from the agent, get JSON | MCP server, skills |
+
+Not a target user: someone who wants to imitate another channel, or wants a tool that predicts which video will go viral. Shorts are out of scope.
+
+## 4. Goals and non-goals
+
+### Goals
+
+- **G1. Compared with the channel itself.** "Top video" and "did well" are always relative to that channel's usual level.
+- **G2. Deterministic.** The same input gives the same numbers. No model call in the computation.
+- **G3. Every pattern has a count.** Every "keep" and "change" line says "seen in N of M" and lists the videos that show it.
+- **G4. Learn without becoming a copy.** Every breakdown has a "change to stand apart" part; each line is tied to the policy and official example it rests on, with its level of evidence.
+- **G5. Honest about evidence.** Before calibration, only counts and descriptions are shown. Below the data minimum, "Not measured" with the reason.
+- **G6. Private and free.** Runs locally, no account, no telemetry, no paid key required. `YOUTUBE_API_KEY` is optional.
+- **G7. Agent-neutral.**
+
+### Non-goals
+
+- Predicting views, virality, revenue or RPM. There is no "viral score".
+- Stating causes. Reports say "seen in 7 of 10 top videos", never "X makes videos go viral".
+- A kit for imitating a channel, a voice profile for imitation, or suggestions to reuse characters, art style, logos, distinctive layouts or verbatim wording.
+- Rating policy risk or "health" of someone else's channel. The "change" part is about *your* channel looking like the reference channel; it never says the reference channel breaks a rule.
+- Downloading video or audio. Signing in. Faking verification tokens, solving CAPTCHAs, rotating proxies. When blocked, stop and switch to the fallback.
+- Background scanning, scheduled channel tracking, watchlists.
+- Estimating another channel's RPM or revenue; guessing another channel's monetization status.
+- Writing titles, scripts or thumbnails for the creator.
+- Public leaderboards of other people's channels.
+- Shorts.
+
+## 5. Product principles
+
+Binding. A change that breaks a principle is not merged.
+
+1. **Numbers are computed by code.** Pure functions: data in, numbers and evidence out. No network or model calls in the computation.
+2. **Measured or judgment, always labelled.** Every line carries `measured` or `judgment`. An agent's judgment never changes a number and is never presented as a measurement.
+3. **Correlation, not cause.** Fixed wording: "seen in N of M videos", "N of M top videos vs K of L others". Never "makes", "secret", "formula", "what works", "clone", "safe", "viral score".
+4. **Before calibration, counts only.** Every score or estimate carries the label *"Unbox estimate · not YouTube data"* and the signals behind it. Before calibration, only counts and descriptions are shown, without levels.
+5. **Below the minimum, "Not measured".** With the count and the reason. No guessing.
+6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.
+7. **Every "change" line has a basis.** Each line states the measured signal, the policy section and official example it is compared with (`docs/policy-map.md`), and the level of evidence ("official example", "creators' reports", "inference only"). YouTube publishes no numeric thresholds; every threshold is Unbox's.
+8. **No one else's verbatim work is kept.** Transcripts and frames of other people's videos stay in memory during analysis and are not written to disk. Only analysis results are stored. Reports never quote more than 10 consecutive words.
+9. **Runs only when asked.** Each command says what it will read before it reads it; nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
+10. **Open thresholds.** Printed by `explain`, adjustable in configuration.
+11. **Read-only.** Never posts, edits or changes anything on any channel.
+
+## 6. Requirements
+
+| ID | Requirement | v0.1 |
+| --- | --- | --- |
+| R1 | Channel teardown | Yes |
+| R2 | Channel breakdown: pick 10 videos, read transcripts, go deeper | Yes |
+| R3 | Two-part breakdown: keep, change to stand apart | Yes |
+| R4 | Video teardown: hook, structure, pace, with timestamps | Yes |
+| R5 | Differentiation check | Yes, titles only |
+| R6 | Visual teardown from preview frames | Later |
+| R7 | Topic suggestions from existing breakdowns | Later |
+
+### R1. Channel teardown
+
+**Input.** One or more `@handle`s, channel IDs or channel links; or a JSON channel snapshot (offline, for tests). Long-form videos only. Public data only.
+
+| Mode | Source | Coverage |
+| --- | --- | --- |
+| No key | Public uploads playlist (whole history: id, title, length, rounded views, upload order), feed (15 newest, with dates), video pages of sampled videos (date, views, description, category) | Whole history; exact dates only for the newest and sampled videos |
+| With `YOUTUBE_API_KEY` | YouTube Data API | Whole history, with exact dates and views |
+
+**Output:**
+
+| Part | Measured by code | Agent judgment |
+| --- | --- | --- |
+| First upload | First long-form video in the history; channel age counted from videos | No |
+| Cadence | Videos per month, median gap between uploads, day of week; per period | No |
+| Title forms | Word count, numbers, questions, "you/your", capitals, brackets, colons; repeated title frames (reusing Unslop's string comparison) and how many videos each appears in | Name the angle and promise of a frame |
+| Top and newest videos | Top by absolute views and by ratio to the usual level (section 7); 10 newest | No |
+| Topic groups | Titles (and descriptions) grouped by shared keywords; per group: video count, median views, median ratio | Name the group. Reports say "group", not "cluster" |
+| Length | Length distribution; median length per period and for top videos vs the rest | No |
+| Inflection point | The position (upload order, and date if known) where the channel's usual level rises clearly and stays; cadence, length, title forms and topic groups before and after | Describe what changed |
+
+**Several channels.** One column per channel; a summary row says how many channels show a pattern ("seen in 3 of 4 channels").
+
+### R2. Channel breakdown
+
+1. Unbox pre-selects 10 videos: the 5 most viewed in the last 12 months and the 5 newest, long-form only, without duplicates (on a duplicate, take the next one). The date used for the 12-month filter is exact with an API key; without a key it is read from the candidates' video pages.
+2. The CLI prints the 10 videos it will read and the sources it will use before it runs. The user drops or swaps videos with flags (`--drop`, `--add`) or by answering in the agent.
+3. Unbox reads the 10 transcripts (R4, section 8), analyses each video and returns the breakdown (R3). Each pattern says "seen in N of 10".
+4. **Go deeper:** `--more 10` adds the next 10 videos (next top in 12 months, then next newest). The only limit is the spacing of requests so that YouTube does not block them.
+
+### R3. Breakdown: keep, change to stand apart
+
+Every line has a count and evidence videos.
+
+**Keep (the system worth learning).** Shared traits, not specific objects. Right: "Main question stated before 0:35, seen in 8 of 10 videos"; "Narration 160–190 words per minute, seen in 9 of 10"; "Late turn at 77–84% of runtime, seen in 7 of 10"; "Titles address the viewer ('you'), seen in 6 of 10, and in 4 of 5 top videos vs 2 of 5 newest". Wrong: "Use the title 'Why You Wake Up at 3AM'".
+
+Policy basis: YouTube's page says content is eligible when intros and outros are similar but most of the content differs; when the format is similar (series, reviews) but each video has its own focus; and when there is an original angle on a popular format or trend.
+
+**Change to stand apart (what would make you a copy).**
+
+| Kind | How it is found | Label | Policy and official example | Evidence level |
+| --- | --- | --- | --- | --- |
+| The reference channel's own title frame (word sequence that repeats once topic words are masked) | Code | measured | Generic or Repetitive Content; titles are among what reviewers look at | Creators' reports; no official example names it |
+| Catchphrases, openings and closings repeated verbatim across the reference channel's videos | Code, shared 5-word sequences between transcripts | measured | Generic or Repetitive Content; shared intros and outros are allowed only when they are your own | Official example |
+| Script skeleton (beat order, type of ending) repeated in most videos | Code counts the positions of beats labelled by the agent | measured + judgment | Generic or Repetitive Content: similar videos with minimal variation; compare with the "similar format, own focus" example | Official example |
+| Emotional premise repeated: same situation, same outcome | Agent labels the premise of each video; code counts | judgment, with counts | Generic or Repetitive (same situation, same outcome); Unsatisfying or Off-putting (emotionally manipulative templates) | Official example |
+| A trend or format many channels already do, with no own angle | Agent, based on how many studied channels share the pattern | judgment | Unsatisfying or Off-putting; allowed example: an original angle on a trend | Official example |
+| Reading out material you did not write (Reddit, news, Wikipedia) | Agent | judgment | Reused content | Official example |
+| Thumbnail family, reused layout | Code, perceptual hash | measured | Generic or Repetitive Content; thumbnails are among what reviewers look at | Creators' reports |
+| Characters, art style, logo, palette, name, handle | Agent looks at thumbnails; code compares names and handles | judgment | Impersonation (Community Guidelines) | Official example |
+
+Wording: this part says "if your channel copies this, it will look like X", never that the reference channel breaks a rule or will be penalised. The policy map, with links to the official pages and the date they were read, is [docs/policy-map.md](policy-map.md).
+
+**Saved.** A breakdown is saved as a JSON file on the user's machine (analysis results, public titles and measurements only, no transcripts) so that R5 can reuse it.
+
+### R4. Video teardown
+
+**Input.** A video link or ID; or a transcript the user pastes, or an `.srt`, `.vtt` or `.txt` file.
+
+| Layer | Measured by code | Agent judgment |
+| --- | --- | --- |
+| Hook (first 30 seconds) | Words, questions, "you/your", numbers, second at which the main question is first asked | Opening technique (moment, paradox, promise) |
+| Structure | Position of each beat as a share of runtime and as a timestamp; length of body and ending; whether there is a late turn | Label the beats (opening, main question, body, turn, ending) |
+| Pace | Words per minute per section; questions per 1,000 words; "you/your" per 1,000 words | No |
+| Against the channel | Each number next to the median of the videos already broken down for the same channel (if any) | No |
+
+Timestamps are needed: the transcript reader copied from Unslop must keep each segment's timestamp (Unslop currently drops them). Without timestamps (for example plain pasted text), positions are estimated from word counts and labelled "estimated from word count".
+
+### R5. Differentiation check (titles)
+
+**Input.** One or more draft titles, and one or more saved breakdowns.
+
+**Output.** For each title, the "change" list, if any:
+
+- Matches the reference channel's own title frame (the same frame once topic words are masked).
+- Nearly matches a specific title of the reference channel (string similarity above the threshold), with the original title.
+- Uses a phrase saturated across several studied channels ("seen in 3 of 4 channels").
+- When nothing is found: "No overlap found with the channels you broke down". Never "safe" or "original".
+
+Checking a draft script against reference channels comes in a later version.
+
+### R6, R7 (after v0.1)
+
+- **R6. Visual teardown:** frame layout, cut pace and picture type (stock, AI, maps, text) from public preview images (storyboards); few frames, low resolution, processed in memory, no images returned.
+- **R7. Topic suggestions:** from existing breakdowns, with the reference videos and source numbers; no data from paid services.
+
+### Surfaces (proposed names)
+
+| Surface | What it is |
+| --- | --- |
+| CLI | `npx unbox-channel channel <channel...>` (R1), `breakdown <channel>` (R2, R3), `video <video>` (R4), `diff --title "..." --against <breakdown.json>` (R5), `explain`, `setup` |
+| MCP server | `npx -y unbox-channel mcp`. Read-only tools: `teardown_channel`, `break_down_channel`, `teardown_video`, `check_differentiation`, `explain_signal` |
+| Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording) |
+| Claude Code plugin | Marketplace manifest that installs the skills and the MCP server |
+| Library | `import` from `unbox-channel` |
+
+Output: Markdown, JSON, self-contained HTML. Published to npm and the MCP Registry after calibration.
+
+## 7. Videos that did well
+
+- **Usual level** of a video = the median views of up to 10 long-form videos uploaded just before it and 10 just after it (by upload order, not counting itself). Upload order is used because the uploads list has no dates in no-key mode.
+- **Ratio** = views / usual level. It is a division of public numbers and always carries the label *"Unbox estimate · not YouTube data"*.
+- **The "outperformer" label** (proposed: ratio of 3 or more) is turned on only after calibration. Until then, reports list videos by ratio, descending, without a label.
+- Left out: videos uploaded less than 28 days ago, livestreams, premieres, videos with hidden views. The number left out is shown under Not measured.
+- Known limits: no-key views are rounded; older videos have had longer to gather views; views are not CTR or retention.
+
+**Top videos vs the rest** (metadata of the whole history only, never the 10 breakdown videos): a trait is reported as "more common among top videos" when (proposed) at least 3 top videos have it, the difference is at least 20 percentage points, and it passes a permutation test (labels shuffled 1,000 times with a fixed seed; the real difference is larger in at least 95% of shuffles). The report prints how many traits were tried.
+
+## 8. Measured by code and agent judgment
+
+| Measured by code (`measured`) | Agent judgment (`judgment`) |
+| --- | --- |
+| Dates, cadence, length, views, ratio to the usual level, inflection point | Topic group names, title angle and promise |
+| Title traits, repeated title frames, title similarity | Hook opening technique |
+| Thumbnail families (hash), matching names and handles | Characters, art style, logo, distinctive thumbnail layout |
+| Word counts, words per minute, questions, "you/your", time of the main question, verbatim sequences shared between transcripts | Beat labels, emotional-premise labels, "reads out material", "crowded trend, no own angle" |
+| "N of M" counts for every pattern, including patterns labelled by the agent | Suggested directions for the user's channel (must point to a "keep" line and must not match a "change" line) |
+
+When the agent labels something (beats, premises), code does the counting and reports "seen in N of M"; the label is still marked judgment.
+
+**Transcript sources**, in order for each video: a file or text from the user > a public caption track > the "Show transcript" panel read with the installed Chrome, hidden, with a temporary profile (as Unslop does). When none works, the status is stated (no captions, could not fetch, unreadable, no narration) and the user is invited to paste the transcript. Unlike Unslop, other people's transcripts are not cached on disk; the cache keeps only analysis results, by video ID and engine version.
+
+## 9. Data minimums (proposed, to be calibrated)
+
+| Part | Minimum | Below it |
+| --- | --- | --- |
+| Channel teardown | 10 long-form videos | Lists and counts are still printed; comparisons say "Not measured" |
+| Ratio to the usual level | 20 long-form videos older than 28 days | "Not measured", absolute views only |
+| Top videos vs the rest | 3 top videos and 10 others | "Not measured" |
+| Cadence | 10 videos with exact dates | "Not measured", suggest an API key |
+| Inflection point | 30 videos; usual level after the point at least 2× the level before, held for at least 8 videos in a row | "No clear inflection" |
+| Breakdown | Transcripts for 6 of the 10 videos | Transcript patterns say "Not measured", with each video's status |
+| A pattern in "keep" | Seen in at least half of the readable videos | Not shown; the number of patterns tried is still printed |
+| Video teardown against the channel | 5 videos of the same channel with analysis results | Only the video's own numbers |
+| Thumbnails | 10 thumbnails downloaded | "Not measured" |
+
+## 10. Calibration plan
+
+Goal: before turning on the "outperformer" label and the "keep" thresholds, show that Unbox (a) reports no pattern on data without one, (b) reproduces the conclusions of a manual analysis, (c) is stable between runs.
+
+**Channel sample.** Real public channels, chosen outside the repository: a group of channels that already has a manual analysis to serve as the answer key, and a balanced sample of growing and non-growing channels of the same niche and age. The channel list and the data used to choose it do not go into the repository. Fixtures in the repository are fictional channels that reproduce the kinds of data seen.
+
+**Measurements:**
+
+1. Share of videos with a ratio of 2, 3 and 5 or more per channel; choose the "outperformer" threshold so that most channels have about 5–15% of videos above it.
+2. False reports: run on label-shuffled data and on "flat" channels; the number of patterns reported must be close to zero.
+3. Reproduction: on channels with a manual analysis, count the conclusions Unbox reaches and where it differs.
+4. Stability: run again after 7 days; conclusions do not change just because views grew naturally.
+
+**How it is run:** on the maintainer's own machine, not in the cloud (YouTube blocks requests from cloud hosts). Each run reports: number of channels, number of videos, what was measured, what was Not measured, before and after a threshold change. No real channel is named in the repository.
+
+## 11. Data and privacy
+
+- Reads only public pages, thumbnails, caption tracks and the transcript panel on public pages. No video or audio download. No sign-in.
+- Runs only when the user types a command or an agent calls a tool; no background scanning.
+- Spaces out requests, stops at the first refusal and says so in the report; no retry loops.
+- Does not write other people's transcripts or frames to disk. Stores: the public uploads list (7 days), analysis results, breakdown JSON.
+- No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
+- Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
+
+## 12. Prior art and the gap
+
+| Tool | What it does | How Unbox differs |
+| --- | --- | --- |
+| vidIQ Outliers | Views / the channel's average views "in a similar time frame"; 2×, 5×, 10× marks | Paid, closed; uses the average; no top-vs-rest comparison; no "change" part |
+| 1of10 | Views / the channel's "usual" views; outlier search, competitor tracking, title and thumbnail generation; MCP on the Pro plan | Paid, closed, formula not published; aimed at generating packaging |
+| OutlierKit | Videos at "3–10× channel average"; AI scores videos on 7 criteria | Scores come from an AI, not measurements |
+| NexLev | Large channel database, channel-level outlier score, transcripts, MCP | Paid; compares a channel with its niche rather than taking one channel apart |
+| Subscribr | Script writing, ideas, MCP | A production tool |
+| VidRush Brand Profile | Learns editing, script and thumbnail style from reference links so new videos look alike | Learns in order to resemble: the opposite of Unbox |
+| kirbah/mcp-youtube (MIT) | MCP over the YouTube Data API, finds outlier channels | Needs an API key; raw data, no breakdown |
+
+**The gap Unbox fills:** open source, local, no key; published formulas; "seen in N of M" instead of an AI score; a "change to stand apart" part tied to policy and official examples; draft titles checked against reference channels; a channel's inflection point.
+
+Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit comparison page (a competitor's page), VidRush Brand Profiles docs, kirbah/mcp-youtube README.
+
+## 13. Risks and success measures
+
+| Risk | Consequence | Mitigation |
+| --- | --- | --- |
+| A breakdown is read as a viral recipe | Following it brings no views; trust is lost | Fixed "seen in N of M" wording; no predictions; counts only before calibration |
+| False patterns from a small sample (10 videos) | Wrong suggestions | Minimums, go deeper, permutation test for comparisons, "No clear pattern" |
+| Used to imitate another channel | The user's channel becomes a copy; harm to the reference channel | Mandatory "change" part, no verbatim kept, draft title check |
+| Read as judging the reference channel | Harm to other creators | Wording is about the user's channel; no risk rating of others; no leaderboards |
+| YouTube blocks or changes its pages | No-key mode breaks | Ingest has its own tests and degrades to "could not fetch"; paste-a-transcript path; API key |
+| YouTube terms | Reputation | No video downloads, no bypassing blocks, a plain README |
+| "Unbox" confused with unboxing videos | Hard to find | Always paired with "Channel Teardown" in descriptions and keywords |
+
+| Measure | Source | Target |
+| --- | --- | --- |
+| Patterns reported on pattern-free fixtures and shuffled data | `npm test` | Zero. Blocks a release |
+| "Change" lines with a policy and evidence level | `npm test` | 100% |
+| Verbatim runs over 10 words from others in reports | `npm test` | Zero |
+| Manual conclusions reproduced in calibration | Calibration notes | Set after the first run |
+| "Wrong call" reports turned into fixtures | Wrong-call issue template | Every confirmed report |
+
+## 14. Open questions
+
+1. **Name:** "Unbox: Channel Teardown", package `unbox-channel`. Approved.
+2. **R5 in v0.1:** titles only, script check later. Approved.
+3. **Videos that did well:** kept in R1, with the "outperformer" label only after calibration; until then sorted by ratio. Approved.
+4. **No stored transcripts of others:** differs from how Unslop caches transcripts. Approved for Unbox.
+5. **Calibration sample:** details kept outside the repository.
+6. **Bridge to Unslop:** v0.1 copies the string comparison; calling the Unslop engine directly is for a later version.

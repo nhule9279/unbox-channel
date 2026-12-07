@@ -1,0 +1,63 @@
+{
+  "name": "unbox-channel",
+  "version": "0.0.0",
+  "private": true,
+  "mcpName": "io.github.nhule9279/unbox-channel",
+  "description": "Unbox: Channel Teardown. Break down a YouTube channel or video from public data, with every number computed by code. Runs locally and needs no paid data provider.",
+  "license": "Apache-2.0",
+  "type": "module",
+  "bin": {
+    "unbox-channel": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "examples",
+    "docs",
+    "LICENSE",
+    "NOTICE",
+    "README.md"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test \"test/*.test.ts\"",
+    "prepare": "npm run build"
+  },
+  "keywords": [
+    "youtube",
+    "channel-analysis",
+    "teardown",
+    "content-research",
+    "agent-skills",
+    "mcp",
+    "claude-code"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nhule9279/unbox-channel.git"
+  },
+  "homepage": "https://github.com/nhule9279/unbox-channel#readme",
+  "bugs": {
+    "url": "https://github.com/nhule9279/unbox-channel/issues"
+  },
+  "dependencies": {
+    "@jsquash/webp": "^1.5.0",
+    "jpeg-js": "^0.4.4",
+    "playwright-core": "^1.65.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "^7.0.2"
+  }
+}

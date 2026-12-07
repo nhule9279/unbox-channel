@@ -1,0 +1,41 @@
+// Video and ChannelSnapshot copied from unslop-channel@53cd10c (src/types.ts). Unslop's report types are not copied.
+
+export interface Video {
+  id: string;
+  title: string;
+  publishedAt?: string;
+  description?: string;
+  durationSeconds?: number;
+  views?: number;
+  /** Narration text, supplied by the channel owner or an adapter. */
+  transcript?: string;
+  /** Where the transcript came from: the user's file, this machine's cache, a public caption track, or the video page read in a browser. */
+  transcriptSource?: "file" | "cache" | "captions" | "browser";
+  /** Why there is no transcript, when one was looked for. */
+  transcriptStatus?: "no-captions" | "could-not-fetch";
+  /** Whether YouTube lists captions for the video: none, open to a plain request, or served only to a browser. */
+  captions?: "none" | "open" | "locked";
+  /** 64-bit perceptual hash of the thumbnail, as 16 hex characters. Filled in when a channel is fetched. */
+  thumbnailHash?: string;
+  /**
+   * Small preview frames of the video, in time order, each reduced to a 64-bit perceptual hash.
+   * A frame that is one flat colour (a fade, a black card) is kept as "" so that the timing stays right.
+   */
+  frames?: { intervalSeconds: number; hashes: string[] };
+  /** The YouTube category the creator picked for the video, by name, for example "Education". */
+  category?: string;
+  /** Text of public viewer comments, most relevant first. No author names are kept. */
+  comments?: string[];
+  /** The video page says comments are turned off for this video. */
+  commentsOff?: boolean;
+}
+
+export interface ChannelSnapshot {
+  channel: { id: string; title: string; url?: string; about?: string };
+  /** Where the data came from: "public-pages", "rss" (feed only), "youtube-data-api", or "file". */
+  source: string;
+  fetchedAt?: string;
+  /** What the reader could not get, in plain words. Shown under the report's limits. */
+  notes?: string[];
+  videos: Video[];
+}
