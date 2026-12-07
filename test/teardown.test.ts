@@ -17,6 +17,16 @@ test("median of odd, even and empty lists", () => {
   assert.equal(median([]), undefined);
 });
 
+test("one Short is written in the singular, more in the plural", () => {
+  const now = Date.parse("2026-12-01T00:00:00Z");
+  const one = renderMarkdown(teardownChannel(snap([video(0), video(1, { durationSeconds: 30 })]), { now }));
+  assert.match(one, /left out: 1 Short\)/);
+  const two = renderMarkdown(teardownChannel(snap([video(0), video(1, { durationSeconds: 30 }), video(2, { durationSeconds: 40 })]), { now }));
+  assert.match(two, /left out: 2 Shorts\)/);
+  const ul = renderMarkdown(teardownChannel(snap(Array.from({ length: 30 }, (_, i) => video(i, { publishedAt: new Date(now - (40 + i) * 86_400_000).toISOString(), ...(i === 3 ? { durationSeconds: 30 } : {}) }))), { now }));
+  assert.match(ul, /left out 1 Short, /);
+});
+
 test("Shorts are left out and counted; a video with no length is kept", () => {
   const t = teardownChannel(snap([video(0), video(1, { durationSeconds: SHORTS_MAX_SECONDS }), video(2, { durationSeconds: undefined }), video(3, { durationSeconds: SHORTS_MAX_SECONDS + 1 })]));
   assert.equal(t.videos, 3);

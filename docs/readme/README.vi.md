@@ -20,7 +20,7 @@ Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng v
 ```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
 npm install && npm run build
-node dist/cli.js channel --from examples/channels/fictional-channel.json
+node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js channel @somechannel            # đọc trang công khai, không cần khóa
 YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
 ```
