@@ -51,15 +51,17 @@ export function readTextFile(path: string): string {
 
 const TEXT_EXT = new Set([".txt", ".md", ".srt", ".vtt"]);
 
-/** Map of file name (without extension) to text, for every text file in a folder. */
-export function readTextDir(dir: string): Map<string, string> {
+/** Every text file in a folder, by file name without extension, with its path. */
+function textFiles(dir: string): Map<string, string> {
   if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`Not a folder: ${dir}`);
   const out = new Map<string, string>();
-  for (const name of readdirSync(dir).sort()) {
-    if (!TEXT_EXT.has(extname(name).toLowerCase())) continue;
-    out.set(basename(name, extname(name)), readTextFile(join(dir, name)));
-  }
+  for (const name of readdirSync(dir).sort()) if (TEXT_EXT.has(extname(name).toLowerCase())) out.set(basename(name, extname(name)), join(dir, name));
   return out;
+}
+
+/** Map of file name (without extension) to text, for every text file in a folder. */
+export function readTextDir(dir: string): Map<string, string> {
+  return new Map([...textFiles(dir)].map(([id, path]) => [id, readTextFile(path)]));
 }
 
 export function loadSnapshot(path: string): ChannelSnapshot {
@@ -74,14 +76,14 @@ export function loadSnapshot(path: string): ChannelSnapshot {
  * A user's file always wins over reading the video page. .srt and .vtt files also keep their cue start times.
  */
 export function attachTranscripts(snapshot: ChannelSnapshot, dir: string): ChannelSnapshot {
-  if (!existsSync(dir) || !statSync(dir).isDirectory()) throw new Error(`Not a folder: ${dir}`);
-  const found = new Map<string, Pick<ChannelSnapshot["videos"][number], "transcript" | "transcriptSegments">>();
-  for (const name of readdirSync(dir).sort()) {
-    if (!TEXT_EXT.has(extname(name).toLowerCase())) continue;
-    const path = join(dir, name);
-    const raw = readFileSync(path, "utf8");
-    const segments = isCaptionFile(path) ? captionsToSegments(raw) : [];
-    found.set(basename(name, extname(name)), { transcript: isCaptionFile(path) ? captionsToText(raw) : raw, ...(segments.length ? { transcriptSegments: segments } : {}) });
-  }
-  return { ...snapshot, videos: snapshot.videos.map((v) => (found.has(v.id) ? { ...v, ...found.get(v.id)!, transcriptSource: "file" as const } : v)) };
+  const files = textFiles(dir);
+  return {
+    ...snapshot,
+    videos: snapshot.videos.map((v) => {
+      const path = files.get(v.id);
+      if (!path) return v;
+      const segments = isCaptionFile(path) ? captionsToSegments(readFileSync(path, "utf8")) : [];
+      return { ...v, transcript: readTextFile(path), ...(segments.length ? { transcriptSegments: segments } : {}), transcriptSource: "file" as const };
+    }),
+  };
 }

@@ -1,11 +1,11 @@
 // Transcript reader for Unbox (#3): segments keep their start time, and no transcript is written to disk.
 // Every line of text below is made up for these tests.
 import assert from "node:assert/strict";
-import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { captionsToSegments } from "../src/ingest/files.ts";
+import { attachTranscripts, captionsToSegments } from "../src/ingest/files.ts";
 import { attachFetchedTranscripts, parseJson3, parseTranscriptPanel, segmentsToText, type BrowserReader } from "../src/ingest/transcripts.ts";
 import type { ChannelSnapshot } from "../src/types.ts";
 
@@ -142,4 +142,25 @@ test("a segment whose time cannot be read keeps its text, with the start marked 
   ]);
   const untimed = { items: [{ transcriptSegmentViewModel: { simpleText: "No stamp at all" } }] };
   assert.deepEqual(parseTranscriptPanel(untimed), [{ startSeconds: null, text: "No stamp at all" }]);
+});
+
+test("a folder of the user's files: .srt keeps cue times, .txt gives text only, a video with no file is left as it was", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-files-"));
+  try {
+    writeFileSync(join(dir, "vid0.srt"), "1\n00:00:02,000 --> 00:00:04,000\nMade-up first line\n\n2\n00:00:05,000 --> 00:00:06,000\nMade-up second line\n");
+    writeFileSync(join(dir, "vid1.txt"), "Plain made-up text with no times");
+    const out = attachTranscripts(snapshot(3), dir);
+    assert.deepEqual(out.videos[0]!.transcriptSegments, [
+      { startSeconds: 2, text: "Made-up first line" },
+      { startSeconds: 5, text: "Made-up second line" },
+    ]);
+    assert.equal(out.videos[0]!.transcript, "Made-up first line Made-up second line");
+    assert.equal(out.videos[0]!.transcriptSource, "file");
+    assert.equal(out.videos[1]!.transcript, "Plain made-up text with no times");
+    assert.equal(out.videos[1]!.transcriptSegments, undefined);
+    assert.equal(out.videos[1]!.transcriptSource, "file");
+    assert.deepEqual(out.videos[2], snapshot(3).videos[2]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
