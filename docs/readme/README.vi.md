@@ -2,6 +2,8 @@
 
 [English](../../README.md) · **Tiếng Việt**
 
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE)
+
 **Học từ các kênh hàng đầu mà không trở thành bản sao.**
 
 ![Bản mẫu phần tóm tắt Unbox dự kiến trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/hero.png)
