@@ -8,10 +8,16 @@
 
 For each eligible long-form video of one channel:
 
-- **Usual level** = the median views of its neighbours: up to 10 eligible videos uploaded just before it and up to 10 just after it, by upload order, not counting the video itself.
+- **Usual level** = the median views of its neighbours: the same number k of eligible videos uploaded just before it and just after it, by upload order, not counting the video itself, with k = the smaller of 10, the number of eligible videos before it and the number after it.
 - **Ratio** = views / usual level.
 
 Upload order is used, not dates, because the uploads list has no dates in no-key mode. The snapshot lists videos newest first; that order is the upload order.
+
+The window is symmetric on purpose. On a channel whose views keep rising, a one-sided window at the newest end would hold only older, lower-view videos, and every new video would look high. With the same number on each side, a video on a steady rise gets a ratio near 1.
+
+## Reference time
+
+The function is pure: it takes the reference time `now` as an input and never reads the clock. The CLI passes the snapshot's `fetchedAt` when there is one and the current time otherwise. Tests always pass a fixed `now`, so the same snapshot and `now` give the same output.
 
 ## Data
 
@@ -35,8 +41,9 @@ Neighbours are taken from eligible videos only, so the views of a video posted l
 ## Minimums
 
 - **Channel:** at least 20 eligible videos. Below that, the whole part says "Not measured: N eligible long-form videos older than 28 days, 20 needed" and only absolute views are shown (section 9).
-- **Video:** at least 10 neighbours. At the start and end of the history a video has fewer on one side; it still gets a ratio when the two sides together give 10 or more. Otherwise that video has no ratio and is counted.
-- **Usual level of 0:** no ratio for that video; counted.
+- **Video:** k of at least 5, so at least 10 neighbours, 5 on each side. The 5 newest and 5 oldest eligible videos therefore get no ratio; they are counted as "too close to the start or end of the history". This is the price of the symmetric window.
+- **Usual level under 100 views:** no ratio for that video; counted. No-key views are rounded, so a very small usual level makes the ratio swing on rounding alone. 100 is a proposal and goes to `src/config.ts`.
+- **No dates at all:** in no-key mode the age of every video is inferred from dated ones. If no video has a date, every video is left out as "age unknown", and the part says "Not measured: no video has a known date, so videos under 28 days cannot be told apart" with a hint about `YOUTUBE_API_KEY`.
 
 ## Output
 
@@ -54,11 +61,11 @@ and 10 after, by upload order. 42 of 57 long-form videos measured.
 ```
 
 - Sorted by ratio, descending; ties by video id. The first `--top n` rows (default 5) are shown.
-- Ratio printed with one decimal and "×". Usual level rounded to a whole number.
+- Ratio printed with one decimal and "×". Usual level rounded to a whole number. A video with no known date shows "n/a" in the Date column (it is still eligible when its age is inferred from upload order).
 - **No label.** No "outperformer", no levels, no colours, until calibration (issue #17) sets a threshold.
 - Videos left out, with the count per reason, go under Limits. In no-key mode a Limits line says views are rounded by YouTube.
 
-JSON adds a `usualLevel` object: `{ measured: boolean, eligible, excluded: { short, lengthUnknown, viewsUnknown, tooRecentOrAgeUnknown, tooFewNeighbours, zeroUsualLevel }, videos: [{ id, title, views, usualLevel, ratio, neighbours }] }` with every eligible video that has a ratio, sorted as above. The full list is there so calibration can count shares of videos at 2×, 3× and 5× outside the code.
+JSON adds a `usualLevel` object: `{ measured: boolean, eligible, excluded: { short, lengthUnknown, viewsUnknown, tooRecentOrAgeUnknown, tooCloseToEdge, usualLevelUnder100 }, videos: [{ id, title, views, usualLevel, ratio, neighbours }] }` with every eligible video that has a ratio, sorted as above. The full list is there so calibration can count shares of videos at 2×, 3× and 5× outside the code.
 
 ## Wording
 
@@ -74,7 +81,9 @@ Each one is a test on a fictional fixture:
 3. **Recent videos:** a video uploaded 3 days ago with low views is neither listed nor used as a neighbour.
 4. **Unknown age in no-key mode:** undated videos older than a dated video of 28+ days count as old enough; undated videos only newer than recent dated ones are left out as "age unknown".
 5. **Shorts and unknown length:** never listed, never neighbours.
-6. **Growth over time:** on a channel whose views rise steadily, a video's usual level follows its own period, so early videos are not all low ratios and late videos are not all high ratios (checked on a ramp fixture).
+6. **Growth over time:** on a fixture whose views rise linearly with upload order, every measured video has a ratio between 0.9 and 1.1, and the 5 newest and 5 oldest eligible videos are counted as "too close to the start or end of the history".
+8. **No dates:** a snapshot with no dated video gives "Not measured" with the reason above.
+9. **Tiny channel numbers:** neighbours with views around 50 give no ratio and are counted under "usual level under 100 views".
 7. **Same input, same output:** two runs give identical JSON.
 
 ## What is not in this change
@@ -84,6 +93,9 @@ Each one is a test on a fictional fixture:
 - Inflection point (#8), which will reuse the usual level.
 - Livestream and premiere detection.
 
-## Open question for the maintainer
+## Open questions for the maintainer
 
-The minimum of 10 neighbours per video is my proposal; the PRD sets only the channel minimum (20). It keeps a ratio from resting on a handful of videos at the edges of the history. Approve or change it with this spec.
+Approve or change these with the spec; the PRD sets only the channel minimum (20).
+
+1. A symmetric window with at least 5 videos on each side. The 5 newest eligible videos get no ratio; in exchange, a growing channel does not make every new video look high.
+2. A floor of 100 views on the usual level.
