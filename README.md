@@ -44,7 +44,7 @@ An MCP server and agent skills (`channel-breakdown`, `video-teardown`) are plann
 
 - Unbox runs on your machine. No account, no telemetry.
 - It reads public YouTube pages (`www.youtube.com`), and the YouTube Data API (`www.googleapis.com`) only when `YOUTUBE_API_KEY` is set. Later versions will also read thumbnails (`i.ytimg.com`).
-- It caches the public upload list on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it). Once the transcript reader lands, it will cache the transcripts it reads from public video pages the same way, and later versions will cache public preview frames too. The cache never leaves your machine, and reports never contain images.
+- It caches the public upload list, and the transcripts it reads from public video pages, on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it). Later versions will cache public preview frames the same way. The cache never leaves your machine, and reports never contain images.
 - It never downloads video or audio, never signs in, and stops at the first refusal from YouTube.
 
 Reading public pages outside the official API is a risk we accept and state openly.
