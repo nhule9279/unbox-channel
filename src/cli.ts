@@ -97,6 +97,10 @@ async function share(from: string | undefined, angle: string | undefined, showNa
     return 2;
   }
   const report = JSON.parse(readFileSync(file, "utf8")) as Report;
+  if (!report || !Array.isArray((report as { figures?: unknown }).figures)) {
+    process.stderr.write(`${file} is not an Unbox report. Give the .json saved next to a report (the path is printed when a report is made).\n`);
+    return 2;
+  }
   const card = buildCard(report, { ...(angle ? { angle } : {}), showName });
   const png = out ?? file.replace(/\.json$/, "") + "-card.png";
   mkdirSync(dirname(png), { recursive: true });

@@ -1,5 +1,5 @@
 import { INFLECTION } from "../config.ts";
-import { median } from "../stats.ts";
+import { median, uploadGapsDays } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
 import type { Trait } from "./traits.ts";
 import { eligibleVideos } from "./usual-level.ts";
@@ -132,16 +132,7 @@ const provisional = () => (INFLECTION.provisional ? " (provisional)" : "");
  */
 export function medianGapDays(dates: (number | undefined)[], minDatedShare: number): number | undefined {
   if (dates.filter((x) => x !== undefined).length < minDatedShare * dates.length) return undefined;
-  const gaps: number[] = [];
-  let last: number | undefined;
-  dates.forEach((d, i) => {
-    if (d === undefined) return;
-    if (last !== undefined) {
-      const span = i - last;
-      for (let k = 0; k < span; k++) gaps.push((d - dates[last]!) / span / 86_400_000);
-    }
-    last = i;
-  });
+  const gaps = uploadGapsDays(dates);
   return gaps.length ? median(gaps) : undefined;
 }
 

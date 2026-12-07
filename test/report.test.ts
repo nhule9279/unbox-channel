@@ -103,6 +103,19 @@ test("key figures: cadence, usual level and highest ratio, with the estimate lab
   assert.match(top!.small, /outperformer \(provisional\)/);
 });
 
+test("cadence: an undated upload between two dated ones does not read as a two-week gap", () => {
+  // Weekly uploads; every third video has no date (67% dated, under the 80% needed).
+  const sparse = channel(60, (j) => Math.round(10_000 * wob(j)), (j) => (j % 3 === 1 ? { publishedAt: undefined } : {}));
+  const [cad1] = buildReport(teardownChannel(sparse, { now: NOW })).figures as { id: string; big?: string; notMeasured?: string }[];
+  assert.equal(cad1!.big, undefined);
+  assert.match(cad1!.notMeasured ?? "", /fewer than 80% of long-form videos have an exact date/);
+  // Every sixth video undated (83% dated): still weekly, and the gaps that span one count per upload.
+  const most = channel(60, (j) => Math.round(10_000 * wob(j)), (j) => (j % 6 === 1 ? { publishedAt: undefined } : {}));
+  const [cad2] = buildReport(teardownChannel(most, { now: NOW })).figures as { id: string; big: string; small: string }[];
+  assert.equal(cad2!.big, "Weekly");
+  assert.match(cad2!.small, /59 of 59 gaps are 7 days/);
+});
+
 test("test 7: the HTML has no script, no external source, no image data; hostile titles are escaped; CSP is set", async () => {
   const { renderHtml } = await import("../src/report/html.ts");
   const hostile = channel(40, (j) => Math.round((j === 20 ? 50_000 : 5_000) * wob(j)), (j) => (j === 20 ? { title: `<script>alert(1)</script>"><img src=x onerror=alert(2)>` } : {}));
@@ -178,4 +191,9 @@ test("the share command draws a 1200×630 PNG from the last report and prints th
   assert.deepEqual([...png.subarray(1, 4)], [0x50, 0x4e, 0x47]);
   assert.equal(png.readUInt32BE(16), 1200);
   assert.equal(png.readUInt32BE(20), 630);
+  // Given a channel snapshot instead of a saved report, share says so and stops.
+  const { spawnSync } = await import("node:child_process");
+  const bad = spawnSync(process.execPath, ["src/cli.ts", "share", "--from", "examples/channels/outliers-channel.json"], { env, encoding: "utf8" });
+  assert.equal(bad.status, 2);
+  assert.match(bad.stderr, /is not an Unbox report/);
 });

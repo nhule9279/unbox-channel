@@ -1,5 +1,5 @@
-import { OUTPERFORMER, TITLE_FRAMES } from "../config.ts";
-import { median, ratioShown } from "../stats.ts";
+import { OUTPERFORMER, REPORT, TITLE_FRAMES } from "../config.ts";
+import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { headline, type Headline } from "./headline.ts";
 import { unlock, type NotMeasuredCode } from "./unlock.ts";
@@ -98,9 +98,13 @@ const dateOf = (s: string | undefined) => (s === undefined || Number.isNaN(Date.
 const twoSig = (x: number) => Number(x.toPrecision(2)).toLocaleString("en-US");
 
 function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: string } {
-  const dated = t.longVideos.map((v) => dateOf(v.publishedAt)).filter((d): d is number => d !== undefined).sort((a, b) => a - b);
-  if (dated.length < 10) return { id: "cadence", notMeasured: `${dated.length} videos with an exact date, 10 needed` };
-  const gaps = dated.slice(1).map((d, i) => Math.round((d - dated[i]!) / DAY));
+  // longVideos is newest first; gaps are taken in upload order, oldest first.
+  const inOrder = t.longVideos.map((v) => dateOf(v.publishedAt)).reverse();
+  const dated = inOrder.filter((d): d is number => d !== undefined);
+  if (dated.length < REPORT.minDatedForCadence) return { id: "cadence", notMeasured: `${dated.length} videos with an exact date, ${REPORT.minDatedForCadence} needed` };
+  if (dated.length < REPORT.datedShareForCadence * inOrder.length)
+    return { id: "cadence", notMeasured: `fewer than ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos have an exact date (${dated.length} of ${inOrder.length})` };
+  const gaps = uploadGapsDays(inOrder).map((x) => Math.round(x));
   const g = median(gaps)!;
   const big = g <= 1.5 ? "Daily" : g <= 3.5 ? "2–3 a week" : g >= 6 && g <= 8 ? "Weekly" : g >= 12 && g <= 16 ? "Every 2 weeks" : g >= 27 && g <= 33 ? "Monthly" : `Every ${Math.round(g)} days`;
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

@@ -56,3 +56,22 @@ export function holm(ps: number[], alpha: number): boolean[] {
   }
   return pass;
 }
+
+/**
+ * Gaps in days between uploads, from dates in upload order, oldest first (undefined = no date).
+ * A gap between two dated uploads with undated uploads in between is divided by the number of
+ * uploads it spans and counted once per upload, so a skipped upload does not read as a long gap.
+ */
+export function uploadGapsDays(dates: (number | undefined)[]): number[] {
+  const gaps: number[] = [];
+  let last: number | undefined;
+  dates.forEach((d, i) => {
+    if (d === undefined) return;
+    if (last !== undefined) {
+      const span = i - last;
+      for (let k = 0; k < span; k++) gaps.push((d - dates[last]!) / span / 86_400_000);
+    }
+    last = i;
+  });
+  return gaps;
+}

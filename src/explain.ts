@@ -1,4 +1,4 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, SHORTS_MAX_SECONDS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -31,7 +31,7 @@ export const EXPLAIN: Record<string, string> = {
   report: [
     "The HTML report: one file, no script, nothing loaded from the network, saved in Unbox's cache folder (path printed); --html <file> writes a copy.",
     "Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least 30% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.",
-    "Key figures: cadence from the median gap between dated uploads (10 needed); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.",
+    `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
