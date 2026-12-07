@@ -11,7 +11,7 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 ## What you get (planned for v0.1)
 
 - **Channel teardown** of one or several reference channels.
-- **Channel breakdown** of 10 representative videos: **keep** and **change to stand apart**, each line with a count, a recurrence level (high, medium, low) and evidence.
+- **Channel breakdown** of 10 representative videos: **keep**, **change to stand apart** and **what not to copy** (the reference channel's signature), each line with a count, a recurrence level (high, medium, low) and evidence.
 - **Video teardown**: hook, structure, pace and visual style (editing pace, footage type, on-screen text, colour, from public preview frames), with timestamps and a short quote of the hook line and section openers as evidence.
 - **Differentiation check** of your draft titles against the channels you broke down.
 - **Next video ideas**: up to 3 directions for your next video (topic, title angle, hook type), each with the evidence it rests on.

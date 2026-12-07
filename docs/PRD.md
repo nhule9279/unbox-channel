@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16); next video ideas (R7), viewer comment themes (R10) and thumbnail patterns of top videos (R11) join v0.1, and the inflection point leads the summary when there is one (items 17–20). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16); next video ideas (R7), viewer comment themes (R10) and thumbnail patterns of top videos (R11) join v0.1, and the inflection point leads the summary when there is one; a separate "What not to copy" part lists the reference channel's signature elements; up to 5 channels per run (items 17–22). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -97,7 +97,7 @@ Binding. A change that breaks a principle is not merged.
 
 ### R1. Channel teardown
 
-**Input.** One or more `@handle`s, channel IDs or channel links; or a JSON channel snapshot (offline, for tests). Long-form videos only. Public data only.
+**Input.** Up to 5 reference channels per run (proposed), each given as an `@handle`, a channel ID (`UC…`), a channel link, or a link to any of its videos (Unbox reads the channel from the video page), separated by spaces in a command or written in one sentence to an agent; or a JSON channel snapshot (offline, for tests). Long-form videos only. Public data only.
 
 | Mode | Source | Coverage |
 | --- | --- | --- |
@@ -125,7 +125,7 @@ Binding. A change that breaks a principle is not merged.
 3. Unbox reads the 10 transcripts (R4, section 8), analyses each video and returns the breakdown (R3). Each pattern says "seen in N of 10".
 4. **Go deeper:** `--more 10` adds the next 10 videos (next top in 12 months, then next newest). The only limit is the spacing of requests so that YouTube does not block them.
 
-### R3. Breakdown: keep, change to stand apart
+### R3. Breakdown: keep, change to stand apart, what not to copy
 
 Every line has a count and evidence videos.
 
@@ -138,15 +138,23 @@ Policy basis: YouTube's page says content is eligible when intros and outros are
 | Kind | How it is found | Label | Policy and official example | Evidence level |
 | --- | --- | --- | --- | --- |
 | The reference channel's own title frame (word sequence that repeats once topic words are masked) | Code | measured | Generic or Repetitive Content; titles are among what reviewers look at | Creators' reports; no official example names it |
-| Catchphrases, openings and closings repeated verbatim across the reference channel's videos | Code, shared 5-word sequences between transcripts | measured | Generic or Repetitive Content; shared intros and outros are allowed only when they are your own | Official example |
 | Script skeleton (beat order, type of ending) repeated in most videos | Code counts the positions of beats labelled by the agent | measured + judgment | Generic or Repetitive Content: similar videos with minimal variation; compare with the "similar format, own focus" example | Official example |
 | Emotional premise repeated: same situation, same outcome | Agent labels the premise of each video; code counts | judgment, with counts | Generic or Repetitive (same situation, same outcome); Unsatisfying or Off-putting (emotionally manipulative templates) | Official example |
 | A trend or format many channels already do, with no own angle | Agent, based on how many studied channels share the pattern | judgment | Unsatisfying or Off-putting; allowed example: an original angle on a trend | Official example |
 | Reading out material you did not write (Reddit, news, Wikipedia) | Agent | judgment | Reused content | Official example |
-| Thumbnail family, reused layout | Code, perceptual hash | measured | Generic or Repetitive Content; thumbnails are among what reviewers look at | Creators' reports |
-| Characters, art style, logo, palette, name, handle | Agent looks at thumbnails; code compares names and handles | judgment | Impersonation (Community Guidelines) | Official example |
+| Thumbnail family used across most videos | Code, perceptual hash | measured | Generic or Repetitive Content; thumbnails are among what reviewers look at | Creators' reports |
 
-Wording: this part says "if your channel copies this, it will look like X", never that the reference channel breaks a rule or will be penalised. The policy map, with links to the official pages and the date they were read, is [docs/policy-map.md](policy-map.md).
+**What not to copy (the reference channel's signature).** Kept apart from "Change": these are not patterns to vary but elements that belong to the reference channel and identify it. The report lists each one found, with where it appears; none is ever offered as something to reuse.
+
+| Signature element | How it is found | Label | Policy and official example | Evidence level |
+| --- | --- | --- | --- | --- |
+| Catchphrases, opening and closing lines repeated verbatim across its videos | Code, shared 5-word sequences between transcripts | measured | Generic or Repetitive Content; shared intros and outros are allowed only when they are your own | Official example |
+| Series names and recurring segment names | Code, repeated named phrases in titles and transcripts | measured | Generic or Repetitive Content | Creators' reports |
+| Characters, mascots, art style, logo, palette | Agent looks at thumbnails and preview frames; code counts | judgment | Impersonation (Community Guidelines) | Official example |
+| Channel name and handle | Code, string comparison with the user's channel (`--mine`) | measured | Impersonation (Community Guidelines) | Official example |
+| Distinctive thumbnail style or unique layout (a fixed frame, a split, a recurring badge) | Code, perceptual hash and layout traits; agent describes | measured + judgment | Generic or Repetitive Content; Impersonation when it suggests the same creator | Creators' reports |
+
+Wording for "Change" and "What not to copy": "if your channel copies this, it will look like X", never that the reference channel breaks a rule or will be penalised. The policy map, with links to the official pages and the date they were read, is [docs/policy-map.md](policy-map.md).
 
 **Saved.** A breakdown is saved as a JSON file on the user's machine (analysis results, public titles and measurements only, no transcripts) so that R5 can reuse it.
 
@@ -199,6 +207,8 @@ Checking a draft script against reference channels comes in a later version.
 - The card carries "Counts from public data · patterns, not causes · not a rating of any channel".
 
 The full report stays on the user's machine; `--html <file>` exports it only when the user asks.
+
+**Report order.** Summary (with the inflection point and, with several channels, the patterns they share) → Next video ideas (R7) → What to learn (Keep) → Change to stand apart → What not to copy → Evidence → Video teardown, including Visual style (R6) → Title check (R5) → Not measured: a few lines at the end, each with its reason and how to unlock it.
 
 **Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1).
 
@@ -384,3 +394,5 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 18. **Inflection point in the summary.** Decided 2026-12-07: when R1 finds one, it leads the R8 summary with what changed around it.
 19. **Viewer comment themes (R10).** Added to v0.1 on 2026-12-07.
 20. **Thumbnail patterns of top videos (R11).** Added to v0.1 on 2026-12-07.
+21. **"What not to copy" as its own part of R3.** Decided 2026-12-07: the reference channel's signature elements (repeated opening and closing lines, series names, characters and mascots, logo, name and handle, distinctive thumbnail style or layout) are listed apart from "Change".
+22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. A limit of 5 channels per run is proposed.
