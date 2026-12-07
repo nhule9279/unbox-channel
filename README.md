@@ -4,6 +4,10 @@
 
 **Learn from top channels without becoming a copy.**
 
+![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/hero.png)
+
+<sub>Mock of the planned chat summary (v0.1), on a fictional channel. Not real output yet.</sub>
+
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
 > **Status: early work.** Nothing is released yet. Today the repository has the public-page reader and a first `channel` command that lists the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). The plan is in [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
@@ -18,7 +22,7 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 - **What viewers say and what thumbnails show** on top videos compared with the rest.
 - **Your channel next to theirs** (`--mine`).
 
-One sentence or one command with a channel is enough: the report opens by itself. Its first screen sums up the channel, every line opens its evidence, and a share card shows what you learned and your own angle, without the other channel's numbers or name unless you add it.
+One sentence or one command with a channel is enough: the report opens by itself, and inside an agent (Claude Code, Claude desktop or claude.ai, Codex, Cursor) the same summary will appear in the chat. Its first screen sums up the channel, every line opens its evidence, and a share card shows what you learned and your own angle, without the other channel's numbers or name unless you add it.
 
 ## Try it
 
