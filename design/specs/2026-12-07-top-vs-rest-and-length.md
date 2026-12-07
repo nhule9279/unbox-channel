@@ -79,7 +79,7 @@ Minimum: the channel teardown minimum of 10 long-form videos with a length (sect
 
 Tests on fictional fixtures:
 
-1. **Shuffled labels:** a fixture with a strong trait among top videos, with the outperformer labels reassigned at random (fixed seed), reports zero traits. A second check reassigns the labels with 200 different seeds and asserts that at most 5% of them report any trait (the corrected error rate); this is what section 13's "zero on shuffled data" can promise for a test that uses chance.
+1. **Shuffled labels:** a fixture with a strong trait among top videos, with the outperformer labels reassigned at random (fixed seed), reports zero traits. A second check reassigns the labels with 200 different seeds and asserts that few of them report any trait: the corrected error rate is 5%, so about 10 of 200 are expected, and the test allows up to 16 for sampling noise; this is what section 13's "zero on shuffled data" can promise for a test that uses chance.
 2. **Pattern-free channel:** 60 videos whose traits are independent of views report zero traits.
 3. **Real pattern found:** a fixture where 5 of 6 top videos and 4 of 40 others have a number in the title reports that trait, with p below the corrected threshold.
 4. **Fewer than 3 top videos with the trait:** 2 of 3 top vs 0 of 30 others is not reported, even with a large difference.

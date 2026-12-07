@@ -26,6 +26,9 @@ export const OUTPERFORMER = { ratio: 3, provisional: true } as const;
 /** Top videos vs the rest (spec: design/specs/2026-12-07-top-vs-rest-and-length.md). Shuffles: max(minShuffles, shufflesPerTrait × traits tried). */
 export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDifferencePoints: 20, minShuffles: 1000, shufflesPerTrait: 40, alpha: 0.05, seed: 20261207, correction: "holm" } as const;
 
+/** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
+export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
+
 /** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
 export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3 } as const;
 
