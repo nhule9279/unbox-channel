@@ -26,5 +26,6 @@ export const EXPLAIN: Record<string, string> = {
     `A position passes when ${I.heldFor} rolling levels in a row (each the median of ${I.rolling} videos, starting at the position) are at least ${I.minRise}× the level before, and the median of every video from it to the newest is too. Rises only.`,
     "Of consecutive passing positions, the one that best splits views into a low and a high level is kept. With several separate rises, the largest is shown and the others are counted.",
     `Before and after: up to ${I.compareWindow} videos on each side. A trait is listed when its share differs by at least ${I.minChangePoints} points and it is in at least ${I.minChangeVideos} videos on the side where it is more common; at most ${I.maxChanges}. Not tested: correlation, not cause.`,
+    `Upload gap: median days between uploads on each side, given only when at least ${Math.round(I.datedShareForCadence * 100)}% of that side is dated; a gap that spans undated uploads is divided by the uploads it spans.`,
   ].join("\n"),
 };

@@ -124,7 +124,6 @@ const clock = (s: number) => `${Math.floor(Math.round(s) / 60)}:${String(Math.ro
 const about = (x: number) => `about ${Number(x.toPrecision(2)).toLocaleString("en-US")}`;
 const provisional = () => (INFLECTION.provisional ? " (provisional)" : "");
 
-/** Markdown lines. Every line is relative to the usual level and says so. */
 /**
  * Median gap in days between uploads, from dates in upload order (undefined = no date).
  * A gap between two dated uploads that has undated uploads in between is divided by the
@@ -146,6 +145,7 @@ export function medianGapDays(dates: (number | undefined)[], minDatedShare: numb
   return gaps.length ? median(gaps) : undefined;
 }
 
+/** Markdown lines. Every line is relative to the usual level and says so. */
 export function inflectionLines(r: Inflection): string[] {
   if (r.notMeasured) return [`Not measured: ${r.notMeasured}`];
   if (!r.found) return [`No clear inflection: ${r.reason}`];

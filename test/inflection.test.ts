@@ -113,6 +113,7 @@ test("the teardown carries the inflection point, and explain names its threshold
   assert.equal(t.inflection.position, 34);
   assert.match(renderMarkdown(t), /## Inflection point \(provisional\)\n\nUnbox estimate · not YouTube data\. The usual level rose about/);
   for (const v of [INFLECTION.minEligible, INFLECTION.before, INFLECTION.heldFor, INFLECTION.rolling, INFLECTION.minRise, INFLECTION.compareWindow, INFLECTION.minChangePoints]) assert.match(EXPLAIN.inflection!, new RegExp(String(v)));
+  assert.match(EXPLAIN.inflection!, new RegExp(`at least ${INFLECTION.datedShareForCadence * 100}% of that side is dated`));
 });
 
 test("upload gap: a gap that spans an undated upload counts per upload, not as one long gap", () => {
