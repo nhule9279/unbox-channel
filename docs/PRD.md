@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. **Amended again 2026-12-07** (section 14, items 12–15): one sentence with a channel gets a report that opens by itself (R2 no longer waits for confirmation), a one-screen summary with evidence and share card (R8), and the user's own channel next to the reference (R9); visual style moves into v0.1 as part of the video teardown (R6, item 16); next video ideas (R7), viewer comment themes (R10) and thumbnail patterns of top videos (R11) join v0.1, and the inflection point leads the summary when there is one (items 17–20). Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -59,7 +59,7 @@ Not a target user: someone who wants to imitate another channel, or wants a tool
 - Downloading video or audio. Signing in. Faking verification tokens, solving CAPTCHAs, rotating proxies. When blocked, stop and switch to the fallback.
 - Background scanning or scheduled channel tracking. (An opt-in `watch` command that the user runs by hand is a candidate for a later version; see section 14.)
 - Estimating another channel's RPM or revenue; guessing another channel's monetization status.
-- Writing titles, scripts or thumbnails for the creator.
+- Writing titles, scripts or thumbnails for the creator. Next video ideas (R7) give a direction (topic, angle, hook type) with its evidence, never a finished title or script.
 - Public rankings or leaderboards of other people's channels.
 - Shorts.
 
@@ -89,9 +89,11 @@ Binding. A change that breaks a principle is not merged.
 | R4 | Video teardown: hook, structure, pace, visual style, with timestamps | Yes |
 | R5 | Differentiation check | Yes, titles only |
 | R6 | Visual style from public preview frames, shown in the video teardown and the breakdown | Yes (moved into v0.1 on 2026-12-07) |
-| R7 | Topic suggestions from existing breakdowns | Later |
+| R7 | Next video ideas for the user's channel, built from the breakdown's evidence | Yes (moved into v0.1 on 2026-12-07) |
 | R8 | Report experience: one-screen summary, evidence in one click, how to unlock each "Not measured", share card | Yes |
 | R9 | Your channel next to the reference channels (`--mine`) | Yes |
+| R10 | Viewer comment themes: top videos vs the rest | Yes |
+| R11 | Thumbnail patterns: top videos vs the rest | Yes |
 
 ### R1. Channel teardown
 
@@ -182,7 +184,7 @@ Checking a draft script against reference channels comes in a later version.
 **First screen (summary).**
 
 - A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
-- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3.
+- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3. When R1 finds an inflection point, it leads the summary: where the usual level rose and stayed, and what changed in cadence, length, title forms and topic groups around it ("before: 9 of 20 videos …, after: 14 of 18"), as correlation, never cause; otherwise "No clear inflection".
 - The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)". The key figures and the timeline that rest on the usual level carry the label "Unbox estimate · not YouTube data".
 - Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
 
@@ -204,6 +206,14 @@ The full report stays on the user's machine; `--html <file>` exports it only whe
 
 `--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **matches a pattern listed under Change** (inside the reference channel's range), **matches a pattern listed under Keep** (inside the range) or **differs**, with the reference pattern's "seen in N of M" and recurrence level shown next to each row. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
 
+### R10. Viewer comment themes
+
+From the public comments of the channel's videos (most relevant first, no author names), code groups comments by shared keywords and counts, for top videos (section 7) and the others: how many comments and videos each theme appears in, and whether it is more common among top videos (the same test as section 7). The agent names each theme (judgment), for example "asks for a follow-up", "shares the same fault at home", "corrects a step". The report shows themes with counts and up to 2 short excerpts per theme, each at most 10 consecutive words, with the video it comes from. Comment text stays on the user's machine (cached for 3 days, as the reader does today) and never goes into a report beyond those excerpts. Below the minimum (section 9), "Not measured". Comments are what some viewers wrote, not the audience: the report says so.
+
+### R11. Thumbnail patterns: top videos vs the rest
+
+From the public thumbnails, code measures for each video: thumbnail family (perceptual hash, R3), brightness and contrast, dominant colours, share of the image with large text, and the share of the picture taken by its largest shape. The agent labels what is shown (a face, a product, a before/after split, a map, an arrow or circle) as judgment, and code counts it. Each trait is compared between top videos and the rest with the rule of section 7 ("more common among top videos": at least 3 top videos, 20 points of difference, permutation test), and the report prints how many traits were tried. A thumbnail family used across most videos is also a "change" line (R3). Thumbnails are read, measured and cached locally; no report contains a thumbnail image.
+
 ### R6. Visual style
 
 "Visual style" is the report's term for how a video looks, as far as public preview frames can show it. It is a section of the video teardown (R4) and a group of lines in the breakdown (R3: "seen in N of M"), compared with the channel's usual videos. Source: the public storyboard sheets YouTube serves for the player's seek bar (small frames a few seconds apart). No video or audio is downloaded; frames are cached on the user's machine for 7 days (principle 8); no report contains an image.
@@ -219,9 +229,17 @@ The full report stays on the user's machine; `--html <file>` exports it only whe
 
 Wording: preview frames are a few seconds apart, so editing pace is labelled "estimated from preview frames" and is a lower bound (a change faster than the frame interval is not seen). Footage type and framing are judgment and say so; "AI-generated" is a look, never a claim about how the video was made. A visual pattern can be a "keep" line (for example "text card at each section start, seen in 7 of 9") or a "change" line (a reused layout or colour scheme, compared with Generic or Repetitive Content, evidence level "creators' reports"). When a video has no storyboard, or its frames are more than 10 seconds apart (proposed), its visual style is "Not measured" with the reason.
 
-### R7 (after v0.1)
+### R7. Next video ideas
 
-- **R7. Topic suggestions:** from existing breakdowns, with the reference videos and source numbers; no data from paid services.
+The report ends the breakdown with up to 3 ideas for the user's next video. Each idea is a direction, not a finished title or script, built only from lines the report already measured:
+
+- **Topic:** a topic group (R1) or a theme from viewers' comments (R10) that is more common among top videos, with its numbers ("4 videos, median 2.1× the usual level").
+- **Title angle:** a title trait that is more common among top videos (section 7), described as a trait ("a hands-on job named in the first words"), never as a title to fill in.
+- **Hook type:** an opening technique seen in the breakdown, with its "seen in N of M" and recurrence level.
+- **Stand apart:** the "change" line the idea must avoid, and, with `--mine`, what in the user's channel already differs.
+
+Rules: each idea points to at least one "keep" line or top-vs-rest result and matches no "change" line; the agent writes the sentence (judgment), code picks the evidence and checks both rules; the evidence and its counts are printed under the idea. Wording: "Videos on X sit above this channel's usual level more often (3 of 4)", never "this will get views". No data from paid services. When no topic or trait passes its minimum, the part says "No idea with enough evidence" and points to what would add evidence (more channels, `--more 10`).
+
 
 ### Surfaces (proposed names)
 
@@ -254,6 +272,8 @@ Output: Markdown, JSON, self-contained HTML; the HTML report opens by itself at 
 | Thumbnail families (hash), matching names and handles | Characters, art style, logo, distinctive thumbnail layout |
 | Word counts, words per minute, questions, "you/your", time of the main question, verbatim sequences shared between transcripts | Beat labels, emotional-premise labels, "reads out material", "crowded trend, no own angle" |
 | Picture changes per minute, colour, brightness, share of frames with large text (R6) | Footage type, framing, what on-screen text does (R6) |
+| Comment themes by shared keywords, counts, top vs rest (R10); thumbnail brightness, colours, text area, families, top vs rest (R11) | Comment theme names (R10); what a thumbnail shows (R11) |
+| Which evidence an idea rests on, and the check that it matches no "change" line (R7) | The sentence of each next video idea (R7) |
 | "N of M" counts for every pattern, including patterns labelled by the agent | Suggested directions for the user's channel (must point to a "keep" line and must not match a "change" line) |
 
 When the agent labels something (beats, premises), code does the counting and reports "seen in N of M"; the label is still marked judgment.
@@ -273,6 +293,9 @@ When the agent labels something (beats, premises), code does the counting and re
 | A pattern in "keep" | Seen in at least half of the readable videos | Not shown; the number of patterns tried is still printed |
 | Video teardown against the channel | 5 videos of the same channel with analysis results | Only the video's own numbers |
 | Thumbnails | 10 thumbnails downloaded | "Not measured" |
+| Comment themes (R10) | 20 comments on each of at least 3 top videos and 5 others | "Not measured" |
+| Thumbnail patterns (R11) | 3 top videos and 10 others with a thumbnail | "Not measured" |
+| Next video ideas (R7) | One topic or title trait more common among top videos, or one "keep" line with recurrence medium or high | "No idea with enough evidence" |
 | Visual style (R6) | A storyboard with frames at most 10 seconds apart, for 6 of the 10 breakdown videos | "Not measured", with each video's status |
 | Your channel (R9) | 5 long-form videos | "Not measured" |
 
@@ -357,3 +380,7 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 14. **Your channel next to the reference (R9).** Added to v0.1 on 2026-12-07.
 15. **Changes since the last run.** Proposed on 2026-12-07 and dropped by the maintainer the same day; not in v0.1. The `watch` candidate (item 11) stays open.
 16. **Visual style in v0.1.** Decided by the maintainer on 2026-12-07: R6 moves from Later into v0.1 as the "Visual style" section of the video teardown and breakdown, from public preview frames only, with no image in any report.
+17. **Next video ideas in v0.1 (R7).** Decided 2026-12-07: up to 3 directions (topic, title angle, hook type) built from measured evidence, never a finished title or script.
+18. **Inflection point in the summary.** Decided 2026-12-07: when R1 finds one, it leads the R8 summary with what changed around it.
+19. **Viewer comment themes (R10).** Added to v0.1 on 2026-12-07.
+20. **Thumbnail patterns of top videos (R11).** Added to v0.1 on 2026-12-07.
