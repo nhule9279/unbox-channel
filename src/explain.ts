@@ -1,4 +1,4 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS as T, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOPICS, TOP_VS_REST as TVR, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -7,16 +7,42 @@ export const EXPLAIN: Record<string, string> = {
     `Eligible videos: long-form (over ${SHORTS_MAX_SECONDS} seconds), with a public view count, and at least ${U.minAgeDays} days old. In no-key mode an undated video counts as old enough when a newer video in upload order is dated at least ${U.minAgeDays} days ago.`,
     `Usual level of a video: the median views of the same number of eligible videos uploaded just before and just after it, by upload order, up to ${U.window} on each side. A video needs at least ${U.minPerSide} on each side, so the ${U.minPerSide} newest and ${U.minPerSide} oldest eligible videos get no ratio.`,
     `Ratio: views divided by the usual level. No ratio when the usual level is under ${U.minUsualLevel} views. The channel is measured only with at least ${U.minEligible} eligible videos.`,
-    `Videos are sorted by ratio. Videos with a ratio of ${OUTPERFORMER.ratio.toFixed(1)}× or more, as printed, are labelled 'outperformer (provisional)'. The threshold is Unbox's own, not YouTube's, and stays provisional until calibration (#17) supports it.`,
+    `Videos are sorted by ratio. Videos with a ratio of ${OUTPERFORMER.ratio.toFixed(1)}× or more, as printed, are labelled '${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}'. The threshold is Unbox's own, not YouTube's${OUTPERFORMER.provisional ? ", and stays provisional until calibration (#17) supports it" : ""}.`,
+  ].join("\n"),
+  "top-vs-rest": [
+    "Top videos vs the rest. Unbox estimate · not YouTube data. Correlation, not cause.",
+    `Top videos: measured videos labelled 'outperformer (provisional)' (ratio ${OUTPERFORMER.ratio.toFixed(1)}× or more as printed). The rest: the other measured videos. Videos with no ratio are in neither group. At least ${TVR.minTop} top videos and ${TVR.minRest} others are needed.`,
+    `A trait is 'more common among top videos (provisional)' when at least ${TVR.minTopWithTrait} top videos have it, its share among top videos is at least ${TVR.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${TVR.minShuffles} times (or ${TVR.shufflesPerTrait} times the number of traits tried, whichever is more) with a fixed seed, and Holm's correction at ${TVR.alpha} is applied across all traits tried.`,
+    "The report prints how many traits were tried. A trait answered the same for every video is not tried.",
+  ].join("\n"),
+  length: [
+    "Length of long-form videos: shortest, 25th percentile, median, 75th percentile, longest.",
+    `Per period: calendar quarters when at least ${L.datedShareForQuarters * 100}% of videos have an exact date, otherwise blocks of ${L.blockSize} videos by upload order. A period with fewer than ${L.minPerPeriod} videos shows n/a. Periods and top vs rest need at least ${L.minVideos} videos with a known length.`,
+    "Traits for the top-vs-rest comparison: longer than the channel's median length; shorter than its 25th percentile.",
+  ].join("\n"),
+  inflection: [
+    "Inflection point: where the channel's usual level rose clearly and stayed. Unbox estimate · not YouTube data. Provisional until calibration.",
+    `Uses the eligible videos of the usual-level part, oldest first; at least ${I.minEligible} are needed. Level before a position: median views of the ${I.before} videos before it (at least ${I.minLevel} views).`,
+    `A position passes when ${I.heldFor} rolling levels in a row (each the median of ${I.rolling} videos, starting at the position) are at least ${I.minRise}× the level before, and the median of every video from it to the newest is too. Rises only.`,
+    "Of consecutive passing positions, the one that best splits views into a low and a high level is kept. With several separate rises, the largest is shown and the others are counted.",
+    `Before and after: up to ${I.compareWindow} videos on each side. A trait is listed when its share differs by at least ${I.minChangePoints} points and it is in at least ${I.minChangeVideos} videos on the side where it is more common; at most ${I.maxChanges}. Not tested: correlation, not cause.`,
+    `Upload gap: median days between uploads on each side, given only when at least ${Math.round(I.datedShareForCadence * 100)}% of that side is dated; a gap that spans undated uploads is divided by the uploads it spans.`,
+  ].join("\n"),
+  report: [
+    "The HTML report: one file, no script, nothing loaded from the network, saved in Unbox's cache folder (path printed); --html <file> writes a copy.",
+    "Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least 30% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.",
+    `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
+    "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
+    "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
 
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
     `Title keywords: words lowercased, stopwords removed, numbers removed, words of 2 letters or fewer removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
-    `Description keywords: from first ${T.descriptionChars} characters of description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${T.descriptionMaxShare} (${(T.descriptionMaxShare * 100).toFixed(0)}%) of descriptions.`,
-    `Candidate topics: keyword in at least ${T.minVideos} videos and at most ${T.maxShare} (${(T.maxShare * 100).toFixed(0)}%) of the channel's videos.`,
-    `Merging: two candidates are merged when their video sets overlap with Jaccard >= ${T.mergeJaccard}. Merging repeats until no pair passes, comparing candidates by video count descending, then alphabetically.`,
-    `Groups: each video belongs to at most one group. Topics sorted by video count descending, then first keyword alphabetically. Each topic takes videos not yet assigned. Topics left with fewer than ${T.minVideos} videos are dropped. At most ${T.maxGroups} groups shown; further groups folded into 'other'.`,
+    `Description keywords: from first ${TOPICS.descriptionChars} characters of description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${TOPICS.descriptionMaxShare} (${(TOPICS.descriptionMaxShare * 100).toFixed(0)}%) of descriptions.`,
+    `Candidate topics: keyword in at least ${TOPICS.minVideos} videos and at most ${TOPICS.maxShare} (${(TOPICS.maxShare * 100).toFixed(0)}%) of the channel's videos.`,
+    `Merging: two candidates are merged when their video sets overlap with Jaccard >= ${TOPICS.mergeJaccard}. Merging repeats until no pair passes, comparing candidates by video count descending, then alphabetically.`,
+    `Groups: each video belongs to at most one group. Topics sorted by video count descending, then first keyword alphabetically. Each topic takes videos not yet assigned. Topics left with fewer than ${TOPICS.minVideos} videos are dropped. At most ${TOPICS.maxGroups} groups shown; further groups folded into 'other'.`,
     `Per group: video count, median views, median ratio (when at least 3 videos have ratios), outperformers (when at least 3 videos have ratios), newest and oldest upload.`,
     `Minimum: 10 long-form videos needed to measure.`,
   ].join("\n"),
