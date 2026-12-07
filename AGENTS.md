@@ -7,7 +7,7 @@ This file is for every coding agent that works on this repository (Claude Code, 
 ```bash
 npm install
 npm run typecheck
-npm test            # Node 22.18+
+npm test            # Node 22.18+ (tests run the TypeScript directly)
 npm run build
 node dist/cli.js channel --from examples/channels/fictional-channel.json
 ```

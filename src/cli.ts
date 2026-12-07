@@ -8,9 +8,13 @@ import { VERSION } from "./version.ts";
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <@handle | channel URL | channel ID> [--json]
-  unbox-channel channel --from <snapshot.json> [--json]
+  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>]
+  unbox-channel channel --from <snapshot.json> [--json] [--top <n>]
   unbox-channel --version
+
+Options:
+  --json      Print JSON instead of Markdown.
+  --top <n>   How many most viewed and newest videos to list (default 5).
 
 Reads public data only: the channel's feed and public uploads list (or the YouTube Data API
 when YOUTUBE_API_KEY is set). No video or audio is downloaded. Nothing is sent anywhere else.
@@ -37,6 +41,14 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
   }
+  let top: number | undefined;
+  if (values.top !== undefined) {
+    top = Number(values.top);
+    if (!/^\d+$/.test(values.top) || !Number.isSafeInteger(top) || top < 1) {
+      process.stderr.write(`--top needs a whole number of 1 or more, got "${values.top}".\n`);
+      return 2;
+    }
+  }
   const snapshot = values.from
     ? loadSnapshot(values.from)
     : await fetchChannel(input!, {
@@ -46,8 +58,7 @@ async function main(argv: string[]): Promise<number> {
         imageFetcher: null,
         onProgress: (m) => process.stderr.write(`${m}\n`),
       });
-  const top = values.top ? Number(values.top) : undefined;
-  const teardown = teardownChannel(snapshot, top && top > 0 ? { top } : {});
+  const teardown = teardownChannel(snapshot, top !== undefined ? { top } : {});
   process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : renderMarkdown(teardown));
   return 0;
 }

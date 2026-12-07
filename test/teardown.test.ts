@@ -65,4 +65,7 @@ test("the CLI reads a snapshot file, prints Markdown or JSON, and exits 2 on bad
   const json = JSON.parse(execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE, "--json", "--top", "2"], { encoding: "utf8" }));
   assert.equal(json.mostViewed.length, 2);
   assert.throws(() => execFileSync(process.execPath, ["src/cli.ts", "nope"], { stdio: "pipe" }), (e: { status: number }) => e.status === 2);
+  for (const bad of ["abc", "0", "-1", "2.5", ""])
+    assert.throws(() => execFileSync(process.execPath, ["src/cli.ts", "channel", "--from", EXAMPLE, `--top=${bad}`], { stdio: "pipe" }), (e: { status: number; stderr: Buffer }) => e.status === 2 && /--top needs a whole number/.test(e.stderr.toString()), bad);
+  assert.match(execFileSync(process.execPath, ["src/cli.ts", "--help"], { encoding: "utf8" }), /--top <n>/);
 });
