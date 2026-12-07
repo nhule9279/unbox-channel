@@ -90,7 +90,7 @@ Binding. A change that breaks a principle is not merged.
 | R5 | Differentiation check | Yes, titles only |
 | R6 | Visual style from public preview frames, shown in the video teardown and the breakdown | Yes (moved into v0.1 on 2026-12-07) |
 | R7 | Next video ideas for the user's channel, built from the breakdown's evidence | Yes (moved into v0.1 on 2026-12-07) |
-| R8 | Report experience: one-screen summary, evidence in one click, how to unlock each "Not measured", share card | Yes |
+| R8 | Report experience: one-screen summary, evidence in one click, how to unlock each "Not measured", share card, chat summary inside agents | Yes |
 | R9 | Your channel next to the reference channels (`--mine`) | Yes |
 | R10 | Viewer comment themes: top videos vs the rest | Yes |
 | R11 | Thumbnail patterns: top videos vs the rest | Yes |
@@ -218,7 +218,7 @@ Rules: each idea points to at least one "keep" line or top-vs-rest result, match
 
 **Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The report fills in step by step: channel-level parts (R1: cadence, top and newest, ratios, title forms, topic groups) within about a minute; transcript and preview-frame parts (R3, R4, R6) as they are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left; parts across channels last. These timings are estimates, to be checked in the first live run.
 
-**Several channels: how they are analysed.** Each channel is first analysed on its own, against its own usual level and its own videos. Only then are channels put together: a pattern is reported as "seen in N of M channels" when it passes its own rule in each of those channels. A signature element found in only one channel goes to "What not to copy" for that channel; it is never averaged into a niche pattern. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
+**Several channels: how they are analysed.** Each channel is first analysed on its own, against its own usual level and its own videos. Only then are channels put together: a pattern is reported as "seen in N of M channels" when it passes its own rule in each of those channels. A signature element found in only one channel goes to "What not to copy" for that channel; it is never averaged into a niche pattern. When done, the HTML report opens in the browser (`--no-open` to skip); an agent shows the chat summary (below) with the path to the report.
 
 **First screen (summary).**
 
@@ -238,6 +238,24 @@ Rules: each idea points to at least one "keep" line or top-vs-rest result, match
 - The card carries "Counts from public data · patterns, not causes · not a rating of any channel".
 
 The card is an image Unbox draws itself from text and counts; it holds no YouTube frame or thumbnail. The full report stays on the user's machine; `--html <file>` exports it only when the user asks.
+
+**In an agent chat.** Inside an agent, the summary is an output of Unbox, not text the agent writes freely. The MCP tools return, and the CLI prints with `--format chat`, a fixed **chat summary**:
+- the headline;
+- up to 4 key figures;
+- up to 3 next video ideas (R7) with their evidence;
+- up to 3 Keep and up to 3 What not to copy lines, each with "seen in N of M" and its level;
+- 1 Change line;
+- the path or link to the full HTML report and to the share card;
+- 1 "Not measured" line;
+- 3–4 follow-ups, which are Unbox commands, as in "Do this next".
+
+The agent may write sentences around the summary. It never changes a number or adds one. The rules of the report apply unchanged: correlation wording, "Unbox estimate · not YouTube data", "(provisional)" marks and the share card rules. Proposed format per surface (to be checked in the R8 spec):
+
+| Surface | While running | Summary | Full report and share card |
+| --- | --- | --- | --- |
+| Terminal agents (Claude Code, Codex CLI) | Progress lines updated in place, with time so far | One screen of text | HTML opens by itself; share card saved as PNG, path printed |
+| Chat apps through MCP (Claude desktop, claude.ai) | A tool status line with counts | An interactive card where the app shows MCP Apps results; otherwise the same content as Markdown with a small table | Button or link to the HTML file; share card shown as an image in the chat |
+| Editor agents (Cursor, Codex in an IDE) | Tool status, then the summary | Markdown with a table | HTML, JSON and PNG saved in the project |
 
 **Report order.** Summary (with the inflection point and, with several channels, the patterns they share) → Next video ideas (R7) → What to learn (Keep) → Change to stand apart → What not to copy → Evidence → Video teardown, including Visual style (R6) → Title check (R5) → Not measured: a few lines at the end, each with its reason and how to unlock it.
 
@@ -265,7 +283,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server |
 | Library | `import` from `unbox-channel` |
 
-Output: Markdown, JSON, self-contained HTML; the HTML report opens by itself at the end of a run (`--no-open` to skip). In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Published to npm and the MCP Registry after calibration.
+Output: Markdown, JSON, self-contained HTML, and the chat summary (R8) for agents; the HTML report opens by itself at the end of a run (`--no-open` to skip). In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Published to npm and the MCP Registry after calibration.
 
 ## 7. Videos that did well
 
@@ -403,3 +421,4 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 21. **"What not to copy" as its own part of R3.** Decided 2026-12-07: the reference channel's signature elements (repeated opening and closing lines, series names, characters and mascots, logo, name and handle, distinctive thumbnail style or layout) are listed apart from "Change".
 22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests.
 23. **Title check output (R5).** Decided 2026-12-07: similarity as a percentage with the matching video, the measured title traits the draft follows, and 2–3 directions to stand apart, never a rewritten title; Unslop as an optional deeper check.
+24. **Chat summary inside agents (R8).** Decided by the maintainer on 2026-12-07. The summary in an agent chat is a fixed output of Unbox with one format per surface: a terminal screen, a card in chat apps that show MCP Apps results (Markdown otherwise), and Markdown in editor agents. The agent writes no number of its own. Mock on a fictional channel; issue #41.

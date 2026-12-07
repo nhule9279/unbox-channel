@@ -23,7 +23,7 @@ Nothing released yet.
 - **R4 Video teardown:** hook, structure, pace, with timestamps; short quotes as evidence (hook line, section openers) within a fixed cap.
 - **R5 Differentiation check:** draft titles against saved breakdowns.
 - **One sentence to a report:** default command is the breakdown, first-run check, the report opens by itself, no wait for confirmation.
-- **R8 Report experience:** one-screen summary, evidence in one click, how to unlock each "Not measured", share card that is not a rating of the reference channel.
+- **R8 Report experience:** one-screen summary, evidence in one click, how to unlock each "Not measured", share card that is not a rating of the reference channel; the same summary inside agents as a fixed chat summary (#41).
 - **R9 Your channel next to the reference** (`--mine`).
 - **R7 Next video ideas:** up to 3 directions (topic, title angle, hook type) from measured evidence.
 - **R10 Viewer comment themes** and **R11 thumbnail patterns**, top videos vs the rest.
