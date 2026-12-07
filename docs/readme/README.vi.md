@@ -6,13 +6,13 @@
 
 ![Bản mẫu phần tóm tắt Unbox dự kiến trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/hero.png)
 
-<sub>Bản mẫu phần tóm tắt trong chat dự kiến (v0.1), trên một kênh hư cấu. Chưa phải kết quả thật.</sub>
+<sub>Bản mẫu phần tóm tắt trong chat dự kiến (sau 0.1.0), trên một kênh hư cấu. Chưa phải kết quả thật.</sub>
 
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
-> **Tình trạng: đang ở giai đoạn đầu.** Chưa có bản phát hành nào. Hiện tại kho mã có phần đọc trang công khai và lệnh `channel` đầu tiên, liệt kê các video dài nhiều lượt xem nhất và mới nhất. Kế hoạch nằm trong [ROADMAP.md](../../ROADMAP.md), yêu cầu nằm trong [docs/PRD.md](../PRD.md).
+> **Tình trạng: bản 0.1.0, phát hành sớm.** Mới chỉ có lệnh `channel`: các video dài nhiều lượt xem nhất và mới nhất, và lượt xem so với mức thường ngày của kênh (chỉ sắp xếp, chưa gắn nhãn, cho đến khi hiệu chỉnh). Chưa chạy trên mẫu hiệu chỉnh gồm các kênh thật. Báo cáo, MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
 
-## Bạn nhận được gì (dự kiến cho v0.1)
+## Bạn nhận được gì (dự kiến, sau 0.1.0)
 
 - **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.
 - **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại**, **thay đổi để khác biệt** và **không được chép** (dấu ấn riêng của kênh tham khảo), mỗi dòng kèm số lần thấy, mức lặp lại (cao, vừa, thấp) và bằng chứng.
@@ -27,14 +27,18 @@ Chỉ cần một câu hoặc một lệnh kèm kênh: báo cáo tự mở, và 
 ## Dùng thử
 
 ```bash
+npx unbox-channel channel @somechannel                 # đọc trang công khai, không cần khóa
+npx unbox-channel channel @somechannel --json
+YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
+```
+
+Cần Node 20 trở lên. Từ bản clone, với kênh ví dụ hư cấu:
+
+```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
 npm install && npm run build
 node dist/cli.js channel --from examples/channels/outliers-channel.json
-node dist/cli.js channel @somechannel            # đọc trang công khai, không cần khóa
-YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
 ```
-
-Kênh ví dụ là kênh hư cấu.
 
 ## Vì sao bạn có thể tin con số
 

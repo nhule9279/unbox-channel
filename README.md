@@ -6,13 +6,13 @@
 
 ![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/hero.png)
 
-<sub>Mock of the planned chat summary (v0.1), on a fictional channel. Not real output yet.</sub>
+<sub>Mock of the planned chat summary (after 0.1.0), on a fictional channel. Not real output yet.</sub>
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: early work.** Nothing is released yet. Today the repository has the public-page reader and a first `channel` command that lists the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). The plan is in [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). It has not yet been run on the calibration sample of real channels. Reports, the MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
-## What you get (planned for v0.1)
+## What you get (planned, after 0.1.0)
 
 - **Channel teardown** of one or several reference channels.
 - **Channel breakdown** of 10 representative videos: **keep**, **change to stand apart** and **what not to copy** (the reference channel's signature), each line with a count, a recurrence level (high, medium, low) and evidence.
@@ -27,14 +27,18 @@ One sentence or one command with a channel is enough: the report opens by itself
 ## Try it
 
 ```bash
+npx unbox-channel channel @somechannel                 # reads public pages, no key needed
+npx unbox-channel channel @somechannel --json
+YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
+```
+
+Node 20 or later. From a clone, with the invented example channel:
+
+```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
 npm install && npm run build
 node dist/cli.js channel --from examples/channels/outliers-channel.json
-node dist/cli.js channel @somechannel            # reads public pages, no key needed
-YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
 ```
-
-The example channel is invented.
 
 ## Why you can trust the number
 
