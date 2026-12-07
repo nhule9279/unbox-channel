@@ -1,0 +1,66 @@
+# Unbox: Channel Teardown
+
+**Learn from top channels without becoming a copy.**
+
+Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
+
+> **Status: early work.** Nothing is released yet. Today the repository has the public-page reader and a first `channel` command that lists the most viewed and newest long-form videos. The plan is in [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+
+## What you get (planned for v0.1)
+
+- **Channel teardown** of one or several reference channels.
+- **Channel breakdown** of 10 representative videos: **keep** and **change to stand apart**, each line with a count and evidence.
+- **Video teardown**: hook, structure and pace, with timestamps.
+- **Differentiation check** of your draft titles against the channels you broke down.
+
+## Try it
+
+```bash
+git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
+npm install && npm run build
+node dist/cli.js channel --from examples/channels/fictional-channel.json
+node dist/cli.js channel @somechannel            # reads public pages, no key needed
+YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
+```
+
+The example channel is invented.
+
+## Why you can trust the number
+
+- Every number is computed by code from public data. A language model may explain a result; it never produces the number.
+- The same input gives the same output.
+- Results describe what videos have in common ("seen in N of M"), never what causes views. There is no viral score.
+- Below the data minimum a part says "Not measured", with the reason.
+- Numbers that compare a video with the channel's usual level are labelled "Unbox estimate · not YouTube data".
+
+## Use it from your agent
+
+An MCP server and agent skills (`channel-breakdown`, `video-teardown`) are planned. See [ROADMAP.md](ROADMAP.md).
+
+## Your data
+
+- Unbox runs on your machine. No account, no telemetry.
+- It reads public YouTube pages (`www.youtube.com`), and the YouTube Data API (`www.googleapis.com`) only when `YOUTUBE_API_KEY` is set. Later versions will also read thumbnails (`i.ytimg.com`).
+- It caches the public upload list on your machine for up to 7 days (set `UNBOX_CACHE_DIR` to move it).
+- It never downloads video or audio, never signs in, and stops at the first refusal from YouTube.
+
+Reading public pages outside the official API is a risk we accept and state openly.
+
+## What it will not do
+
+- Predict views, virality or revenue.
+- Help you imitate another channel, or quote other creators' scripts.
+- Rate another creator's channel for policy risk.
+- Analyse Shorts.
+
+## How it is built
+
+TypeScript, Node 20+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## Prior art
+
+vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr and kirbah/mcp-youtube compare videos with a channel's average or score them with AI. Unbox is open source, local, publishes its formulas, and adds the "change to stand apart" part. Details in [docs/PRD.md](docs/PRD.md#12-prior-art-and-the-gap).
+
+## License
+
+Apache-2.0. Not affiliated with YouTube or Google.

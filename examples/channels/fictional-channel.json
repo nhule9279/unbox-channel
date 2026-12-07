@@ -1,0 +1,134 @@
+{
+  "channel": {
+    "id": "UCfictionalTidepool000000",
+    "title": "Tidepool Atlas (fictional)",
+    "url": "https://channel.example/tidepool-atlas"
+  },
+  "source": "file",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example."
+  ],
+  "videos": [
+    {
+      "id": "fict0000000",
+      "title": "Why lighthouses were painted in stripes",
+      "publishedAt": "2026-10-30T15:00:00.000Z",
+      "durationSeconds": 724,
+      "views": 48200,
+      "description": "Sources: https://archive.example/1"
+    },
+    {
+      "id": "fict0000001",
+      "title": "How a tide table is made",
+      "publishedAt": "2026-10-16T15:00:00.000Z",
+      "durationSeconds": 861,
+      "views": 12100,
+      "description": "Sources: https://archive.example/2"
+    },
+    {
+      "id": "fict0000002",
+      "title": "The ferry that crossed a frozen bay",
+      "publishedAt": "2026-10-02T15:00:00.000Z",
+      "durationSeconds": 1310,
+      "views": 9800,
+      "description": "Sources: https://archive.example/3"
+    },
+    {
+      "id": "fict0000003",
+      "title": "Building a seawall by hand",
+      "publishedAt": "2026-09-18T15:00:00.000Z",
+      "durationSeconds": 942,
+      "views": 15500,
+      "description": "Sources: https://archive.example/4"
+    },
+    {
+      "id": "fsht0000003",
+      "title": "Tide fact number 3",
+      "publishedAt": "2026-09-18T15:00:00.000Z",
+      "durationSeconds": 45,
+      "views": 3300
+    },
+    {
+      "id": "fict0000004",
+      "title": "What lives in a saltmarsh at night",
+      "publishedAt": "2026-09-04T15:00:00.000Z",
+      "durationSeconds": 615,
+      "views": 7300,
+      "description": "Sources: https://archive.example/5"
+    },
+    {
+      "id": "fict0000005",
+      "title": "The last wooden shipyard on the coast",
+      "publishedAt": "2026-08-21T15:00:00.000Z",
+      "durationSeconds": 1508,
+      "views": 210500,
+      "description": "Sources: https://archive.example/6"
+    },
+    {
+      "id": "fict0000006",
+      "title": "How harbour pilots read fog",
+      "publishedAt": "2026-08-07T15:00:00.000Z",
+      "durationSeconds": 803,
+      "views": 11800,
+      "description": "Sources: https://archive.example/7"
+    },
+    {
+      "id": "fict0000007",
+      "title": "A year of measuring one tidepool",
+      "publishedAt": "2026-07-24T15:00:00.000Z",
+      "durationSeconds": 1122,
+      "views": 8900,
+      "description": "Sources: https://archive.example/8"
+    },
+    {
+      "id": "fict0000008",
+      "title": "Why estuaries smell the way they do",
+      "publishedAt": "2026-07-10T15:00:00.000Z",
+      "durationSeconds": 690,
+      "views": 13400,
+      "description": "Sources: https://archive.example/9"
+    },
+    {
+      "id": "fsht0000008",
+      "title": "Tide fact number 8",
+      "publishedAt": "2026-07-10T15:00:00.000Z",
+      "durationSeconds": 45,
+      "views": 3800
+    },
+    {
+      "id": "fict0000009",
+      "title": "The map that moved a coastline",
+      "publishedAt": "2026-06-26T15:00:00.000Z",
+      "durationSeconds": 1377,
+      "views": 96400,
+      "description": "Sources: https://archive.example/10"
+    },
+    {
+      "id": "fict0000010",
+      "title": "Inside a lightship museum",
+      "durationSeconds": 577,
+      "views": 6100,
+      "description": "Sources: https://archive.example/11"
+    },
+    {
+      "id": "fict0000011",
+      "title": "How breakwaters fail",
+      "durationSeconds": 912,
+      "views": 10900,
+      "description": "Sources: https://archive.example/12"
+    },
+    {
+      "id": "fict0000012",
+      "title": "Counting birds on a mudflat",
+      "views": 7700,
+      "description": "Sources: https://archive.example/13"
+    },
+    {
+      "id": "fict0000013",
+      "title": "The canal nobody finished",
+      "durationSeconds": 1004,
+      "views": 12600,
+      "description": "Sources: https://archive.example/14"
+    }
+  ]
+}

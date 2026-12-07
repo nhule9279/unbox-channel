@@ -1,0 +1,29 @@
+Unbox: Channel Teardown (unbox-channel)
+Copyright 2026 The Unbox authors
+
+Code is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This project is not affiliated with, endorsed by, or sponsored by YouTube or Google.
+
+Code copied from Unslop: AI Channel Check
+----------------------------------------
+Parts of this project are copied from unslop-channel (https://github.com/nhule9279/unslop-channel),
+Copyright 2026 The Unslop authors, licensed under the Apache License, Version 2.0, at commit 53cd10c.
+Each copied file starts with a "Copied from unslop-channel@53cd10c" line.
+
+Copied files:
+- src/ingest/cache.ts, enrich.ts, files.ts, image.ts, pages.ts, storyboard.ts, thumbnails.ts,
+  transcripts.ts, uploads.ts, watch.ts, youtube.ts
+- src/text.ts, src/phash.ts, src/sample.ts
+- src/types.ts (the Video and ChannelSnapshot types only)
+- src/categories.ts (the category name table from src/genre.ts only)
+- test/ingest.test.ts, test/publicpages.test.ts, test/thumbnails.test.ts
+- tsconfig.json, LICENSE, CLAUDE.md, .claude/settings.json and the review workflow, adapted
+
+Changes made for Unbox:
+- The cache directory is named "unbox-channel" and is set with UNBOX_CACHE_DIR (was UNSLOP_CACHE_DIR).
+- Requests identify themselves with the user agent "unbox-channel".
+- youtube.ts reads category names from src/categories.ts instead of src/genre.ts.
+- sample.ts takes its two sample sizes directly instead of Unslop's Config.
+- Tests that used Unslop's scoring (auditChannel, checkThumbnails, DEFAULT_CONFIG) were removed or
+  rewritten to check the snapshot only. The thumbnail distance threshold of 10 is written out in the test.
