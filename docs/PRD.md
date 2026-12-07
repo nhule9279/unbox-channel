@@ -1,6 +1,6 @@
 # PRD: Unbox, Channel Teardown
 
-> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. Every threshold is Unbox's own, not YouTube's, and must be calibrated (section 10) before it is used to label anything. Open questions are in section 14.
+> **v0.1, approved 2026-12-07**, including the name "Unbox: Channel Teardown" and the proposals in section 14. Where this document says "proposed", that is the approved option. **Amended 2026-12-07** (section 14, items 7–11): preview frames may be cached locally, labels may be shown before calibration when marked "provisional", short quotes are allowed as evidence, and patterns carry a recurrence level. Every threshold is Unbox's own, not YouTube's, and is marked "provisional" until calibration (section 10) supports it. Open questions are in section 14.
 
 Status: living document. The maintainer's Notion page is the source of truth; this English copy follows it. The order of work is in [ROADMAP.md](../ROADMAP.md).
 
@@ -42,21 +42,21 @@ Not a target user: someone who wants to imitate another channel, or wants a tool
 - **G2. Deterministic.** The same input gives the same numbers. No model call in the computation.
 - **G3. Every pattern has a count.** Every "keep" and "change" line says "seen in N of M" and lists the videos that show it.
 - **G4. Learn without becoming a copy.** Every breakdown has a "change to stand apart" part; each line is tied to the policy and official example it rests on, with its level of evidence.
-- **G5. Honest about evidence.** Before calibration, only counts and descriptions are shown. Below the data minimum, "Not measured" with the reason.
+- **G5. Honest about evidence.** Before calibration, every label or level is marked "provisional" and shown next to its count. Below the data minimum, "Not measured" with the reason.
 - **G6. Private and free.** Runs locally, no account, no telemetry, no paid key required. `YOUTUBE_API_KEY` is optional.
 - **G7. Agent-neutral.**
 
 ### Non-goals
 
-- Predicting views, virality, revenue or RPM. There is no "viral score".
+- Predicting views, virality, revenue or RPM. There is no "viral score". How often a pattern recurs is shown as a recurrence level (high, medium, low) next to its count, never as a prediction.
 - Stating causes. Reports say "seen in 7 of 10 top videos", never "X makes videos go viral".
-- A kit for imitating a channel, a voice profile for imitation, or suggestions to reuse characters, art style, logos, distinctive layouts or verbatim wording.
+- A kit for imitating a channel, a voice profile for imitation, or suggestions to reuse characters, art style, logos, distinctive layouts or verbatim wording. Short quotes shown as evidence (section 5, principle 8) are never offered as lines to reuse.
 - Rating policy risk or "health" of someone else's channel. The "change" part is about *your* channel looking like the reference channel; it never says the reference channel breaks a rule.
 - Downloading video or audio. Signing in. Faking verification tokens, solving CAPTCHAs, rotating proxies. When blocked, stop and switch to the fallback.
-- Background scanning, scheduled channel tracking, watchlists.
+- Background scanning or scheduled channel tracking. (An opt-in `watch` command that the user runs by hand is a candidate for a later version; see section 14.)
 - Estimating another channel's RPM or revenue; guessing another channel's monetization status.
 - Writing titles, scripts or thumbnails for the creator.
-- Public leaderboards of other people's channels.
+- Public rankings or leaderboards of other people's channels.
 - Shorts.
 
 ## 5. Product principles
@@ -66,11 +66,11 @@ Binding. A change that breaks a principle is not merged.
 1. **Numbers are computed by code.** Pure functions: data in, numbers and evidence out. No network or model calls in the computation.
 2. **Measured or judgment, always labelled.** Every line carries `measured` or `judgment`. An agent's judgment never changes a number and is never presented as a measurement.
 3. **Correlation, not cause.** Fixed wording: "seen in N of M videos", "N of M top videos vs K of L others". Never "makes", "secret", "formula", "what works", "clone", "safe", "viral score".
-4. **Before calibration, counts only.** Every score or estimate carries the label *"Unbox estimate · not YouTube data"* and the signals behind it. Before calibration, only counts and descriptions are shown, without levels.
+4. **Before calibration, labels are provisional.** Every score or estimate carries the label *"Unbox estimate · not YouTube data"* and the signals behind it. A label or level (the "outperformer" label, the recurrence level) may be shown before calibration only when it is marked "provisional" and printed next to the count it rests on. Calibration (section 10) is still required before the mark is removed.
 5. **Below the minimum, "Not measured".** With the count and the reason. No guessing.
 6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.
 7. **Every "change" line has a basis.** Each line states the measured signal, the policy section and official example it is compared with (`docs/policy-map.md`), and the level of evidence ("official example", "creators' reports", "inference only"). YouTube publishes no numeric thresholds; every threshold is Unbox's.
-8. **No one else's work leaves the user's machine.** Transcripts read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Frames of other people's videos are not stored (only their perceptual hashes). Reports never quote more than 10 consecutive words.
+8. **No one else's work leaves the user's machine, and reports quote only what is needed.** Transcripts and public preview frames (storyboards) read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Reports never re-output images. Reports may quote a short verbatim line as evidence: the hook line, and the opening line of a section the breakdown names, each with its timestamp and video. Cap (proposed, set in the R4 spec): one sentence of at most 25 words per quote, at most 5 quotes per video, and never more than 10% of that video's transcript words; never a full script and never two consecutive sections.
 9. **Runs only when asked.** Each command says what it will read before it reads it; nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
 10. **Open thresholds.** Printed by `explain`, adjustable in configuration.
 11. **Read-only.** Never posts, edits or changes anything on any channel.
@@ -121,7 +121,7 @@ Binding. A change that breaks a principle is not merged.
 
 Every line has a count and evidence videos.
 
-**Keep (the system worth learning).** Shared traits, not specific objects. Right: "Main question stated before 0:35, seen in 8 of 10 videos"; "Narration 160–190 words per minute, seen in 9 of 10"; "Late turn at 77–84% of runtime, seen in 7 of 10"; "Titles address the viewer ('you'), seen in 6 of 10, and in 4 of 5 top videos vs 2 of 5 newest". Wrong: "Use the title 'Why You Wake Up at 3AM'".
+**Keep (the system worth learning).** Shared traits, not specific objects. Each line carries a **recurrence level** computed from its count: high (seen in at least 80% of readable videos), medium (65–79%), low (50–64%). The levels are proposed, marked "provisional" until calibration, and always printed next to "seen in N of M"; a pattern below 50% is not shown (section 9). Evidence may include a short quote with its timestamp (principle 8). Right: "Main question stated before 0:35, seen in 8 of 10 videos · recurrence high (provisional)"; "Narration 160–190 words per minute, seen in 9 of 10"; "Late turn at 77–84% of runtime, seen in 7 of 10"; "Titles address the viewer ('you'), seen in 6 of 10, and in 4 of 5 top videos vs 2 of 5 newest". Wrong: "Use the title 'Why You Wake Up at 3AM'".
 
 Policy basis: YouTube's page says content is eligible when intros and outros are similar but most of the content differs; when the format is similar (series, reviews) but each video has its own focus; and when there is an original angle on a popular format or trend.
 
@@ -148,8 +148,8 @@ Wording: this part says "if your channel copies this, it will look like X", neve
 
 | Layer | Measured by code | Agent judgment |
 | --- | --- | --- |
-| Hook (first 30 seconds) | Words, questions, "you/your", numbers, second at which the main question is first asked | Opening technique (moment, paradox, promise) |
-| Structure | Position of each beat as a share of runtime and as a timestamp; length of body and ending; whether there is a late turn | Label the beats (opening, main question, body, turn, ending) |
+| Hook (first 30 seconds) | Words, questions, "you/your", numbers, second at which the main question is first asked; the hook line quoted within the cap (principle 8), with its timestamp | Opening technique (moment, paradox, promise) |
+| Structure | Position of each beat as a share of runtime and as a timestamp; length of body and ending; whether there is a late turn; the opening line of a named beat may be quoted within the cap | Label the beats (opening, main question, body, turn, ending) |
 | Pace | Words per minute per section; questions per 1,000 words; "you/your" per 1,000 words | No |
 | Against the channel | Each number next to the median of the videos already broken down for the same channel (if any) | No |
 
@@ -170,7 +170,7 @@ Checking a draft script against reference channels comes in a later version.
 
 ### R6, R7 (after v0.1)
 
-- **R6. Visual teardown:** frame layout, cut pace and picture type (stock, AI, maps, text) from public preview images (storyboards); few frames, low resolution, processed in memory, no images returned.
+- **R6. Visual teardown:** frame layout, cut pace and picture type (stock, AI, maps, text) from public preview images (storyboards); few frames, low resolution, cached on the user's machine for 7 days, no images returned in any report.
 - **R7. Topic suggestions:** from existing breakdowns, with the reference videos and source numbers; no data from paid services.
 
 ### Surfaces (proposed names)
@@ -189,7 +189,7 @@ Output: Markdown, JSON, self-contained HTML. Published to npm and the MCP Regist
 
 - **Usual level** of a video = the median views of up to 10 long-form videos uploaded just before it and 10 just after it (by upload order, not counting itself). Upload order is used because the uploads list has no dates in no-key mode.
 - **Ratio** = views / usual level. It is a division of public numbers and always carries the label *"Unbox estimate · not YouTube data"*.
-- **The "outperformer" label** (proposed: ratio of 3 or more) is turned on only after calibration. Until then, reports list videos by ratio, descending, without a label.
+- **The "outperformer" label** (ratio of 3 or more) is shown before calibration as "outperformer (provisional)", with the ratio next to it. Reports still list videos by ratio, descending. Calibration (section 10) sets the final threshold and removes the "provisional" mark.
 - Left out: videos uploaded less than 28 days ago, livestreams, premieres, videos with hidden views. The number left out is shown under Not measured.
 - Known limits: no-key views are rounded; older videos have had longer to gather views; views are not CTR or retention.
 
@@ -225,7 +225,7 @@ When the agent labels something (beats, premises), code does the counting and re
 
 ## 10. Calibration plan
 
-Goal: before turning on the "outperformer" label and the "keep" thresholds, show that Unbox (a) reports no pattern on data without one, (b) reproduces the conclusions of a manual analysis, (c) is stable between runs.
+Goal: before removing the "provisional" mark from the "outperformer" label, the recurrence levels and the "keep" thresholds, show that Unbox (a) reports no pattern on data without one, (b) reproduces the conclusions of a manual analysis, (c) is stable between runs.
 
 **Channel sample.** Real public channels, chosen outside the repository: a group of channels that already has a manual analysis to serve as the answer key, and a balanced sample of growing and non-growing channels of the same niche and age. The channel list and the data used to choose it do not go into the repository. Fixtures in the repository are fictional channels that reproduce the kinds of data seen.
 
@@ -243,7 +243,7 @@ Goal: before turning on the "outperformer" label and the "keep" thresholds, show
 - Reads only public pages, thumbnails, caption tracks and the transcript panel on public pages. No video or audio download. No sign-in.
 - Runs only when the user types a command or an agent calls a tool; no background scanning.
 - Spaces out requests, stops at the first refusal and says so in the report; no retry loops.
-- Does not write other people's video, audio or frames to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts read from public pages (7 days), frame hashes, analysis results, breakdown JSON.
+- Does not write other people's video or audio to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts and preview frames read from public pages (7 days), analysis results, breakdown JSON. Reports never contain images and quote only within the cap of principle 8.
 - No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
 - Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
 
@@ -267,9 +267,9 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 
 | Risk | Consequence | Mitigation |
 | --- | --- | --- |
-| A breakdown is read as a viral recipe | Following it brings no views; trust is lost | Fixed "seen in N of M" wording; no predictions; counts only before calibration |
+| A breakdown is read as a viral recipe | Following it brings no views; trust is lost | Fixed "seen in N of M" wording; recurrence level, never a prediction; labels marked "provisional" before calibration |
 | False patterns from a small sample (10 videos) | Wrong suggestions | Minimums, go deeper, permutation test for comparisons, "No clear pattern" |
-| Used to imitate another channel | The user's channel becomes a copy; harm to the reference channel | Mandatory "change" part, no verbatim kept, draft title check |
+| Used to imitate another channel | The user's channel becomes a copy; harm to the reference channel | Mandatory "change" part, quotes capped and only as evidence, no full script, draft title check |
 | Read as judging the reference channel | Harm to other creators | Wording is about the user's channel; no risk rating of others; no leaderboards |
 | YouTube blocks or changes its pages | No-key mode breaks | Ingest has its own tests and degrades to "could not fetch"; paste-a-transcript path; API key |
 | YouTube terms | Reputation | No video downloads, no bypassing blocks, a plain README |
@@ -279,7 +279,7 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 | --- | --- | --- |
 | Patterns reported on pattern-free fixtures and shuffled data | `npm test` | Zero. Blocks a release |
 | "Change" lines with a policy and evidence level | `npm test` | 100% |
-| Verbatim runs over 10 words from others in reports | `npm test` | Zero |
+| Quotes over the cap of principle 8 in reports | `npm test` | Zero |
 | Manual conclusions reproduced in calibration | Calibration notes | Set after the first run |
 | "Wrong call" reports turned into fixtures | Wrong-call issue template | Every confirmed report |
 
@@ -287,7 +287,12 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 
 1. **Name:** "Unbox: Channel Teardown", package `unbox-channel`. Approved.
 2. **R5 in v0.1:** titles only, script check later. Approved.
-3. **Videos that did well:** kept in R1, with the "outperformer" label only after calibration; until then sorted by ratio. Approved.
+3. **Videos that did well:** kept in R1, sorted by ratio. Approved. The label rule was amended on 2026-12-07: see item 8.
 4. **Transcripts of others are cached locally for 7 days, as in Unslop.** Decided by the maintainer on 2026-12-07, who accepts the risk (this replaces the earlier "no stored transcripts" decision). The cache stays on the user's machine and is never committed or shared.
 5. **Calibration sample:** details kept outside the repository.
 6. **Bridge to Unslop:** v0.1 copies the string comparison; calling the Unslop engine directly is for a later version.
+7. **Preview frames cached locally for 7 days.** Decided by the maintainer on 2026-12-07, who accepts the risk. Like transcripts, they stay on the user's machine; reports never re-output images.
+8. **"Outperformer" label before calibration.** Shown at a ratio of 3 or more, marked "provisional". Decided 2026-12-07. Calibration is still required before the mark is removed.
+9. **Short quotes as evidence.** The hook line and section openers, with timestamps, "just enough, no more, no less". Replaces the earlier 10-word cap. Decided 2026-12-07; the exact cap is set in the R4 spec.
+10. **Recurrence level instead of any score.** High, medium or low from the count, always next to "seen in N of M". Still no viral score and no view or revenue prediction; still no public rankings; fixtures stay fictional. Decided 2026-12-07.
+11. **`watch` command.** Open. A candidate for after v0.1: re-runs the teardown of saved reference channels and reports what is new since the last run, only when the user types it, never in the background. Not in v0.1.
