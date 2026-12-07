@@ -36,7 +36,7 @@ npx unbox-channel channel @somechannel --json
 YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
 ```
 
-Node 20 or later. From a clone, with the invented example channel:
+Node 22 or later. From a clone, with the invented example channel:
 
 ```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
@@ -83,7 +83,7 @@ Reading public pages outside the official API is a risk we accept and state open
 
 ## How it is built
 
-TypeScript, Node 20+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+TypeScript, Node 22+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
