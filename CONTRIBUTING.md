@@ -32,7 +32,7 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, and `VERSION` in `src/version.ts` (a test checks they match), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent ("duyệt" in the project chat).
 
-When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance. It publishes nothing while `package.json` is private or when that version is already on npm. It needs no token secret: it publishes through npm trusted publishing (OIDC), as Unslop does.
+When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance and creates the tag `v<version>` and its GitHub release, with notes generated from the pull requests merged since the previous release. Before any of that it checks that the version in `package-lock.json` and `src/version.ts` agrees with `package.json`. It publishes nothing while `package.json` is private or when that version is already on npm. It needs no token secret: it publishes through npm trusted publishing (OIDC), as Unslop does.
 
 Trusted publishing is set on an existing package, so before the first release the maintainer, once, from their own machine:
 
