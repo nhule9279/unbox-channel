@@ -1,0 +1,126 @@
+{
+  "channel": {
+    "id": "UCfictionalCopperline000",
+    "title": "Copperline Bikes (fictional)",
+    "url": "https://channel.example/copperline-bikes"
+  },
+  "source": "file",
+  "notes": [
+    "Every channel, video, title and number in this file is invented for the example.",
+    "A channel with a clear rise: the newer half of its videos has far more views than the older half."
+  ],
+  "videos": [
+    {
+      "id": "copp0000000",
+      "title": "Rebuilding a rusted hub in one evening",
+      "publishedAt": "2026-11-27T16:00:00.000Z",
+      "durationSeconds": 700,
+      "views": 41000,
+      "description": "Parts list: https://parts.example/1"
+    },
+    {
+      "id": "copp0000001",
+      "title": "The cheapest way to true a wheel",
+      "publishedAt": "2026-11-17T16:00:00.000Z",
+      "durationSeconds": 831,
+      "views": 36500,
+      "description": "Parts list: https://parts.example/2"
+    },
+    {
+      "id": "copp0000002",
+      "title": "Why old frames ride better",
+      "publishedAt": "2026-11-07T16:00:00.000Z",
+      "durationSeconds": 962,
+      "views": 29800,
+      "description": "Parts list: https://parts.example/3"
+    },
+    {
+      "id": "copp0000003",
+      "title": "Fixing a seized seatpost",
+      "publishedAt": "2026-10-28T16:00:00.000Z",
+      "durationSeconds": 1093,
+      "views": 33200,
+      "description": "Parts list: https://parts.example/4"
+    },
+    {
+      "id": "copp0000004",
+      "title": "A commuter bike from spare parts",
+      "publishedAt": "2026-10-18T16:00:00.000Z",
+      "durationSeconds": 1224,
+      "views": 24100,
+      "description": "Parts list: https://parts.example/5"
+    },
+    {
+      "id": "copp0000005",
+      "title": "Brakes that stop in the rain",
+      "publishedAt": "2026-10-08T16:00:00.000Z",
+      "durationSeconds": 755,
+      "views": 27600,
+      "description": "Parts list: https://parts.example/6"
+    },
+    {
+      "id": "copp0000006",
+      "title": "Restoring a 1970s racer",
+      "publishedAt": "2026-09-28T16:00:00.000Z",
+      "durationSeconds": 886,
+      "views": 22300,
+      "description": "Parts list: https://parts.example/7"
+    },
+    {
+      "id": "copp0000007",
+      "title": "Choosing chain lube",
+      "publishedAt": "2026-09-18T16:00:00.000Z",
+      "durationSeconds": 1017,
+      "views": 3100,
+      "description": "Parts list: https://parts.example/8"
+    },
+    {
+      "id": "copp0000008",
+      "title": "Cleaning a cassette",
+      "publishedAt": "2026-09-08T16:00:00.000Z",
+      "durationSeconds": 1148,
+      "views": 2700,
+      "description": "Parts list: https://parts.example/9"
+    },
+    {
+      "id": "copp0000009",
+      "title": "Swapping handlebar tape",
+      "publishedAt": "2026-08-29T16:00:00.000Z",
+      "durationSeconds": 1279,
+      "views": 3500,
+      "description": "Parts list: https://parts.example/10"
+    },
+    {
+      "id": "copp0000010",
+      "title": "Pumping tyres to the right pressure",
+      "publishedAt": "2026-08-19T16:00:00.000Z",
+      "durationSeconds": 810,
+      "views": 2400,
+      "description": "Parts list: https://parts.example/11"
+    },
+    {
+      "id": "copp0000011",
+      "title": "Adjusting a front derailleur",
+      "publishedAt": "2026-08-09T16:00:00.000Z",
+      "durationSeconds": 941,
+      "views": 2900,
+      "description": "Parts list: https://parts.example/12"
+    },
+    {
+      "id": "copp0000012",
+      "title": "Patching an inner tube",
+      "publishedAt": "2026-07-30T16:00:00.000Z",
+      "durationSeconds": 1072,
+      "views": 3300,
+      "description": "Parts list: https://parts.example/13"
+    },
+    {
+      "id": "copp0000013",
+      "title": "Tour of my workshop",
+      "publishedAt": "2026-07-20T16:00:00.000Z",
+      "durationSeconds": 1203,
+      "views": 2600,
+      "description": "Parts list: https://parts.example/14"
+    }
+  ]
+}
