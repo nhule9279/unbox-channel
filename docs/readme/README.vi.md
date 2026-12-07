@@ -1,0 +1,72 @@
+# Unbox: Channel Teardown
+
+[English](../../README.md) · **Tiếng Việt**
+
+**Học từ các kênh hàng đầu mà không trở thành bản sao.**
+
+Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
+
+> **Tình trạng: đang ở giai đoạn đầu.** Chưa có bản phát hành nào. Hiện tại kho mã có phần đọc trang công khai và lệnh `channel` đầu tiên, liệt kê các video dài nhiều lượt xem nhất và mới nhất. Kế hoạch nằm trong [ROADMAP.md](../../ROADMAP.md), yêu cầu nằm trong [docs/PRD.md](../PRD.md).
+
+## Bạn nhận được gì (dự kiến cho v0.1)
+
+- **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.
+- **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại** và **thay đổi để khác biệt**, mỗi dòng kèm số lần thấy và bằng chứng.
+- **Mổ xẻ video**: hook, cấu trúc và nhịp độ, kèm mốc thời gian.
+- **Kiểm tra độ khác biệt** của các tiêu đề nháp của bạn so với những kênh bạn đã phân tích.
+
+## Dùng thử
+
+```bash
+git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
+npm install && npm run build
+node dist/cli.js channel --from examples/channels/fictional-channel.json
+node dist/cli.js channel @somechannel            # đọc trang công khai, không cần khóa
+YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
+```
+
+Kênh ví dụ là kênh hư cấu.
+
+## Vì sao bạn có thể tin con số
+
+- Mọi con số đều do mã tính từ dữ liệu công khai. Mô hình ngôn ngữ có thể giải thích một kết quả; nó không bao giờ tạo ra con số.
+- Cùng một đầu vào cho cùng một đầu ra.
+- Kết quả mô tả điểm chung giữa các video ("thấy ở N trên M"), không bao giờ nói điều gì gây ra lượt xem. Không có điểm viral.
+- Khi dưới mức dữ liệu tối thiểu, phần đó ghi "Not measured" (không đo được), kèm lý do.
+- Những con số so sánh một video với mức thường ngày của kênh được gắn nhãn "Unbox estimate · not YouTube data" (ước tính của Unbox, không phải dữ liệu YouTube).
+
+## Dùng từ agent của bạn
+
+Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`) đang được lên kế hoạch. Xem [ROADMAP.md](../../ROADMAP.md).
+
+## Dữ liệu của bạn
+
+- Unbox chạy trên máy của bạn. Không cần tài khoản, không có telemetry.
+- Nó đọc các trang YouTube công khai (`www.youtube.com`), và chỉ đọc YouTube Data API (`www.googleapis.com`) khi có đặt `YOUTUBE_API_KEY`. Các phiên bản sau cũng sẽ đọc ảnh thumbnail (`i.ytimg.com`).
+- Nó lưu đệm danh sách video công khai trên máy bạn tối đa 7 ngày (đặt `UNBOX_CACHE_DIR` để đổi chỗ lưu).
+- Nó không bao giờ tải video hay âm thanh, không bao giờ đăng nhập, và dừng ngay ở lần đầu tiên YouTube từ chối.
+
+Đọc trang công khai ngoài API chính thức là một rủi ro mà chúng tôi chấp nhận và nói rõ.
+
+## Những gì nó sẽ không làm
+
+- Dự đoán lượt xem, khả năng lan truyền hay doanh thu.
+- Giúp bạn bắt chước một kênh khác, hay trích dẫn kịch bản của nhà sáng tạo khác.
+- Chấm điểm rủi ro chính sách cho kênh của nhà sáng tạo khác.
+- Phân tích Shorts.
+
+## Cách nó được xây dựng
+
+TypeScript, Node 20 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
+
+## Các công cụ có trước
+
+vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr và kirbah/mcp-youtube so sánh video với mức trung bình của kênh hoặc chấm điểm bằng AI. Unbox là mã nguồn mở, chạy cục bộ, công bố cách tính, và thêm phần "thay đổi để khác biệt". Chi tiết trong [docs/PRD.md](../PRD.md#12-prior-art-and-the-gap).
+
+## Giấy phép
+
+Apache-2.0. Không liên kết với YouTube hay Google.
+
+---
+
+Bản dịch này theo [README.md](../../README.md) tiếng Anh. Khi hai bản khác nhau, bản tiếng Anh là bản đúng.

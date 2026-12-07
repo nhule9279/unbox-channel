@@ -1,5 +1,7 @@
 # Unbox: Channel Teardown
 
+**English** · [Tiếng Việt](docs/readme/README.vi.md)
+
 **Learn from top channels without becoming a copy.**
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
