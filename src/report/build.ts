@@ -1,0 +1,208 @@
+import { OUTPERFORMER, TITLE_FRAMES } from "../config.ts";
+import { median, ratioShown } from "../stats.ts";
+import type { ChannelTeardown } from "../teardown.ts";
+import { headline, type Headline } from "./headline.ts";
+import { unlock, type NotMeasuredCode } from "./unlock.ts";
+
+/**
+ * Decides every line, number and order of the report (spec: design/specs/2026-12-07-html-report.md).
+ * Pure: computed parts in, a Report out. Renderers only lay it out; they never compute or reword a number.
+ */
+
+export interface Evidence {
+  videoId: string;
+  title: string;
+  url: string;
+  ratio?: number;
+  outperformer?: boolean;
+}
+
+export interface ReportLine {
+  id: string;
+  text: string;
+  /** "N of M" behind the line. */
+  count?: [number, number];
+  /** Shown after the count, for example "more common among top videos (provisional)". */
+  note?: string;
+  kind: "measured" | "judgment";
+  evidence: Evidence[];
+}
+
+export interface Figure {
+  id: "cadence" | "usual-level" | "highest-ratio";
+  big: string;
+  small: string;
+  /** Rests on the usual level: carries "Unbox estimate · not YouTube data". */
+  estimate: boolean;
+}
+
+export interface NextStep {
+  text: string;
+  command?: string;
+}
+
+export interface NotMeasuredLine {
+  part: string;
+  code: NotMeasuredCode;
+  reason: string;
+  unlock: string;
+}
+
+export interface TimelinePoint {
+  id: string;
+  title: string;
+  views: number;
+  /** 1-based, oldest first. */
+  order: number;
+  date?: string;
+  usualLevel?: number;
+  ratio?: number;
+  outperformer: boolean;
+}
+
+export interface Report {
+  channel: { id: string; title: string };
+  videos: number;
+  readDate?: string;
+  headline: Headline;
+  lead: string[];
+  figures: (Figure | { id: Figure["id"]; notMeasured: string })[];
+  timeline: { axis: "date" | "order"; points: TimelinePoint[]; inflectionAt?: string; log: boolean };
+  keep: ReportLine[];
+  change: ReportLine[];
+  next: NextStep[];
+  /** One reference channel: its patterns may be its own style. */
+  oneChannel: boolean;
+  notMeasured: NotMeasuredLine[];
+  /** Parts this version does not compute yet, listed once in the footer. */
+  notInThisVersion: string[];
+  teardown: ChannelTeardown;
+}
+
+/** Extra parts wired in as they land (title forms, thumbnails, R3). Each is optional. */
+export interface ReportExtras {
+  /** The channel's most used title frame. */
+  frame?: { pattern: string; titles: string[]; of: number };
+  /** Change lines from other parts (thumbnail family, R3). */
+  change?: ReportLine[];
+  /** Keep lines from R3. */
+  keep?: ReportLine[];
+  /** Commands that exist in this version, by key. */
+  commands?: { diff?: boolean; video?: boolean; channels?: boolean; mine?: boolean };
+}
+
+export const watchUrl = (id: string, seconds?: number) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${seconds !== undefined ? `&t=${Math.floor(seconds)}s` : ""}`;
+
+const DAY = 86_400_000;
+const dateOf = (s: string | undefined) => (s === undefined || Number.isNaN(Date.parse(s)) ? undefined : Date.parse(s));
+const twoSig = (x: number) => Number(x.toPrecision(2)).toLocaleString("en-US");
+
+function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: string } {
+  const dated = t.longVideos.map((v) => dateOf(v.publishedAt)).filter((d): d is number => d !== undefined).sort((a, b) => a - b);
+  if (dated.length < 10) return { id: "cadence", notMeasured: `${dated.length} videos with an exact date, 10 needed` };
+  const gaps = dated.slice(1).map((d, i) => Math.round((d - dated[i]!) / DAY));
+  const g = median(gaps)!;
+  const big = g <= 1.5 ? "Daily" : g <= 3.5 ? "2–3 a week" : g >= 6 && g <= 8 ? "Weekly" : g >= 12 && g <= 16 ? "Every 2 weeks" : g >= 27 && g <= 33 ? "Monthly" : `Every ${Math.round(g)} days`;
+  const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+  const byDay = new Map<number, number>();
+  for (const d of dated) byDay.set(new Date(d).getUTCDay(), (byDay.get(new Date(d).getUTCDay()) ?? 0) + 1);
+  const [topDay, topCount] = [...byDay].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!;
+  const same = gaps.filter((x) => x === Math.round(g)).length;
+  const dayPart = topCount >= dated.length / 2 ? `${days[topDay]}s, ` : "";
+  return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
+}
+
+export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Report {
+  const u = t.usualLevel;
+  const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
+  const ratioOf = new Map(u.videos.map((v) => [v.id, v] as const));
+  const ev = (id: string): Evidence => {
+    const r = ratioOf.get(id);
+    return { videoId: id, title: titleOf.get(id) ?? id, url: watchUrl(id), ...(r ? { ratio: ratioShown(r.ratio), outperformer: r.outperformer } : {}) };
+  };
+
+  // Keep: R3 lines when present; before R3, the traits more common among top videos.
+  const reported = t.topVsRest.traits.filter((x) => x.reported).sort((a, b) => a.p - b.p || b.differencePoints - a.differencePoints || (a.id < b.id ? -1 : 1));
+  const keep: ReportLine[] = (extras.keep ?? []).slice(0, 3);
+  if (keep.length === 0)
+    for (const x of reported.slice(0, 3))
+      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", evidence: x.evidence.map(ev) });
+
+  // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
+  const change: ReportLine[] = [...(extras.change ?? [])];
+  const f = extras.frame;
+  if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
+    change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", evidence: f.titles.map(ev) });
+
+  // Not measured, each with its code and unlock action.
+  const notMeasured: NotMeasuredLine[] = [];
+  const nm = (part: string, code: NotMeasuredCode, reason: string) => notMeasured.push({ part, code, reason, unlock: unlock(code, t) });
+  if (!u.measured) nm("Views relative to the usual level", /no video has a known date/.test(u.notMeasured ?? "") ? "no-dates" : /no reference time/.test(u.notMeasured ?? "") ? "no-reference-time" : "channel-small", (u.notMeasured ?? "").replace(/^Not measured: /, ""));
+  else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
+  if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
+  if (t.length.notMeasured) nm("Length per period", "channel-small", t.length.notMeasured.replace(/^Not measured: /, ""));
+  const cad = cadence(t);
+  if ("notMeasured" in cad) nm("Cadence", "few-dated", cad.notMeasured);
+  if (!t.inflection.found && /needed/.test(t.inflection.reason ?? "")) nm("Inflection point", "channel-small", t.inflection.reason!.replace(/\.$/, ""));
+  nm("Labels and levels", "calibration", `the ${OUTPERFORMER.ratio.toFixed(1)}× outperformer threshold and the inflection rule are provisional`);
+
+  // Key figures.
+  const figures: Report["figures"] = [cad];
+  if (u.measured && u.videos.length) {
+    const newest = t.longVideos.map((v) => ratioOf.get(v.id)).filter((x) => x !== undefined).slice(0, 10);
+    const level = median(newest.map((x) => x.usualLevel))!;
+    const trend = t.inflection.found ? `rose around upload ${t.inflection.position}` : "no clear inflection";
+    figures.push({ id: "usual-level", big: `~${twoSig(level)}`, small: `usual level of the 10 newest measured videos, ${trend}`, estimate: true });
+    const top = u.videos[0]!;
+    figures.push({ id: "highest-ratio", big: `${ratioShown(top.ratio).toFixed(1)}×`, small: `highest ratio: ${top.title}${top.outperformer ? ` · ${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}` : ""}`, estimate: true });
+  } else {
+    figures.push({ id: "usual-level", notMeasured: "usual level not measured" }, { id: "highest-ratio", notMeasured: "usual level not measured" });
+  }
+
+  // Timeline, oldest first.
+  const long = [...t.longVideos].reverse();
+  const points: TimelinePoint[] = long
+    .filter((v) => typeof v.views === "number")
+    .map((v, i) => {
+      const r = ratioOf.get(v.id);
+      const d = dateOf(v.publishedAt);
+      return { id: v.id, title: v.title, views: v.views!, order: i + 1, ...(d !== undefined ? { date: new Date(d).toISOString().slice(0, 10) } : {}), ...(r ? { usualLevel: r.usualLevel, ratio: ratioShown(r.ratio) } : {}), outperformer: r?.outperformer ?? false };
+    });
+  const axis = points.length && points.filter((p) => p.date).length >= 0.8 * points.length ? "date" : "order";
+  const usualMedian = median(points.filter((p) => p.usualLevel !== undefined).map((p) => p.usualLevel!));
+  const log = usualMedian !== undefined && Math.max(...points.map((p) => p.views)) > 10 * usualMedian;
+
+  // Do this next: only commands that exist in this version, in the spec's priority order.
+  const next: NextStep[] = [];
+  const fixable = notMeasured.find((x) => x.code === "no-dates" || x.code === "few-dated" || x.code === "too-recent" || x.code === "captions-locked");
+  if (fixable) next.push({ text: fixable.unlock });
+  const c = extras.commands ?? {};
+  if (c.diff) next.push({ text: "Check your draft titles against this channel.", command: 'unbox diff --title "..."' });
+  if (c.video && u.videos[0]) next.push({ text: "Tear down the video furthest above the usual level.", command: `unbox video ${u.videos[0].id}` });
+  if (c.channels) next.push({ text: "Add 2–4 channels from your niche to see what the niche shares, not one channel.", command: "unbox @… @… @this-channel" });
+  if (c.mine) next.push({ text: "Put your own channel next to this one.", command: "unbox @this-channel --mine @yourchannel" });
+
+  const h = headline(t, { frame: f });
+  const lead: string[] = [];
+  if (!("notMeasured" in cad) && t.firstUpload) lead.push(`${cad.big} uploads since ${t.firstUpload.slice(0, 7)}.`);
+  if (keep[0]) lead.push(`More common among top videos (provisional): ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
+  if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
+
+  return {
+    channel: t.channel,
+    videos: t.videos,
+    ...(t.readAt ? { readDate: t.readAt.slice(0, 10) } : {}),
+    headline: h,
+    lead,
+    figures,
+    timeline: { axis, points, log, ...(t.inflection.found ? { inflectionAt: t.inflection.videoId! } : {}) },
+    keep,
+    change: change.slice(0, 3),
+    next: next.slice(0, 3),
+    oneChannel: true,
+    notMeasured,
+    notInThisVersion: ["channel breakdown from transcripts (Keep, Change, What not to copy)", "video teardown", "title check", "next video ideas", "several channels side by side", "your channel next to the reference"],
+    teardown: t,
+  };
+}
+

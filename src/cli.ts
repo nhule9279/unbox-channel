@@ -2,19 +2,25 @@
 import { parseArgs } from "node:util";
 import { fetchChannel } from "./ingest/youtube.ts";
 import { loadSnapshot } from "./ingest/files.ts";
+import { buildReport } from "./report/build.ts";
+import { renderHtml } from "./report/html.ts";
+import { saveReport } from "./report/save.ts";
 import { renderMarkdown, teardownChannel } from "./teardown.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>]
-  unbox-channel channel --from <snapshot.json> [--json] [--top <n>]
+  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>] [--html <file>]
+  unbox-channel channel --from <snapshot.json> [--json] [--top <n>] [--html <file>]
   unbox-channel --version
 
 Options:
   --json      Print JSON instead of Markdown.
   --top <n>   How many most viewed and newest videos to list (default 5).
+  --html <file>  Also write a copy of the HTML report to this file.
+
+The HTML report is saved on this machine, in Unbox's cache folder, and its path is printed.
 
 Reads public data only: the channel's feed and public uploads list (or the YouTube Data API
 when YOUTUBE_API_KEY is set). No video or audio is downloaded. Nothing is sent anywhere else.
@@ -28,6 +34,7 @@ async function main(argv: string[]): Promise<number> {
       from: { type: "string" },
       json: { type: "boolean", default: false },
       top: { type: "string" },
+      html: { type: "string" },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -62,7 +69,11 @@ async function main(argv: string[]): Promise<number> {
   const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
   const now = Number.isNaN(fetched) ? Date.now() : fetched;
   const teardown = teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}) });
-  process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : renderMarkdown(teardown));
+  const markdown = renderMarkdown(teardown);
+  process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : markdown);
+  const report = buildReport(teardown);
+  const saved = saveReport(report, renderHtml(report, { markdown }), values.html ? { copyTo: values.html } : {});
+  process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   return 0;
 }
 
