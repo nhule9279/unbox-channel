@@ -26,7 +26,7 @@
     "README.md"
   ],
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "tsc -p tsconfig.json",
@@ -36,12 +36,16 @@
   },
   "keywords": [
     "youtube",
+    "youtube-analytics",
     "channel-analysis",
+    "outlier-videos",
     "teardown",
     "content-research",
+    "cli",
     "agent-skills",
     "mcp",
-    "claude-code"
+    "claude-code",
+    "codex"
   ],
   "repository": {
     "type": "git",

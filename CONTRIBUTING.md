@@ -16,7 +16,7 @@ Coding agents and contributors: the workflow (issues, specs, tests first, calibr
 
 ## Development
 
-The built package (`dist/`) runs on Node 20 or later. Development needs Node 22.18 or later, because `npm test` and the tests run the TypeScript sources directly.
+The built package (`dist/`) runs on Node 22 or later (Node 20 reached end of life in April 2026). Development needs Node 22.18 or later, because `npm test` and the tests run the TypeScript sources directly.
 
 ```bash
 npm install
