@@ -33,4 +33,4 @@ export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3
 export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12 } as const;
 
 /** Thumbnail patterns (spec: design/specs/2026-12-07-thumbnail-patterns.md). */
-export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7 } as const;
+export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7, textEdgeDiff: 50, textEdgeMin: 8 } as const;

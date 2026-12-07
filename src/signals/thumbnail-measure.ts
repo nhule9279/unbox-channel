@@ -1,4 +1,5 @@
 import type { Pixels } from "../ingest/image.ts";
+import { THUMBNAILS } from "../config.ts";
 
 /** Dominant color bucket with its share of pixels */
 export interface HueBucket {
@@ -130,6 +131,7 @@ function computeHues(data: Uint8Array, channels: number, pixelCount: number): Hu
  * and the block's luma is bimodal (two clusters at least 100 apart).
  */
 function computeTextShare(lumas: Float32Array, width: number, height: number): number {
+  const { textEdgeDiff, textEdgeMin } = THUMBNAILS;
   const blockSize = 8;
   const blocksWide = Math.floor(width / blockSize);
   const blocksHigh = Math.floor(height / blockSize);
@@ -162,20 +164,19 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
           // Horizontal edge
           if (dx > 0) {
             const diff = Math.abs(currentLuma - (lumas[i - 1] ?? 0));
-            if (diff > 50) hEdges++;
+            if (diff > textEdgeDiff) hEdges++;
           }
           
           // Vertical edge
           if (dy > 0) {
             const diff = Math.abs(currentLuma - (lumas[i - width] ?? 0));
-            if (diff > 50) vEdges++;
+            if (diff > textEdgeDiff) vEdges++;
           }
         }
       }
       
       // Check if edge density is high (at least some edges in both directions)
-      const edgeThreshold = blockSize; // at least 1 edge per row/col on average
-      if (hEdges < edgeThreshold || vEdges < edgeThreshold) continue;
+      if (hEdges < textEdgeMin || vEdges < textEdgeMin) continue;
       
       // Check for bimodal luma (two clusters at least 100 apart)
       if (blockLumas.length < 10) continue;
@@ -186,8 +187,8 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
       const min = sortedLumas[0]!;
       const max = sortedLumas[sortedLumas.length - 1]!;
       
-      // Check for strong contrast (bimodal: dark and light pixels)
-      if (max - min >= 80) {
+      // Check for strong contrast (bimodal: dark and light pixels at least 100 apart)
+      if (max - min >= 100) {
         textBlocks.add(blockId);
       }
     }
@@ -271,14 +272,14 @@ function computeLargestShare(data: Uint8Array, width: number, height: number, ch
     }
   }
   
-  // Quantize to 64 colors (4 bits per channel = 16 levels per channel)
+  // Quantize to 64 colors (2 bits per channel: 4 levels per channel, 4×4×4 = 64 colors)
   const quantized = new Uint8Array(targetWidth * targetHeight);
   for (let i = 0; i < targetWidth * targetHeight; i++) {
     const r = downsampled[i * 3] ?? 0;
     const g = downsampled[i * 3 + 1] ?? 0;
     const b = downsampled[i * 3 + 2] ?? 0;
     
-    // Quantize each channel to 4 bits (0-3 for 2 bits per channel, giving 64 colors)
+    // Quantize each channel to 2 bits (0-3)
     const qr = Math.floor(r / 64); // 0-3
     const qg = Math.floor(g / 64); // 0-3
     const qb = Math.floor(b / 64); // 0-3

@@ -25,27 +25,25 @@ function blockLetters(width: number, height: number): Pixels {
   // Black background
   data.fill(0);
   
-  // Draw larger text-like pattern with more edges (multiple letters)
-  // Letter patterns spanning wider area to meet the 3-block minimum
-  for (let letterOffset = 0; letterOffset < 3; letterOffset++) {
-    const baseX = 10 + letterOffset * 30;
-    
-    // Vertical bar
-    for (let y = 10; y < 50; y++) {
-      for (let x = baseX; x < baseX + 6; x++) {
-        if (x >= width) continue;
+  // Create a checkerboard-like text pattern with many edges in both directions
+  // This pattern has 2×2 pixel cells alternating black and white
+  // which creates many edges within each 8×8 block
+  const startY = 30;
+  const endY = 150;
+  const startX = 20;
+  const endX = width - 20;
+  const cellSize = 2;
+  
+  for (let y = startY; y < endY; y++) {
+    for (let x = startX; x < endX; x++) {
+      // Checkerboard pattern: alternate cells based on position
+      const cellY = Math.floor((y - startY) / cellSize);
+      const cellX = Math.floor((x - startX) / cellSize);
+      const isWhite = (cellX + cellY) % 2 === 0;
+      
+      if (isWhite) {
         const i = (y * width + x) * 3;
         data[i] = data[i + 1] = data[i + 2] = 255;
-      }
-    }
-    
-    // Horizontal bars creating letter-like shapes with many edges
-    for (const yStart of [10, 28, 46]) {
-      for (let y = yStart; y < yStart + 4; y++) {
-        for (let x = baseX; x < baseX + 20 && x < width; x++) {
-          const i = (y * width + x) * 3;
-          data[i] = data[i + 1] = data[i + 2] = 255;
-        }
       }
     }
   }
@@ -153,6 +151,8 @@ describe("measureThumbnail", () => {
     // textShare should be a valid number between 0 and 1
     assert.ok(typeof letters.textShare === "number", "should return a number");
     assert.ok(letters.textShare >= 0 && letters.textShare <= 1, "should be between 0 and 1");
+    // Block letters should have text detected
+    assert.ok(letters.textShare > 0, "block letters should have text detected");
     
     const solid = measureThumbnail(solidColor(100, 100, 128, 128, 128));
     assert.ok(solid.textShare === 0, "solid color should have no text");
