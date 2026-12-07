@@ -31,10 +31,13 @@ From the channel snapshot only (pure function, no network, no model):
 
 A video is **eligible** when all of these hold:
 
-1. It is long-form: its length is known and over 180 seconds. A video with no known length is left out and counted ("length unknown").
+1. It is long-form: its length is known and over 180 seconds. A Short is left out and counted ("Short"); a video with no known length is left out and counted ("length unknown").
 2. Its view count is known. Hidden or missing views are left out and counted.
 3. It is at least 28 days old. Age is known when the video has a date, or when a video *newer* in upload order has a date that is at least 28 days old (upload order implies the older video is older still). Otherwise its age is unknown and it is left out and counted ("too recent or age unknown").
-4. It is not a livestream or premiere. The no-key reader cannot tell these apart today, so this is not checked in this change and is listed under Limits. With an API key, a later change can read `liveStreamingDetails`.
+
+Each left-out video is counted under the first reason that applies, in the order above (Short, then length unknown, then views unknown, then too recent or age unknown). Eligible videos that get no ratio are then counted under "too close to the start or end of the history" or "usual level under 100 views", in that order. So every long-form and Short video in the snapshot is counted exactly once: measured plus all `excluded` counts equals the number of videos, and a test checks that.
+
+**Not checked in this change: livestreams and premieres.** The no-key reader cannot tell them apart, so they can be eligible, listed and used as neighbours. A Limits line in the output says so, because a premiere's first-days views can skew a usual level. With an API key, a later change can read `liveStreamingDetails`.
 
 Neighbours are taken from eligible videos only, so the views of a video posted last week (still growing) never pull a usual level down.
 
@@ -63,7 +66,7 @@ and 10 after, by upload order. 42 of 57 long-form videos measured.
 - Sorted by ratio, descending; ties by video id. The first `--top n` rows (default 5) are shown.
 - Ratio printed with one decimal and "×". Usual level rounded to a whole number. A video with no known date shows "n/a" in the Date column (it is still eligible when its age is inferred from upload order).
 - **No label.** No "outperformer", no levels, no colours, until calibration (issue #17) sets a threshold.
-- Videos left out, with the count per reason, go under Limits. In no-key mode a Limits line says views are rounded by YouTube.
+- Videos left out, with the count per reason, go under Limits. In no-key mode a Limits line says views are rounded by YouTube. A Limits line always says livestreams and premieres are not told apart.
 
 JSON adds a `usualLevel` object: `{ measured: boolean, eligible, excluded: { short, lengthUnknown, viewsUnknown, tooRecentOrAgeUnknown, tooCloseToEdge, usualLevelUnder100 }, videos: [{ id, title, views, usualLevel, ratio, neighbours }] }` with every eligible video that has a ratio, sorted as above. The full list is there so calibration can count shares of videos at 2×, 3× and 5× outside the code.
 
