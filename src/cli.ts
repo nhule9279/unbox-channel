@@ -96,7 +96,13 @@ async function share(from: string | undefined, angle: string | undefined, showNa
     process.stderr.write("No report found. Run `unbox-channel channel <channel>` first, or give --from <report.json>.\n");
     return 2;
   }
-  const report = JSON.parse(readFileSync(file, "utf8")) as Report;
+  let report: Report;
+  try {
+    report = JSON.parse(readFileSync(file, "utf8")) as Report;
+  } catch {
+    process.stderr.write(`${file} is not an Unbox report. Give the .json saved next to a report (the path is printed when a report is made).\n`);
+    return 2;
+  }
   if (!report || !Array.isArray((report as { figures?: unknown }).figures)) {
     process.stderr.write(`${file} is not an Unbox report. Give the .json saved next to a report (the path is printed when a report is made).\n`);
     return 2;

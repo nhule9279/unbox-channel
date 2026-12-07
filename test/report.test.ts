@@ -213,4 +213,7 @@ test("the share command draws a 1200×630 PNG from the last report and prints th
   const bad = spawnSync(process.execPath, ["src/cli.ts", "share", "--from", "examples/channels/outliers-channel.json"], { env, encoding: "utf8" });
   assert.equal(bad.status, 2);
   assert.match(bad.stderr, /is not an Unbox report/);
+  const notJson = spawnSync(process.execPath, ["src/cli.ts", "share", "--from", "README.md"], { env, encoding: "utf8" });
+  assert.equal(notJson.status, 2);
+  assert.match(notJson.stderr, /is not an Unbox report/);
 });
