@@ -102,3 +102,4 @@ Approved by the maintainer with the spec (the PRD sets only the channel minimum 
 
 1. A symmetric window with at least 5 videos on each side. The 5 newest eligible videos get no ratio; in exchange, a growing channel does not make every new video look high.
 2. A floor of 100 views on the usual level.
+Amendment proposed: the "outperformer (provisional)" label at 3× is specified in [2026-12-07-outperformer-label.md](2026-12-07-outperformer-label.md) (#27), which replaces "No label" above once approved.
