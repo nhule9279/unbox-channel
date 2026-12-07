@@ -36,6 +36,10 @@ export interface ChannelTeardown {
   dated: number;
   medianDurationSeconds?: number;
   newest: VideoLine[];
+  /** Every long-form video, newest first (for the report's timeline and evidence). */
+  longVideos: VideoLine[];
+  /** When the snapshot was read, if known. */
+  readAt?: string;
   mostViewed: VideoLine[];
   /** Views relative to the channel's usual level (src/signals/usual-level.ts). */
   usualLevel: UsualLevel;
@@ -122,6 +126,8 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     dated: dates.length,
     ...(medianDurationSeconds !== undefined ? { medianDurationSeconds } : {}),
     newest: long.slice(0, top).map(line),
+    longVideos: long.map(line),
+    ...(snapshot.fetchedAt ? { readAt: snapshot.fetchedAt } : {}),
     mostViewed: mostViewed.map(line),
     usualLevel: ratio,
     length,
