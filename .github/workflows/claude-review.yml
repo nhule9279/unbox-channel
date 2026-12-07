@@ -31,8 +31,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           fetch-depth: 1
-      - name: Note when the review starts
-        run: echo "REVIEW_START=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
       - id: review
         uses: anthropics/claude-code-action@v1
         with:
@@ -82,29 +80,36 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
           REVIEW_OUTCOME: ${{ steps.review.outcome }}
+          RUN_ID: ${{ github.run_id }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
-          summary=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" \
-            --jq "[.[] | select(.user.login == \"claude[bot]\" and .updated_at >= \"$REVIEW_START\")] | last | .body // \"\"")
+          dismiss_old() {
+            for id in $(gh api --paginate "repos/$REPO/pulls/$PR/reviews?per_page=100" \
+                --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "CHANGES_REQUESTED") | .id'); do
+              gh api -X PUT "repos/$REPO/pulls/$PR/reviews/$id/dismissals" -f message="$1" -f event=DISMISS --silent
+            done
+          }
+          # The review's own progress comment links this run; a @claude answer from the mention job does not.
+          summary=$(gh api --paginate "repos/$REPO/issues/$PR/comments?per_page=100" \
+              --jq ".[] | select(.user.login == \"claude[bot]\" and (.body | contains(\"actions/runs/$RUN_ID\"))) | .body | @json" \
+            | tail -n 1 | jq -r '. // ""')
           verdict=$(printf '%s' "$summary" | grep -o -i -E 'ready for the maintainer|needs changes' | tail -n 1 | tr '[:upper:]' '[:lower:]' || true)
           if [ "$REVIEW_OUTCOME" != "success" ] || [ -z "$verdict" ]; then
-            body="Claude review: **no verdict** for ${SHA:0:7}. The review run ended with \"$REVIEW_OUTCOME\" and gave no recommendation. See $RUN_URL. The maintainer or Claude needs to re-run it."
+            body="Claude review: **no verdict** for ${SHA:0:7}. The review run ended with \"$REVIEW_OUTCOME\" and gave no recommendation (it skips pull requests that change this workflow file). See $RUN_URL. The maintainer or Claude needs to re-run it or ask @claude in a comment."
             gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" --silent
+            dismiss_old "Outdated: no Claude review verdict yet for ${SHA:0:7}."
             exit 0
           fi
           if [ "$verdict" = "needs changes" ]; then
             body="Claude review: **needs changes** for ${SHA:0:7}. Read the summary comment and the inline comments above, fix them, and push to this branch. Run: $RUN_URL"
             gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" --silent
+            dismiss_old "Superseded by the review of ${SHA:0:7}."
             gh api -X POST "repos/$REPO/pulls/$PR/reviews" -f commit_id="$SHA" -f event=REQUEST_CHANGES -f body="$body" --silent
           else
             body="Claude review: **ready for the maintainer** for ${SHA:0:7}. Merging waits for the maintainer's approval in the project chat. Run: $RUN_URL"
             gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" --silent
-            for id in $(gh api "repos/$REPO/pulls/$PR/reviews?per_page=100" \
-                --jq '.[] | select(.user.login == "github-actions[bot]" and .state == "CHANGES_REQUESTED") | .id'); do
-              gh api -X PUT "repos/$REPO/pulls/$PR/reviews/$id/dismissals" \
-                -f message="Superseded: Claude review is ready for ${SHA:0:7}." -f event=DISMISS --silent
-            done
+            dismiss_old "Superseded: Claude review is ready for ${SHA:0:7}."
           fi
 
   mention:
