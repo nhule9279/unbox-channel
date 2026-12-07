@@ -19,16 +19,19 @@ Nothing released yet.
 - **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, with an "outperformer (provisional)" label at 3× until calibration), inflection point; several channels side by side.
 - **Transcript reader for Unbox:** keeps segment timestamps; transcripts read from YouTube are cached on the user's machine for 7 days.
 - **R2 Channel breakdown:** 10 videos (5 most viewed in 12 months, 5 newest), `--drop`, `--add`, `--more 10`.
-- **R3 Keep / change to stand apart:** every line "seen in N of M" with a recurrence level (high, medium, low, provisional until calibration), policy and evidence level.
+- **R3 Keep / change to stand apart / what not to copy:** every line "seen in N of M" with a recurrence level (high, medium, low, provisional until calibration), policy and evidence level.
 - **R4 Video teardown:** hook, structure, pace, with timestamps; short quotes as evidence (hook line, section openers) within a fixed cap.
 - **R5 Differentiation check:** draft titles against saved breakdowns.
+- **One sentence to a report:** default command is the breakdown, first-run check, the report opens by itself, no wait for confirmation.
+- **R8 Report experience:** one-screen summary, evidence in one click, how to unlock each "Not measured", share card that is not a rating of the reference channel.
+- **R9 Your channel next to the reference** (`--mine`).
+- **R7 Next video ideas:** up to 3 directions (topic, title angle, hook type) from measured evidence.
+- **R10 Viewer comment themes** and **R11 thumbnail patterns**, top videos vs the rest.
 - **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
 - **Calibration** on the maintainer's machine (removes the "provisional" marks it supports), then the first release.
 
 ## Later
 
-- **R6 Visual teardown** from public preview frames, cached on the user's machine for 7 days; no images in reports.
 - **Candidate, not decided: `watch`.** Re-runs the teardown of saved reference channels and shows what is new since the last run. Runs only when the user types it; no background process.
-- **R7 Topic suggestions** from existing breakdowns.
 - Draft script check against reference channels.
 - Calling the Unslop engine directly instead of copied code.
