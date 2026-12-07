@@ -10,6 +10,7 @@ The workflow in AGENTS.md is the rule. This file says how Claude Code works thro
 - New signal, new requirement, change to how a number is computed: spec in `design/specs/` (maintainer approves) → plan in `design/plans/` → test first → verify → calibration gate → one self-review → pull request.
 - The spec is already approved (most report-core issues: see `design/specs/`): start at the plan. If a plan for it is already in `design/plans/`, start at the code. Raise with the maintainer only what no approved spec covers.
 - Small change (see AGENTS.md): no spec, no plan. For a wrong-call report or a bug, find the cause first and reproduce it in a failing test on a fictional fixture, then fix it and verify.
+- Changes to `skills/` (`channel-breakdown`, `video-teardown`, once they exist): write down the case the skill must handle, run the skill on a fictional fixture before and after the change, and keep its wording within CONTRIBUTING's ground rules.
 - Releases follow CONTRIBUTING > Releasing.
 
 ## How each step is done
