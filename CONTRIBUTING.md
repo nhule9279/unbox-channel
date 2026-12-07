@@ -30,4 +30,8 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## Releasing (maintainers)
 
-No release has been made yet. `package.json` is marked private until the first release pull request adds a publish workflow, removes that flag and bumps the version. That pull request is merged only with the maintainer's explicit consent.
+A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, and `VERSION` in `src/version.ts` (a test checks they match), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent ("duyệt" in the project chat).
+
+When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance. It publishes nothing while `package.json` is private or when that version is already on npm. It needs the repository secret `NPM_TOKEN`: an npm granular access token with read and write access to `unbox-channel` (for the first release, to all packages, because the package does not exist yet). npm ends direct publishing with 2FA-bypass tokens around January 2027, so after the first release set up trusted publishing for this repository and workflow (`publish.yml`) on npmjs.com, then delete the secret: the workflow already runs an npm that publishes through OIDC.
+
+The MCP Registry step is left out until the package has an MCP server.
