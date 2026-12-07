@@ -9,7 +9,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-  id-token: write # npm provenance
+  id-token: write # npm trusted publishing (OIDC) and provenance; no token secret
 concurrency:
   group: publish
   cancel-in-progress: false
@@ -43,7 +43,7 @@ jobs:
             echo "Could not ask npm whether $name@$version exists:"; echo "$out"; exit 1
           fi
       - if: steps.check.outputs.publish == 'true'
-        name: Latest npm 11 (11.5.1 or later), so trusted publishing (OIDC) works once it is set up on npmjs.com
+        name: Latest npm 11 (trusted publishing needs 11.5.1 or later)
         run: npm install -g npm@11
       - if: steps.check.outputs.publish == 'true'
         run: npm ci
@@ -62,5 +62,3 @@ jobs:
           npx --no-install unbox-channel channel --from node_modules/unbox-channel/examples/channels/outliers-channel.json
       - if: steps.check.outputs.publish == 'true'
         run: npm publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}

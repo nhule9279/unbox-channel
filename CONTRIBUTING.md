@@ -32,6 +32,11 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, and `VERSION` in `src/version.ts` (a test checks they match), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent ("duyệt" in the project chat).
 
-When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance. It publishes nothing while `package.json` is private or when that version is already on npm. It needs the repository secret `NPM_TOKEN`: an npm granular access token with read and write access to `unbox-channel` (for the first release, to all packages, because the package does not exist yet). npm ends direct publishing with 2FA-bypass tokens around January 2027, so after the first release set up trusted publishing for this repository and workflow (`publish.yml`) on npmjs.com, then delete the secret and, in the same pull request, the `NODE_AUTH_TOKEN` line of the publish step: the workflow already runs an npm that publishes through OIDC.
+When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance. It publishes nothing while `package.json` is private or when that version is already on npm. It needs no token secret: it publishes through npm trusted publishing (OIDC), as Unslop does.
+
+Trusted publishing is set on an existing package, so before the first release the maintainer, once, from their own machine:
+
+1. Publishes a placeholder so the package exists: in an empty folder, `npm init -y`, set `"name": "unbox-channel"` and `"version": "0.0.0-stage"`, then `npm publish --tag stage`.
+2. On npmjs.com, package `unbox-channel` > Settings > Trusted publishing: GitHub Actions, owner `nhule9279`, repository `unbox-channel`, workflow `publish.yml`, no environment. npm drops a new trusted-publishing setting that has no successful publish within 2 days, so do this just before merging the release pull request.
 
 The MCP Registry step is left out until the package has an MCP server.
