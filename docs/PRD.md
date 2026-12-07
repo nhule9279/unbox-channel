@@ -74,7 +74,7 @@ Binding. A change that breaks a principle is not merged.
 5. **Below the minimum, "Not measured".** With the count and the reason. No guessing.
 6. **When nothing stands out, say so.** If no pattern passes the threshold, report "No clear pattern" and stop.
 7. **Every "change" line has a basis.** Each line states the measured signal, the policy section and official example it is compared with (`docs/policy-map.md`), and the level of evidence ("official example", "creators' reports", "inference only"). YouTube publishes no numeric thresholds; every threshold is Unbox's.
-8. **No one else's work leaves the user's machine, and reports quote only what is needed.** Transcripts and public preview frames (storyboards) read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Reports never re-output images. Reports may quote a short verbatim line as evidence: the hook line, and the opening line of a section the breakdown names, each with its timestamp and video. Cap (proposed, set in the R4 spec): one sentence of at most 25 words per quote, at most 5 quotes per video, and never more than 10% of that video's transcript words; never a full script and never two consecutive sections.
+8. **No one else's work leaves the user's machine, and reports quote only what is needed.** Transcripts and public preview frames (storyboards) read from public pages are cached on the user's machine for 7 days, as in Unslop, so that a second run does not read the same pages again; the cache is local, never committed or sent anywhere. Reports never re-output images. Reports may quote a short verbatim line as evidence: the hook line, and the opening line of a section the breakdown names, each with its timestamp and video. Cap (proposed, set in the R4 spec): one sentence of at most 25 words per quote, at most 5 quotes per video, and never more than 10% of that video's transcript words; never a full script and never two consecutive sections. Public comments (cached 3 days) and thumbnails (cached 7 days) follow the same rule: they go only to the local cache, never into the repository, fixtures or reports, apart from R10's excerpts of at most 10 consecutive words and with no author names.
 9. **Runs only when asked.** Each command says what it will read before it reads it; it does not wait for a confirmation unless the user asks it to (`--confirm`). Nothing runs in the background. There is always a fallback: the user pastes a transcript or gives a file.
 10. **Open thresholds.** Printed by `explain`, adjustable in configuration.
 11. **Read-only.** Never posts, edits or changes anything on any channel.
@@ -154,6 +154,8 @@ Policy basis: YouTube's page says content is eligible when intros and outros are
 | Channel name and handle | Code, string comparison with the user's channel (`--mine`) | measured | Impersonation (Community Guidelines) | Official example |
 | Distinctive thumbnail style or unique layout (a fixed frame, a split, a recurring badge) | Code, perceptual hash and layout traits; agent describes | measured + judgment | Generic or Repetitive Content; Impersonation when it suggests the same creator | Creators' reports |
 
+Repeated lines are shown as evidence within the cap of principle 8 (one sentence of at most 25 words, with timestamp and video); the 5-word match is shown to identify the line, never as text to reuse.
+
 Wording for "Change" and "What not to copy": "if your channel copies this, it will look like X", never that the reference channel breaks a rule or will be penalised. The policy map, with links to the official pages and the date they were read, is [docs/policy-map.md](policy-map.md).
 
 **Saved.** A breakdown is saved as a JSON file on the user's machine (analysis results, public titles and measurements only, no transcripts) so that R5 can reuse it.
@@ -185,47 +187,6 @@ Timestamps are needed: the transcript reader copied from Unslop must keep each s
 
 Checking a draft script against reference channels comes in a later version.
 
-### R8. Report experience and sharing
-
-**Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The report fills in step by step: channel-level parts (R1: cadence, top and newest, ratios, title forms, topic groups) within about a minute; transcript and preview-frame parts (R3, R4, R6) as they are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left; parts across channels last. These timings are estimates, to be checked in the first live run.
-
-**Several channels: how they are analysed.** Each channel is first analysed on its own, against its own usual level and its own videos. Only then are channels put together: a pattern is reported as "seen in N of M channels" when it passes its own rule in each of those channels. A signature element found in only one channel goes to "What not to copy" for that channel; it is never averaged into a niche pattern. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
-
-**First screen (summary).**
-
-- A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
-- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3. When R1 finds an inflection point, it leads the summary: where the usual level rose and stayed, and what changed in cadence, length, title forms and topic groups around it ("before: 9 of 20 videos …, after: 14 of 18"), as correlation, never cause; otherwise "No clear inflection".
-- The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)". The key figures and the timeline that rest on the usual level carry the label "Unbox estimate · not YouTube data".
-- Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
-
-**Evidence in one click.** Each line opens its videos, timestamps and short quotes (within the cap of principle 8); in the HTML report a timestamp links to the public video at that second.
-
-**How to unlock.** Every "Not measured" states its reason and, when there is one, the action that would measure it (an API key, a transcript file, more channels, waiting for videos to pass 28 days). "Nothing for you to do" when only calibration can change it.
-
-**Share card.** `unbox share` (or the button in the HTML report) makes a 1200×630 image and a text version about what the user learned: up to 3 Keep lines, up to 3 Change lines, each with its count, and the user's own angle in one line they type. Rules:
-
-- The reference channel's name is hidden by default ("a channel in my niche"); the user may show it.
-- No views, ratios, outperformer labels or other numbers about the reference channel's performance; no ranking; no comparison of channels by success.
-- The card carries "Counts from public data · patterns, not causes · not a rating of any channel".
-
-The full report stays on the user's machine; `--html <file>` exports it only when the user asks.
-
-**Report order.** Summary (with the inflection point and, with several channels, the patterns they share) → Next video ideas (R7) → What to learn (Keep) → Change to stand apart → What not to copy → Evidence → Video teardown, including Visual style (R6) → Title check (R5) → Not measured: a few lines at the end, each with its reason and how to unlock it.
-
-**Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1).
-
-### R9. Your channel next to the reference
-
-`--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **matches a pattern listed under Change** (inside the reference channel's range), **matches a pattern listed under Keep** (inside the range) or **differs**, with the reference pattern's "seen in N of M" and recurrence level shown next to each row. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
-
-### R10. Viewer comment themes
-
-From the public comments of the channel's videos (most relevant first, no author names), code groups comments by shared keywords and counts, for top videos (section 7) and the others: how many comments and videos each theme appears in, and whether it is more common among top videos (the same test as section 7). The agent names each theme (judgment), for example "asks for a follow-up", "shares the same fault at home", "corrects a step". The report shows themes with counts and up to 2 short excerpts per theme, each at most 10 consecutive words, with the video it comes from. Comment text stays on the user's machine (cached for 3 days, as the reader does today) and never goes into a report beyond those excerpts. Below the minimum (section 9), "Not measured". Comments are what some viewers wrote, not the audience: the report says so.
-
-### R11. Thumbnail patterns: top videos vs the rest
-
-From the public thumbnails, code measures for each video: thumbnail family (perceptual hash, R3), brightness and contrast, dominant colours, share of the image with large text, and the share of the picture taken by its largest shape. The agent labels what is shown (a face, a product, a before/after split, a map, an arrow or circle) as judgment, and code counts it. Each trait is compared between top videos and the rest with the rule of section 7 ("more common among top videos": at least 3 top videos, 20 points of difference, permutation test), and the report prints how many traits were tried. A thumbnail family used across most videos is also a "change" line (R3). Thumbnails are read, measured and cached locally; no report contains a thumbnail image.
-
 ### R6. Visual style
 
 "Visual style" is the report's term for how a video looks, as far as public preview frames can show it. It is a section of the video teardown (R4) and a group of lines in the breakdown (R3: "seen in N of M"), compared with the channel's usual videos. Source: the public storyboard sheets YouTube serves for the player's seek bar (small frames a few seconds apart). No video or audio is downloaded; frames are cached on the user's machine for 7 days (principle 8); no report contains an image.
@@ -245,13 +206,53 @@ Wording: preview frames are a few seconds apart, so editing pace is labelled "es
 
 The report ends the breakdown with up to 3 ideas for the user's next video. Each idea is a direction, not a finished title or script, built only from lines the report already measured:
 
-- **Topic:** a topic group (R1) or a theme from viewers' comments (R10) that is more common among top videos, with its numbers ("4 videos, median 2.1× the usual level").
-- **Title angle:** a title trait that is more common among top videos (section 7), described as a trait ("a hands-on job named in the first words"), never as a title to fill in.
+- **Topic:** a topic group (R1) or a theme from viewers' comments (R10) that is more common among top videos (provisional), with its numbers ("4 videos, median 2.1× the usual level"). A topic is always a group measured over several videos, never the subject of one reference video.
+- **Title angle:** a title trait that is more common among top videos (section 7, provisional), described as a trait ("a hands-on job named in the first words"), never as a title to fill in.
 - **Hook type:** an opening technique seen in the breakdown, with its "seen in N of M" and recurrence level.
-- **Stand apart:** the "change" line the idea must avoid, and, with `--mine`, what in the user's channel already differs.
+- **Stand apart:** the "change" line and the "What not to copy" items the idea must avoid, printed with every idea, and, with `--mine`, what in the user's channel already differs.
 
-Rules: each idea points to at least one "keep" line or top-vs-rest result and matches no "change" line; the agent writes the sentence (judgment), code picks the evidence and checks both rules; the evidence and its counts are printed under the idea. Wording: "Videos on X sit above this channel's usual level more often (3 of 4)", never "this will get views". No data from paid services. When no topic or trait passes its minimum, the part says "No idea with enough evidence" and points to what would add evidence (more channels, `--more 10`).
+Rules: each idea points to at least one "keep" line or top-vs-rest result, matches no "change" line and no "What not to copy" item, and is withheld when it would match the subject or title of a single reference video (the R7 spec shows such a case); the sentence is a direction, with no title, script or opening line; the agent writes the sentence (judgment), code picks the evidence and checks both rules; the evidence and its counts are printed under the idea. Wording: "Videos on X sit above this channel's usual level more often (3 of 4)", never "this will get views". Every figure relative to the usual level carries "Unbox estimate · not YouTube data" (principle 4). No data from paid services. When no topic or trait passes its minimum, the part says "No idea with enough evidence" and points to what would add evidence (more channels, `--more 10`).
 
+### R8. Report experience and sharing
+
+**Run.** One command or one sentence: `npx unbox-channel <channel...>` (a handle, channel ID or pasted link; the default command is the breakdown) or, in an agent, a sentence with the channel. The first run checks the machine by itself (Node, Chrome for locked caption tracks, YouTube reachable, API key optional) and asks only when something blocks the run. The report fills in step by step: channel-level parts (R1: cadence, top and newest, ratios, title forms, topic groups) within about a minute; transcript and preview-frame parts (R3, R4, R6) as they are read, with progress ("Read transcript 4 of 10") and an estimate of the requests left; parts across channels last. These timings are estimates, to be checked in the first live run.
+
+**Several channels: how they are analysed.** Each channel is first analysed on its own, against its own usual level and its own videos. Only then are channels put together: a pattern is reported as "seen in N of M channels" when it passes its own rule in each of those channels. A signature element found in only one channel goes to "What not to copy" for that channel; it is never averaged into a niche pattern. When done, the HTML report opens in the browser (`--no-open` to skip); an agent replies with the three main lines and the path to the report.
+
+**First screen (summary).**
+
+- A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
+- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3. When R1 finds an inflection point, it leads the summary: where the usual level rose and stayed, and what changed in cadence, length, title forms and topic groups around it ("before: 9 of 20 videos …, after: 14 of 18"), as correlation, never cause, labelled "Unbox estimate · not YouTube data" like every figure relative to the usual level; otherwise "No clear inflection".
+- The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)". The key figures and the timeline that rest on the usual level carry the label "Unbox estimate · not YouTube data".
+- Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
+
+**Evidence in one click.** Each line opens its videos, timestamps and short quotes (within the cap of principle 8); in the HTML report a timestamp links to the public video at that second.
+
+**How to unlock.** Every "Not measured" states its reason and, when there is one, the action that would measure it (an API key, a transcript file, more channels, waiting for videos to pass 28 days). "Nothing for you to do" when only calibration can change it.
+
+**Share card.** `unbox share` (or the button in the HTML report) makes a 1200×630 image and a text version about what the user learned: up to 3 Keep lines, up to 3 Change lines, each with its count, and the user's own angle in one line they type. Rules:
+
+- The reference channel's name is hidden by default ("a channel in my niche"); the user may show it.
+- No views, ratios, outperformer labels or other numbers about the reference channel's performance; no ranking; no comparison of channels by success.
+- The card carries "Counts from public data · patterns, not causes · not a rating of any channel".
+
+The card is an image Unbox draws itself from text and counts; it holds no YouTube frame or thumbnail. The full report stays on the user's machine; `--html <file>` exports it only when the user asks.
+
+**Report order.** Summary (with the inflection point and, with several channels, the patterns they share) → Next video ideas (R7) → What to learn (Keep) → Change to stand apart → What not to copy → Evidence → Video teardown, including Visual style (R6) → Title check (R5) → Not measured: a few lines at the end, each with its reason and how to unlock it.
+
+**Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1).
+
+### R9. Your channel next to the reference
+
+`--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **matches a pattern listed under Change** (inside the reference channel's range), **matches a pattern listed under Keep** (inside the range) or **differs**, with the reference pattern's "seen in N of M" and recurrence level shown next to each row. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
+
+### R10. Viewer comment themes
+
+From the public comments of the channel's videos (most relevant first, no author names), code groups comments by shared keywords and counts, for top videos (section 7) and the others: how many comments and videos each theme appears in, and whether it is more common among top videos (the same test as section 7; provisional until calibration). The agent names each theme (judgment), for example "asks for a follow-up", "shares the same fault at home", "corrects a step". The report shows themes with counts and up to 2 short excerpts per theme, each at most 10 consecutive words, with the video it comes from. Comment text stays on the user's machine (cached for 3 days, as the reader does today) and never goes into a report beyond those excerpts. Below the minimum (section 9), "Not measured". Comments are what some viewers wrote, not the audience: the report says so.
+
+### R11. Thumbnail patterns: top videos vs the rest
+
+From the public thumbnails, code measures for each video: thumbnail family (perceptual hash, R3), brightness and contrast, dominant colours, share of the image with large text, and the share of the picture taken by its largest shape. The agent labels what is shown (a face, a product, a before/after split, a map, an arrow or circle) as judgment, and code counts it. Each trait is compared between top videos and the rest with the rule of section 7 ("more common among top videos", provisional until calibration: at least 3 top videos, 20 points of difference, permutation test), and the report prints how many traits were tried. A thumbnail family used across most videos is also a "change" line (R3). Thumbnails are read, measured and cached locally; no report contains a thumbnail image.
 
 ### Surfaces (proposed names)
 
@@ -294,6 +295,8 @@ When the agent labels something (beats, premises), code does the counting and re
 
 ## 9. Data minimums (proposed, to be calibrated)
 
+Every minimum below is Unbox's own threshold, not YouTube's, and is set by calibration (section 10).
+
 | Part | Minimum | Below it |
 | --- | --- | --- |
 | Channel teardown | 10 long-form videos | Lists and counts are still printed; comparisons say "Not measured" |
@@ -331,7 +334,7 @@ Goal: before removing the "provisional" mark from the "outperformer" label, the 
 - Reads only public pages, thumbnails, caption tracks and the transcript panel on public pages. No video or audio download. No sign-in.
 - Runs only when the user types a command or an agent calls a tool; no background scanning.
 - Spaces out requests, stops at the first refusal and says so in the report; no retry loops.
-- Does not write other people's video or audio to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts and preview frames read from public pages (7 days), analysis results, breakdown JSON. Reports never contain images and quote only within the cap of principle 8.
+- Does not write other people's video or audio to disk. Stores on the user's machine only: the public uploads list (7 days), transcripts, preview frames and thumbnails read from public pages (7 days), public comments (3 days), analysis results, breakdown JSON. Reports never contain images and quote only within the cap of principle 8.
 - Sharing is the user's choice: nothing is uploaded. The share card hides the reference channel's name by default and carries no numbers about its performance (R8).
 - No telemetry. The README's "Your data" section lists every host contacted and everything stored, where and for how long.
 - Terms risk: reading public pages outside the API is a documented and accepted risk, as in Unslop. The README says so plainly.
