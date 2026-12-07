@@ -20,7 +20,7 @@ Unbox takes a YouTube channel apart from public data: upload cadence, title form
 ```bash
 git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
 npm install && npm run build
-node dist/cli.js channel --from examples/channels/fictional-channel.json
+node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js channel @somechannel            # reads public pages, no key needed
 YOUTUBE_API_KEY=... node dist/cli.js channel @somechannel --json
 ```

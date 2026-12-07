@@ -23,7 +23,7 @@ npm install
 npm test            # Node 22.18+ (tests run the TypeScript directly)
 npm run typecheck
 npm run build
-node dist/cli.js channel --from examples/channels/fictional-channel.json
+node dist/cli.js channel --from examples/channels/outliers-channel.json
 ```
 
 Thresholds live in `src/config.ts`. If you change how a signal is computed, update its entry in `src/explain.ts` in the same pull request.
