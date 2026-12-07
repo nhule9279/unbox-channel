@@ -2,6 +2,8 @@
 
 **English** · [Tiếng Việt](docs/readme/README.vi.md)
 
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel)
+
 **Learn from top channels without becoming a copy.**
 
 ![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/hero.png)
@@ -11,6 +13,8 @@
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
 > **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). It has not yet been run on the calibration sample of real channels. Reports, the MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+
+**Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
 ## What you get (planned, after 0.1.0)
 
@@ -74,9 +78,27 @@ Reading public pages outside the official API is a risk we accept and state open
 
 TypeScript, Node 20+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
+## Roadmap
+
+The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it are in [docs/PRD.md](docs/PRD.md).
+
+- [x] 0.1.0: the `channel` command (most viewed and newest long-form videos, views relative to the channel's usual level, sorted, not labelled)
+- [ ] Channel teardown: cadence, title forms, topic groups, length, several channels side by side
+- [ ] Channel breakdown of 10 videos: keep, change to stand apart, what not to copy
+- [ ] Video teardown: hook, structure, pace, visual style
+- [ ] Differentiation check for draft titles, next video ideas, your channel next to theirs
+- [ ] HTML report, chat summary inside agents, `explain`, MCP server, skills and a Claude Code plugin
+- [ ] Calibration on real channels, then the 0.2 release
+
 ## Prior art
 
 vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr and kirbah/mcp-youtube compare videos with a channel's average or score them with AI. Unbox is open source, local, publishes its formulas, and adds the "change to stand apart" part. Details in [docs/PRD.md](docs/PRD.md#12-prior-art-and-the-gap).
+
+## Contributing
+
+Got a result you think is wrong? Open a [wrong call report](https://github.com/nhule9279/unbox-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures, always fictional.
+
+Good places to start are fictional example channels, wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## License
 

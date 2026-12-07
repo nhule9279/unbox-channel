@@ -2,6 +2,8 @@
 
 [English](../../README.md) · **Tiếng Việt**
 
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel)
+
 **Học từ các kênh hàng đầu mà không trở thành bản sao.**
 
 ![Bản mẫu phần tóm tắt Unbox dự kiến trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/hero.png)
@@ -11,6 +13,8 @@
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
 > **Tình trạng: bản 0.1.0, phát hành sớm.** Mới chỉ có lệnh `channel`: các video dài nhiều lượt xem nhất và mới nhất, và lượt xem so với mức thường ngày của kênh (chỉ sắp xếp, chưa gắn nhãn, cho đến khi hiệu chỉnh). Chưa chạy trên mẫu hiệu chỉnh gồm các kênh thật. Báo cáo, MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
+
+**Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
 ## Bạn nhận được gì (dự kiến, sau 0.1.0)
 
@@ -74,9 +78,27 @@ Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`
 
 TypeScript, Node 20 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
 
+## Lộ trình
+
+Kế hoạch theo thứ tự nằm trong [ROADMAP.md](../../ROADMAP.md), và các yêu cầu đằng sau nằm trong [docs/PRD.md](../PRD.md).
+
+- [x] 0.1.0: lệnh `channel` (video dài nhiều lượt xem nhất và mới nhất, lượt xem so với mức thường ngày của kênh, được sắp xếp, chưa gắn nhãn)
+- [ ] Mổ xẻ kênh: nhịp đăng, dạng tiêu đề, nhóm chủ đề, độ dài, nhiều kênh cạnh nhau
+- [ ] Phân tích kênh qua 10 video: giữ lại, thay đổi để khác biệt, không được chép
+- [ ] Mổ xẻ video: phần mở đầu (hook), cấu trúc, nhịp độ, phong cách hình ảnh
+- [ ] Kiểm tra độ khác biệt của tiêu đề nháp, ý tưởng video tiếp theo, kênh của bạn cạnh kênh của họ
+- [ ] Báo cáo HTML, phần tóm tắt trong chat của agent, `explain`, MCP server, skill và plugin Claude Code
+- [ ] Hiệu chỉnh trên kênh thật, rồi phát hành 0.2
+
 ## Các công cụ có trước
 
 vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr và kirbah/mcp-youtube so sánh video với mức trung bình của kênh hoặc chấm điểm bằng AI. Unbox là mã nguồn mở, chạy cục bộ, công bố cách tính, và thêm phần "thay đổi để khác biệt". Chi tiết trong [docs/PRD.md](../PRD.md#12-prior-art-and-the-gap).
+
+## Đóng góp
+
+Bạn thấy một kết quả sai? Mở một [báo cáo kết quả sai](https://github.com/nhule9279/unbox-channel/issues/new?template=wrong-call.md). Các trường hợp sai đã xác nhận sẽ thành fixture kiểm thử, luôn là dữ liệu hư cấu.
+
+Nơi tốt để bắt đầu là các kênh ví dụ hư cấu, câu chữ và bản dịch. Xem [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
 
 ## Giấy phép
 
