@@ -178,12 +178,13 @@ Timestamps are needed: the transcript reader copied from Unslop must keep each s
 
 **Input.** One or more draft titles, and one or more saved breakdowns.
 
-**Output.** For each title, the "change" list, if any:
+**Output.** For each title, three parts:
 
-- Matches the reference channel's own title frame (the same frame once topic words are masked).
-- Nearly matches a specific title of the reference channel (string similarity above the threshold), with the original title.
-- Uses a phrase saturated across several studied channels ("seen in 3 of 4 channels").
-- When nothing is found: "No overlap found with the channels you broke down". Never "safe" or "original".
+1. **Too close to an existing title.** The highest string similarity to any title of the channels broken down, as a percentage (Unbox's own measure, with its threshold printed), and the matching video as evidence; also whether the title uses the reference channel's own title frame (the same frame once topic words are masked) or a phrase saturated across several studied channels ("seen in 3 of 4 channels").
+2. **Follows a measured pattern.** Which title traits more common among top videos (section 7, provisional) the draft has, with their counts ("seen in 4 of 5 top videos vs 6 of 22 others").
+3. **Ways to stand apart.** 2–3 directions that keep the traits in part 2 and drop what part 1 found (the frame, the signature phrase, the matching wording), written as directions ("name the fault in your own words instead of the channel's frame"), never as a rewritten title.
+
+When part 1 finds nothing: "No overlap found with the channels you broke down". Never "safe" or "original". For a deeper check of the user's own channel against repetition, the report points to Unslop (optional, a separate tool).
 
 Checking a draft script against reference channels comes in a later version.
 
@@ -401,3 +402,4 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 20. **Thumbnail patterns of top videos (R11).** Added to v0.1 on 2026-12-07.
 21. **"What not to copy" as its own part of R3.** Decided 2026-12-07: the reference channel's signature elements (repeated opening and closing lines, series names, characters and mascots, logo, name and handle, distinctive thumbnail style or layout) are listed apart from "Change".
 22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests.
+23. **Title check output (R5).** Decided 2026-12-07: similarity as a percentage with the matching video, the measured title traits the draft follows, and 2–3 directions to stand apart, never a rewritten title; Unslop as an optional deeper check.
