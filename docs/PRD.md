@@ -183,7 +183,7 @@ Checking a draft script against reference channels comes in a later version.
 
 - A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
 - Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3.
-- The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)".
+- The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)". The key figures and the timeline that rest on the usual level carry the label "Unbox estimate · not YouTube data".
 - Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
 
 **Evidence in one click.** Each line opens its videos, timestamps and short quotes (within the cap of principle 8); in the HTML report a timestamp links to the public video at that second.
@@ -202,11 +202,11 @@ The full report stays on the user's machine; `--html <file>` exports it only whe
 
 ### R9. Your channel next to the reference
 
-`--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **looks alike** (inside the reference channel's range for a "change" pattern: change it), **shares the system** (inside the range for a "keep" pattern: fine to keep) or **differs**. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
+`--mine <channel>` adds the user's own channel as a column next to the reference channels, using the same measured signals (cadence, length, title traits and frames, and, when its transcripts are read, openings, beat order and late turn). Each row says, for the user's channel, whether it **matches a pattern listed under Change** (inside the reference channel's range), **matches a pattern listed under Keep** (inside the range) or **differs**, with the reference pattern's "seen in N of M" and recurrence level shown next to each row. It never scores the user's channel or predicts its views. Minimum: 5 long-form videos of the user's channel; below that, "Not measured".
 
 ### R10. Changes since the last run
 
-When a breakdown is run again for the same channels (only when the user runs it), the report lists what changed since the saved breakdown: new videos, videos that moved above or below the outperformer ratio, "keep" and "change" lines that appeared, disappeared or changed count, and new gaps in cadence. Nothing is tracked in the background. Re-running every saved channel at once is the separate `watch` candidate (section 14, item 11).
+When a breakdown is run again for the same channels (only when the user runs it), the report lists what changed since the saved breakdown: new videos, videos that moved above or below the outperformer ratio (provisional; Unbox estimate · not YouTube data), "keep" and "change" lines that appeared, disappeared or changed count, each with its "seen in N of M" and recurrence level, and new gaps in cadence. Nothing is tracked in the background. Re-running every saved channel at once is the separate `watch` candidate (section 14, item 11).
 
 ### R6, R7 (after v0.1)
 
