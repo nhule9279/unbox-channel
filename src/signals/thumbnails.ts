@@ -80,15 +80,15 @@ export function thumbnailPart(snapshot: ChannelSnapshot, labels?: ThumbnailLabel
   const fams = families(measured);
   const m = (v: Video) => (ok.has(v.id) ? v.thumbnail : undefined);
   const bright = median(measured.map((v) => v.thumbnail!.brightness))!;
-  const contrast75 = quantile(measured.map((v) => v.thumbnail!.contrast), 0.75)!;
+  const contrastCut = quantile(measured.map((v) => v.thumbnail!.contrast), THUMBNAILS.contrastQuantile)!;
   const traits: Trait[] = [
-    { id: "thumb-bright", label: "Thumbnail brighter than the channel's usual", phrase: "have a thumbnail brighter than the channel's usual", has: (v) => (m(v) ? m(v)!.brightness > bright + 0.1 : undefined) },
-    { id: "thumb-dark", label: "Thumbnail darker than the channel's usual", phrase: "have a thumbnail darker than the channel's usual", has: (v) => (m(v) ? m(v)!.brightness < bright - 0.1 : undefined) },
-    { id: "thumb-contrast", label: "Thumbnail with high contrast for this channel", phrase: "have a thumbnail with high contrast for this channel", has: (v) => (m(v) ? m(v)!.contrast > contrast75 : undefined) },
+    { id: "thumb-bright", label: "Thumbnail brighter than the channel's usual", phrase: "have a thumbnail brighter than the channel's usual", has: (v) => (m(v) ? m(v)!.brightness > bright + THUMBNAILS.brightnessMargin : undefined) },
+    { id: "thumb-dark", label: "Thumbnail darker than the channel's usual", phrase: "have a thumbnail darker than the channel's usual", has: (v) => (m(v) ? m(v)!.brightness < bright - THUMBNAILS.brightnessMargin : undefined) },
+    { id: "thumb-contrast", label: "Thumbnail with high contrast for this channel", phrase: "have a thumbnail with high contrast for this channel", has: (v) => (m(v) ? m(v)!.contrast > contrastCut : undefined) },
   ];
   const hueCount = new Map<string, number>();
   for (const v of measured) for (const h of v.thumbnail!.hues) hueCount.set(h.name, (hueCount.get(h.name) ?? 0) + 1);
-  for (const [name] of [...hueCount].filter(([, c]) => c >= 3).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
+  for (const [name] of [...hueCount].filter(([, c]) => c >= THUMBNAILS.hueMinCount).sort((a, b) => (a[0] < b[0] ? -1 : 1)))
     traits.push({ id: `thumb-hue:${name}`, label: `Thumbnail mostly ${name}`, phrase: `have a thumbnail that is mostly ${name}`, has: (v) => (m(v) ? m(v)!.hues.some((h) => h.name === name) : undefined) });
   traits.push(
     { id: "thumb-text", label: "Large text on the thumbnail (estimated)", phrase: "use large text on the thumbnail (estimated)", has: (v) => (m(v) ? m(v)!.textShare >= THUMBNAILS.textLarge : undefined) },

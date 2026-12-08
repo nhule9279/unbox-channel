@@ -127,12 +127,11 @@ function computeHues(data: Uint8Array, channels: number, pixelCount: number): Hu
 
 /**
  * Estimate text share from edges and contrast.
- * 8×8 blocks where both horizontal and vertical edge density are high
- * and the block's luma is bimodal (two clusters at least 100 apart).
+ * Blocks of THUMBNAILS.textBlockSize where both horizontal and vertical edge density are high
+ * and the block's luma is bimodal (two clusters at least THUMBNAILS.textClusterGap apart).
  */
 function computeTextShare(lumas: Float32Array, width: number, height: number): number {
-  const { textEdgeDiff, textEdgeMin } = THUMBNAILS;
-  const blockSize = 8;
+  const { textEdgeDiff, textEdgeMin, textBlockSize: blockSize, textRegionMinBlocks } = THUMBNAILS;
   const blocksWide = Math.floor(width / blockSize);
   const blocksHigh = Math.floor(height / blockSize);
   
@@ -185,16 +184,16 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
     }
   }
   
-  // Merge neighboring blocks into regions at least 3 blocks wide
+  // Merge neighboring blocks into regions at least textRegionMinBlocks wide
   const regions = mergeTextBlocks(textBlocks, blocksWide, blocksHigh);
   
-  // Count blocks in regions that are at least 3 blocks wide
+  // Count blocks in regions that are at least textRegionMinBlocks wide
   let textBlockCount = 0;
   for (const region of regions) {
     const xs = Array.from(region).map(id => id % blocksWide);
     if (xs.length === 0) continue;
     const regionWidth = Math.max(...xs) - Math.min(...xs) + 1;
-    if (regionWidth >= 3) {
+    if (regionWidth >= textRegionMinBlocks) {
       textBlockCount += region.size;
     }
   }
@@ -203,14 +202,9 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
 }
 
 /**
- * Spec: two clusters at least this many luma units apart (textShare).
- * A max − min gap is not enough: one extreme pixel opens it.
- */
-const TEXT_CLUSTER_GAP = 100;
-
-/**
  * Split a block's lumas at their mean. Both sides must be populated and
- * their means at least TEXT_CLUSTER_GAP apart.
+ * their means at least THUMBNAILS.textClusterGap apart.
+ * A max − min gap is not enough: one extreme pixel opens it.
  */
 function lumaClustersApart(lumas: number[]): boolean {
   if (lumas.length === 0) return false;
@@ -232,7 +226,7 @@ function lumaClustersApart(lumas: number[]): boolean {
     }
   }
   if (lowCount === 0 || highCount === 0) return false;
-  return highSum / highCount - lowSum / lowCount >= TEXT_CLUSTER_GAP;
+  return highSum / highCount - lowSum / lowCount >= THUMBNAILS.textClusterGap;
 }
 
 /**
