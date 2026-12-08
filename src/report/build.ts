@@ -116,6 +116,13 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
   return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
 }
 
+/** The channel's most used title frame, as the report and the headline take it. */
+function mostUsedFrame(t: ChannelTeardown): ReportExtras["frame"] {
+  const tf = t.titleForms;
+  const top = tf.measured ? tf.frames[0] : undefined;
+  return top ? { pattern: top.pattern, titles: top.titles, of: tf.titles } : undefined;
+}
+
 export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Report {
   const u = t.usualLevel;
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
@@ -134,7 +141,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
 
   // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
   const change: ReportLine[] = [...(extras.change ?? [])];
-  const f = extras.frame;
+  const f = extras.frame ?? mostUsedFrame(t);
   if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
     change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", evidence: f.titles.map(ev) });
 
@@ -144,6 +151,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   if (!u.measured) nm("Views relative to the usual level", /no video has a known date/.test(u.notMeasured ?? "") ? "no-dates" : /no reference time/.test(u.notMeasured ?? "") ? "no-reference-time" : "channel-small", (u.notMeasured ?? "").replace(/^Not measured: /, ""));
   else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
+  if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
   if (t.length.notMeasured) nm("Length per period", "channel-small", t.length.notMeasured.replace(/^Not measured: /, ""));
   const cad = cadence(t);
   if ("notMeasured" in cad) nm("Cadence", "few-dated", cad.notMeasured);
