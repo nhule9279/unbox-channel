@@ -1,0 +1,15 @@
+# Plan: upload cadence and first upload
+
+Spec: [design/specs/2026-12-08-upload-cadence.md](../specs/2026-12-08-upload-cadence.md) at commit `003f72b` (approved in chat on 2026-12-08). Issue: #4.
+
+Each step is test first, then code. The HTML cadence figure is left as it is.
+
+1. **Config.** `CADENCE = { monthDays: 30 }` in `src/config.ts`. `REPORT.minDatedForCadence` stays 10. The part does not read `REPORT.datedShareForCadence`. Test: both values, in `test/cadence.test.ts`.
+2. **First upload and channel age.** `src/signals/cadence.ts`. Oldest known long-form video (length over 180 seconds). One exact date is enough. Shorts and unknown lengths older than it are counted. Age runs from that date to the snapshot time passed in, or `fetchedAt`, and never to the clock. Tests: the spec's sample (304 days to 2024-12-31, not 77), case 2, case 5, case 14, in `test/cadence.test.ts`.
+3. **Below the minimum, and no dates.** Under 10 dated long-form videos, one Not measured sentence with the `few-dated` or `no-dates` hint from `src/report/unlock.ts`. No rate, gap, weekday or quarter. Tests: cases 1 and 2.
+4. **Gaps, weekdays, videos per month.** Median of the unrounded `uploadGapsDays` series on known long-form videos; round only the displayed median. Weekdays Sunday-first, "seen in N of M", titles capped at `REPORT.maxEvidence`. Rate is dated videos over the span from the first dated long-form upload to the latest, divided by `CADENCE.monthDays`; no rate under 30 days. Tests: cases 3, 4, 6, 8, 10 and 12, and the sample's 4.7.
+5. **Quarters.** Calendar quarters, oldest first. A quarter with fewer than `LENGTH.minPerPeriod` dated long-form videos is a row of `n/a`. A gap that crosses a quarter stays out of both. Tests: case 13 and case 5 (quarters, not blocks of 10).
+6. **Teardown output.** `src/teardown.ts` calls the part, sets `firstUpload` only when the oldest long-form video has an exact date, renders the section, drops the header's first-upload clause, and replaces the old limits sentence with the section's own reason. Tests: `test/teardown.test.ts` (the earliest-date case) and `test/examples.test.ts` (the no-dates limits sentence).
+7. **Explain.** `cadence` in `SIGNALS` after `length`, quoting the minimum of 10, no 80% gate, the unrounded gap, the weekday rule, the 30-day month, quarters and `n/a`, and channel age. Test: `test/explain.test.ts` and `test/cadence.test.ts`.
+8. **The figure stays.** The report test's 7-day channel still says Weekly, and this part's median on it is 7 days. A second fixture (five gaps of 6.6 days and five of 7.6) shows 7 days in the section while the figure stays Weekly and says 8 days. Test: case 11. No change to the figure in `src/report/build.ts`. The Vietnamese evidence block includes the same section, so both languages carry the same counts, and its header drops the first-upload clause. The sentences there are the English section; translating them waits for the docs change after this merges.
+9. **Verify.** `npm run typecheck`, `npm test`, `npm run build`, and `node dist/cli.js channel --from examples/channels/outliers-channel.json`.

@@ -1,7 +1,7 @@
-import { CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -24,6 +24,15 @@ export const EXPLAIN: Record<SignalId, string> = {
     "Length of long-form videos: shortest, 25th percentile, median, 75th percentile, longest.",
     `Per period: calendar quarters when at least ${L.datedShareForQuarters * 100}% of videos have an exact date, otherwise blocks of ${L.blockSize} videos by upload order. A period with fewer than ${L.minPerPeriod} videos shows n/a. Periods and top vs rest need at least ${L.minVideos} videos with a known length.`,
     "Traits for the top-vs-rest comparison: longer than the channel's median length; shorter than its 25th percentile.",
+  ].join("\n"),
+  cadence: [
+    "Upload cadence and the first long-form upload. Counts of public upload dates. Correlation, not cause.",
+    `Minimum: ${REPORT.minDatedForCadence} long-form videos with an exact date. Long-form means a known length over ${SHORTS_MAX_SECONDS} seconds. Shorts and unknown lengths are left out. The HTML figure also requires at least ${Math.round(REPORT.datedShareForCadence * 100)}% of its list to be dated; this part does not apply that share.`,
+    "Median gap: the median of the unrounded gaps between known long-form uploads. A gap that spans undated known long-form uploads is divided by the uploads it spans. An undated video of unknown length leaves no slot. The median is rounded only for display. The HTML figure rounds each gap first, so the two medians can differ.",
+    "Day of week: each dated long-form video counts toward its UTC weekday. Days with at least one video are listed Sunday-first, each as seen in N of M. No day is named as the channel's upload day.",
+    `Videos per month: dated long-form videos divided by the span from the first dated long-form upload to the latest, in days, then divided by ${CADENCE.monthDays}. No monthly rate when that span is under ${CADENCE.monthDays} days: the line is the count and the span. The span does not run through the snapshot time.`,
+    `Per calendar quarter, UTC, oldest first. A quarter with fewer than ${L.minPerPeriod} dated long-form videos shows n/a for the rate, the gap and the weekday. A gap that crosses a quarter boundary stays in the whole-history median and in neither quarter.`,
+    "Channel age runs from the first long-form date to the snapshot time. One dated oldest long-form video is enough; the cadence minimum does not apply. Livestreams and premieres are not told apart. One that is long-form and dated is counted as an upload.",
   ].join("\n"),
   inflection: [
     "Inflection point: where the channel's usual level rose clearly and stayed. Unbox estimate · not YouTube data. Provisional until calibration.",

@@ -1,4 +1,5 @@
 import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
 import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
@@ -33,7 +34,7 @@ export interface ChannelTeardown {
   videos: number;
   /** Videos left out, with the reason. */
   excluded: { shorts: number; unknownLength: number };
-  /** Earliest exact upload date among the long-form videos, if any has one. */
+  /** Exact date of the oldest long-form video, when that video has one. */
   firstUpload?: string;
   /** How many of the counted videos have an exact date. */
   dated: number;
@@ -48,6 +49,8 @@ export interface ChannelTeardown {
   usualLevel: UsualLevel;
   /** Length distribution, per period, top vs rest (src/signals/length.ts). */
   length: LengthPart;
+  /** Upload cadence and first upload (src/signals/cadence.ts). */
+  cadence: Cadence;
   /** Title traits and repeated title frames (src/signals/title-forms.ts). */
   titleForms: TitleFormsResult;
   /** Topic groups by shared title keywords (src/signals/topics.ts). */
@@ -108,14 +111,19 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
   const unknownLength = long.filter((v) => v.durationSeconds === undefined).length;
   const dates = long.map((v) => v.publishedAt).filter((d): d is string => !!d && !Number.isNaN(Date.parse(d)));
-  const firstUpload = dates.length ? dates.reduce((a, b) => (Date.parse(a) <= Date.parse(b) ? a : b)) : undefined;
   const withViews = long.filter((v) => typeof v.views === "number");
   const mostViewed = [...withViews].sort((a, b) => b.views! - a.views! || a.id.localeCompare(b.id)).slice(0, top);
+  const now = opts.now ?? (snapshot.fetchedAt !== undefined && !Number.isNaN(Date.parse(snapshot.fetchedAt)) ? Date.parse(snapshot.fetchedAt) : undefined);
+  const cadence = cadencePart(snapshot, now);
+  const firstUpload = cadence.firstUpload ? long.find((v) => v.id === cadence.firstUpload?.videoId)?.publishedAt : undefined;
   const limits: string[] = [];
   if (long.length === 0) limits.push("No long-form videos were found.");
   if (withViews.length < long.length) limits.push(`${long.length - withViews.length} of ${long.length} videos have no public view count.`);
-  if (dates.length < long.length) limits.push(`Only ${dates.length} of ${long.length} videos have an exact upload date, so the first upload date is the earliest of those.`);
-  const now = opts.now ?? (snapshot.fetchedAt !== undefined && !Number.isNaN(Date.parse(snapshot.fetchedAt)) ? Date.parse(snapshot.fetchedAt) : undefined);
+  if (dates.length < long.length) {
+    const reason = cadence.firstUploadNotMeasured ?? cadence.notMeasured;
+    if (reason) limits.push(reason);
+  }
+  if (cadence.longForm > 0) limits.push("Livestreams and premieres are not told apart. One that is long-form and dated is counted as an upload.");
   const ratio: UsualLevel =
     now !== undefined
       ? usualLevel(snapshot, now)
@@ -143,6 +151,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     mostViewed: mostViewed.map(line),
     usualLevel: ratio,
     length,
+    cadence,
     titleForms: titles,
     topics,
     thumbnails: thumbs.part,
@@ -229,7 +238,7 @@ export function renderMarkdown(t: ChannelTeardown): string {
     `# Channel teardown: ${t.channel.title}`,
     "",
     `Source: ${t.source}. Long-form videos counted: ${t.videos} (left out: ${shorts(t.excluded.shorts)}).`,
-    `${t.dated < t.videos ? "Earliest dated upload" : "First upload"}: ${t.firstUpload?.slice(0, 10) ?? "Not measured"}. Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
+    `Median length: ${t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured"}.`,
     "",
     "## Most viewed",
     "",
@@ -256,6 +265,8 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...inflectionLines(t.inflection),
     "",
     ...lengthSection(t),
+    "",
+    ...cadenceLines(t.cadence, t.longVideos),
     "",
     "## Thumbnails",
     "",

@@ -1,5 +1,6 @@
 import { INFLECTION, LENGTH, OUTPERFORMER, REPORT, THUMBNAILS, TOP_VS_REST, TOPICS, USUAL_LEVEL } from "../config.ts";
 import { ratioShown } from "../stats.ts";
+import { cadenceLines } from "../signals/cadence.ts";
 import { outperformerLabel, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
 import type { Figure, Report, ReportLine } from "./build.ts";
@@ -195,11 +196,6 @@ function limitVi(t: ChannelTeardown): string[] {
   if (t.videos === 0) pairs.push({ en: "No long-form videos were found.", vi: "Không thấy video dài." });
   const noViews = t.longVideos.filter((v) => v.views === undefined).length;
   if (noViews) pairs.push({ en: `${noViews} of ${t.videos} videos have no public view count.`, vi: `${noViews} trên ${t.videos} video không có lượt xem công khai.` });
-  if (t.dated < t.videos)
-    pairs.push({
-      en: `Only ${t.dated} of ${t.videos} videos have an exact upload date, so the first upload date is the earliest of those.`,
-      vi: `Chỉ ${t.dated} trên ${t.videos} video có ngày đăng chính xác, nên lần đăng đầu lấy ngày sớm nhất trong số đó.`,
-    });
   const u = t.usualLevel;
   const reasons: [keyof typeof u.excluded, string, string][] = [
     ["short", "Shorts", "Shorts"],
@@ -247,13 +243,11 @@ function limitVi(t: ChannelTeardown): string[] {
 
 function evidenceVi(t: ChannelTeardown): string {
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
-  const upload = t.dated < t.videos ? "Lần đăng có ngày sớm nhất" : "Lần đăng đầu";
-  const date = t.firstUpload?.slice(0, 10) ?? "Not measured";
   const med = t.medianDurationSeconds !== undefined ? clock(t.medianDurationSeconds) : "Not measured";
   const out = [
     `<h3>Mổ xẻ kênh: ${esc(t.channel.title)}</h3>`,
     `<p>Nguồn: ${esc(t.source)}. Số video dài: ${t.videos} (để ngoài: ${shorts(t.excluded.shorts)}).</p>`,
-    `<p>${upload}: ${esc(date)}. Thời lượng đứng giữa: ${med}.</p>`,
+    `<p>Thời lượng đứng giữa: ${med}.</p>`,
     `<h3>Nhiều lượt xem nhất</h3><table><thead>${videoHead}</thead><tbody>${videoRows(t.mostViewed)}</tbody></table>`,
     `<h3>Mới nhất</h3><table><thead>${videoHead}</thead><tbody>${videoRows(t.newest)}</tbody></table>`,
     usualVi(t),
@@ -261,6 +255,7 @@ function evidenceVi(t: ChannelTeardown): string {
     topicsVi(t),
     inflectionVi(t),
     lengthVi(t),
+    `<h3>Nhịp đăng</h3><pre>${esc(cadenceLines(t.cadence, t.longVideos).join("\n"))}</pre>`,
     thumbsVi(t, titleOf),
     topVsRestVi(t, titleOf),
   ];
