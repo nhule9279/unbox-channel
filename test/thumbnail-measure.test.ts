@@ -76,6 +76,24 @@ function twoColorSplit(width: number, height: number): Pixels {
   return { data, width, height, channels: 3 };
 }
 
+/**
+ * Edges in both directions and a luma range of at least 100, but not two clusters.
+ * A checkerboard of luma 100 and 160 (adjacent steps of 60) fills every 8×8 block,
+ * and one luma-0 pixel in the block stretches max − min to 160. The two sides of
+ * the mean stay about 63 apart, so a max − min check would call this text.
+ */
+function edgesWithoutTwoClusters(width: number, height: number): Pixels {
+  const data = new Uint8Array(width * height * 3);
+  for (let y = 0; y < height; y++) {
+    for (let x = 0; x < width; x++) {
+      const luma = x % 8 === 0 && y % 8 === 0 ? 0 : (x + y) % 2 === 0 ? 100 : 160;
+      const i = (y * width + x) * 3;
+      data[i] = data[i + 1] = data[i + 2] = luma;
+    }
+  }
+  return { data, width, height, channels: 3 };
+}
+
 /** Create a dark image */
 function darkImage(width: number, height: number): Pixels {
   return solidColor(width, height, 20, 20, 20);
@@ -146,16 +164,25 @@ describe("measureThumbnail", () => {
     assert.ok(lightGray.hues.some(h => h.name === "light grey"), "should detect light grey");
   });
   
-  it("measures textShare for large text patterns", () => {
-    const letters = measureThumbnail(blockLetters(320, 180)); // Use actual thumbnail dimensions
-    // textShare should be a valid number between 0 and 1
-    assert.ok(typeof letters.textShare === "number", "should return a number");
-    assert.ok(letters.textShare >= 0 && letters.textShare <= 1, "should be between 0 and 1");
-    // Block letters should have text detected
-    assert.ok(letters.textShare > 0, "block letters should have text detected");
-    
-    const solid = measureThumbnail(solidColor(100, 100, 128, 128, 128));
-    assert.ok(solid.textShare === 0, "solid color should have no text");
+  it("measures textShare above the large-text threshold on block letters", () => {
+    const letters = measureThumbnail(blockLetters(320, 180));
+    assert.ok(
+      letters.textShare > THUMBNAILS.textLarge,
+      `block letters should clear the large-text threshold (${THUMBNAILS.textLarge}), got ${letters.textShare}`,
+    );
+  });
+
+  it("stays quiet on a flat colour and on a two-colour split", () => {
+    const solid = measureThumbnail(solidColor(320, 180, 128, 128, 128));
+    assert.equal(solid.textShare, 0, "flat colour has no text");
+
+    const split = measureThumbnail(twoColorSplit(320, 180));
+    assert.equal(split.textShare, 0, "one colour boundary is not large text");
+  });
+
+  it("stays quiet when the luma range is wide but the block is not two clusters", () => {
+    const noisy = measureThumbnail(edgesWithoutTwoClusters(320, 180));
+    assert.equal(noisy.textShare, 0, "a wide range from one dark pixel is not two clusters");
   });
   
   it("measures largestShare for dominant shapes", () => {

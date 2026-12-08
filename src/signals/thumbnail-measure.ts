@@ -178,17 +178,8 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
       // Check if edge density is high (at least some edges in both directions)
       if (hEdges < textEdgeMin || vEdges < textEdgeMin) continue;
       
-      // Check for bimodal luma (two clusters at least 100 apart)
-      if (blockLumas.length < 10) continue;
-      
-      const sortedLumas = blockLumas.slice().sort((a, b) => a - b);
-      if (sortedLumas.length === 0) continue;
-      
-      const min = sortedLumas[0]!;
-      const max = sortedLumas[sortedLumas.length - 1]!;
-      
-      // Check for strong contrast (bimodal: dark and light pixels at least 100 apart)
-      if (max - min >= 100) {
+      // Two clusters, not a wide max − min. One extreme pixel satisfies max − min.
+      if (lumaClustersApart(blockLumas)) {
         textBlocks.add(blockId);
       }
     }
@@ -202,13 +193,46 @@ function computeTextShare(lumas: Float32Array, width: number, height: number): n
   for (const region of regions) {
     const xs = Array.from(region).map(id => id % blocksWide);
     if (xs.length === 0) continue;
-    const width = Math.max(...xs) - Math.min(...xs) + 1;
-    if (width >= 3) {
+    const regionWidth = Math.max(...xs) - Math.min(...xs) + 1;
+    if (regionWidth >= 3) {
       textBlockCount += region.size;
     }
   }
   
   return textBlockCount / (blocksWide * blocksHigh);
+}
+
+/**
+ * Spec: two clusters at least this many luma units apart (textShare).
+ * A max − min gap is not enough: one extreme pixel opens it.
+ */
+const TEXT_CLUSTER_GAP = 100;
+
+/**
+ * Split a block's lumas at their mean. Both sides must be populated and
+ * their means at least TEXT_CLUSTER_GAP apart.
+ */
+function lumaClustersApart(lumas: number[]): boolean {
+  if (lumas.length === 0) return false;
+  let sum = 0;
+  for (const value of lumas) sum += value;
+  const mean = sum / lumas.length;
+
+  let lowSum = 0;
+  let lowCount = 0;
+  let highSum = 0;
+  let highCount = 0;
+  for (const value of lumas) {
+    if (value < mean) {
+      lowSum += value;
+      lowCount++;
+    } else {
+      highSum += value;
+      highCount++;
+    }
+  }
+  if (lowCount === 0 || highCount === 0) return false;
+  return highSum / highCount - lowSum / lowCount >= TEXT_CLUSTER_GAP;
 }
 
 /**
@@ -250,7 +274,7 @@ function mergeTextBlocks(textBlocks: Set<number>, blocksWide: number, blocksHigh
 
 /**
  * Compute largest connected region of one quantized color.
- * Uses 64 colors (4 bits per channel), 4-neighbor connectivity, on a downsampled 80×45 image.
+ * Uses 64 colors (2 bits per channel), 4-neighbor connectivity, on a downsampled 80×45 image.
  */
 function computeLargestShare(data: Uint8Array, width: number, height: number, channels: number): number {
   // Downsample to 80×45
