@@ -1,0 +1,582 @@
+/**
+ * Keep, change, and what not to copy for one channel.
+ * Spec: design/specs/2026-12-08-breakdown-keep-change.md.
+ * Snapshot, selection, and the caller's per-video input in. No network, no clock, no model, no cache.
+ * Quotes stay empty until #28. A five-token transcript window is never written out.
+ */
+
+import { BREAKDOWN_LINES, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
+import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
+import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
+import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
+import { thumbnailPart } from "./thumbnails.ts";
+import { titleAddressesViewer, titleForms } from "./title-forms.ts";
+
+/** The PRD's sequence length. Not a calibrated threshold. */
+const WINDOW = 5;
+/** "Repeated" for a catchphrase or a signature label: more than one video. */
+const MIN_REPEAT = 2;
+
+const BASIS = "A shared system is the part worth learning when most of the content differs, when each video has its own focus, or when there is an angle of its own. This compares a pattern with published examples.";
+const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
+const SERIES = "Not measured: series names. A named phrase is not defined.";
+const NAME_HANDLE = "Not measured: channel name and handle. This command does not take --mine.";
+const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames.";
+const COPIES = "If your channel copies this, it will look like";
+
+const GENERIC = ["Generic or Repetitive Content"] as const;
+const PREMISE_SECTIONS = ["Generic or Repetitive Content", "Unsatisfying or Off-putting Content"] as const;
+const IMPERSONATION = ["Impersonation (Community Guidelines)"] as const;
+const REUSED = ["Reused content"] as const;
+
+export type BreakdownStatus = "no captions" | "could not fetch" | "unreadable" | "no narration";
+
+export type BreakdownVideoInput =
+  | { videoId: string; segments: TranscriptSegment[] }
+  | { videoId: string; text: string }
+  | { videoId: string; status: BreakdownStatus };
+
+export interface BreakdownKeepFlag {
+  name: string;
+  text: string;
+  kind: "measured" | "judgment";
+  values: Readonly<Record<string, boolean>>;
+}
+
+export interface BreakdownLabels {
+  beatOrder?: Readonly<Record<string, string>>;
+  premise?: Readonly<Record<string, string>>;
+  readsOut?: Readonly<Record<string, boolean>>;
+  signature?: Readonly<Record<string, string>>;
+  layout?: Readonly<Record<string, string>>;
+}
+
+export interface BreakdownInput {
+  videos: readonly BreakdownVideoInput[];
+  labels?: BreakdownLabels;
+  keepFlags?: readonly BreakdownKeepFlag[];
+}
+
+export type BreakdownKind = "measured" | "judgment" | "measured+judgment";
+export type BreakdownOfWhat = "readable videos" | "selected videos" | "titles" | "thumbnails";
+export type BreakdownPart = "keep" | "change" | "not-to-copy";
+export type RecurrenceLevel = "high" | "medium" | "low";
+export type EvidenceLevel = "official example" | "creators' reports";
+
+export interface BreakdownEvidence {
+  videoId: string;
+  title: string;
+  startSeconds?: number;
+}
+
+export interface BreakdownPolicy {
+  sections: string[];
+  evidenceLevel: EvidenceLevel;
+}
+
+export interface BreakdownLine {
+  id: string;
+  part: BreakdownPart;
+  text: string;
+  seen: number;
+  of: number;
+  ofWhat: BreakdownOfWhat;
+  kind: BreakdownKind;
+  evidence: BreakdownEvidence[];
+  quotes: [];
+  recurrence?: RecurrenceLevel;
+  provisional?: true;
+  policy?: BreakdownPolicy;
+}
+
+export interface BreakdownVideoResult {
+  videoId: string;
+  title: string;
+  readable: boolean;
+  status?: BreakdownStatus;
+}
+
+export interface BreakdownResult {
+  channelId: string;
+  order: string[];
+  selected: number;
+  readable: number;
+  transcriptsNotMeasured?: string;
+  videos: BreakdownVideoResult[];
+  patternsTried: number;
+  patternsShown: number;
+  keep: BreakdownLine[];
+  change: BreakdownLine[];
+  notToCopy: BreakdownLine[];
+  notMeasured: string[];
+}
+
+interface ReadRow {
+  videoId: string;
+  title: string;
+  readable: boolean;
+  status?: BreakdownStatus;
+  segments?: TranscriptSegment[];
+  text?: string;
+}
+
+interface TokenAt {
+  token: string;
+  start: number | null;
+}
+
+interface LabelGroup {
+  key: string;
+  display: string;
+  ids: string[];
+}
+
+interface FlagGroup {
+  name: string;
+  text: string;
+  kind: "measured" | "judgment";
+  values: Map<string, boolean>;
+  dropped: boolean;
+}
+
+interface Hit {
+  videoId: string;
+  title: string;
+  start?: number;
+}
+
+interface Phrase {
+  key: string;
+  hits: Hit[];
+}
+
+function stripEnds(token: string): string {
+  return token.replace(/^[^\p{L}\p{N}]+/u, "").replace(/[^\p{L}\p{N}]+$/u, "");
+}
+
+/** Whitespace, lowercase, punctuation stripped from the ends. Stopwords stay. Order stays. No stemming. */
+function breakdownTokens(text: string): string[] {
+  const out: string[] = [];
+  for (const raw of text.split(/\s+/)) {
+    if (raw === "") continue;
+    const token = stripEnds(raw.toLowerCase());
+    if (token !== "") out.push(token);
+  }
+  return out;
+}
+
+/**
+ * Unrounded N/M against a config cut. The percent comes from the cut, so a change in
+ * `BREAKDOWN_LINES` is the comparison. The ratio itself is not rounded: 64/100 stays below 0.65
+ * and 79/100 stays below 0.80.
+ */
+function meets(seen: number, of: number, cut: number): boolean {
+  if (of <= 0 || !Number.isFinite(cut)) return false;
+  const points = Math.round(cut * 100);
+  return seen * 100 >= of * points;
+}
+
+function levelOf(seen: number, of: number): RecurrenceLevel | undefined {
+  if (meets(seen, of, BREAKDOWN_LINES.recurrenceHigh)) return "high";
+  if (meets(seen, of, BREAKDOWN_LINES.recurrenceMedium)) return "medium";
+  if (meets(seen, of, BREAKDOWN_LINES.recurrenceLow)) return "low";
+  return undefined;
+}
+
+function recurrenceMark(level: RecurrenceLevel): string {
+  const mark = BREAKDOWN_LINES.provisional ? " (provisional)" : "";
+  return ` · recurrence ${level}${mark}`;
+}
+
+function policy(sections: readonly string[], evidenceLevel: EvidenceLevel): BreakdownPolicy {
+  return { sections: [...sections], evidenceLevel };
+}
+
+function asLine(fields: Omit<BreakdownLine, "quotes">): BreakdownLine {
+  return { ...fields, quotes: [] as [] };
+}
+
+function titleMap(snapshot: ChannelSnapshot, selection: BreakdownSelection): Map<string, string> {
+  const titles = new Map<string, string>();
+  for (const video of snapshot.videos) titles.set(video.id, video.title);
+  const rows = [...selection.mostViewed, ...selection.newest, ...(selection.appended ?? []).map((item) => item.video)];
+  for (const row of rows) if (!titles.has(row.videoId)) titles.set(row.videoId, row.title);
+  return titles;
+}
+
+function readRow(id: string, title: string, entry: BreakdownVideoInput | undefined): ReadRow {
+  if (!entry) return { videoId: id, title, readable: false, status: "could not fetch" };
+  if ("status" in entry) return { videoId: id, title, readable: false, status: entry.status };
+  if ("segments" in entry) {
+    const segments = cleanTranscriptSegments(entry.segments);
+    if (isUsableSegments(segments)) return { videoId: id, title, readable: true, segments };
+    return { videoId: id, title, readable: false, status: "no narration" };
+  }
+  const text = cleanTranscriptText(entry.text);
+  if (isUsableTranscriptText(text)) return { videoId: id, title, readable: true, text };
+  return { videoId: id, title, readable: false, status: "no narration" };
+}
+
+function tokenStream(row: ReadRow): TokenAt[] {
+  if (row.segments) {
+    const out: TokenAt[] = [];
+    for (const segment of row.segments) {
+      for (const token of breakdownTokens(segment.text)) out.push({ token, start: segment.startSeconds });
+    }
+    return out;
+  }
+  return breakdownTokens(row.text ?? "").map((token) => ({ token, start: null }));
+}
+
+function windowsOf(row: ReadRow): Set<string> {
+  const windows = new Set<string>();
+  const stream = tokenStream(row);
+  for (let index = 0; index + WINDOW <= stream.length; index++) windows.add(stream.slice(index, index + WINDOW).map((item) => item.token).join(" "));
+  return windows;
+}
+
+function containsWindow(value: string, windows: ReadonlySet<string>): boolean {
+  if (windows.size === 0) return false;
+  const tokens = breakdownTokens(value);
+  for (let index = 0; index + WINDOW <= tokens.length; index++) {
+    if (windows.has(tokens.slice(index, index + WINDOW).join(" "))) return true;
+  }
+  return false;
+}
+
+function evidenceOf(ids: readonly string[], titles: ReadonlyMap<string, string>, starts?: ReadonlyMap<string, number>): BreakdownEvidence[] {
+  return ids.map((videoId) => {
+    const item: BreakdownEvidence = { videoId, title: titles.get(videoId) ?? "" };
+    const startSeconds = starts?.get(videoId);
+    if (startSeconds !== undefined) item.startSeconds = startSeconds;
+    return item;
+  });
+}
+
+function keepLine(id: string, text: string, seen: number, of: number, ofWhat: BreakdownOfWhat, kind: BreakdownKind, evidence: BreakdownEvidence[], level: RecurrenceLevel): BreakdownLine {
+  return asLine({
+    id,
+    part: "keep",
+    text,
+    seen,
+    of,
+    ofWhat,
+    kind,
+    evidence,
+    recurrence: level,
+    ...(BREAKDOWN_LINES.provisional ? { provisional: true as const } : {}),
+  });
+}
+
+function reportedLine(id: string, part: "change" | "not-to-copy", text: string, seen: number, of: number, ofWhat: BreakdownOfWhat, kind: BreakdownKind, evidence: BreakdownEvidence[], linePolicy: BreakdownPolicy): BreakdownLine {
+  return asLine({ id, part, text, seen, of, ofWhat, kind, evidence, policy: linePolicy });
+}
+
+function addresses(titles: ReadonlyMap<string, string>, row: BreakdownVideo): boolean {
+  return titleAddressesViewer(titles.get(row.videoId) ?? row.title);
+}
+
+function groupFlags(flags: readonly BreakdownKeepFlag[], windows: ReadonlySet<string>): FlagGroup[] {
+  const byName = new Map<string, FlagGroup>();
+  for (const flag of flags) {
+    let group = byName.get(flag.name);
+    if (!group) {
+      group = { name: flag.name, text: flag.text, kind: flag.kind, values: new Map(), dropped: false };
+      byName.set(flag.name, group);
+    }
+    if (containsWindow(flag.text, windows) || containsWindow(flag.name, windows)) group.dropped = true;
+    for (const [id, value] of Object.entries(flag.values)) group.values.set(id, value);
+  }
+  return [...byName.values()];
+}
+
+function groupLabels(order: readonly string[], eligible: ReadonlySet<string> | undefined, values: Readonly<Record<string, string>> | undefined, windows: ReadonlySet<string>): LabelGroup[] {
+  const groups = new Map<string, LabelGroup>();
+  for (const id of order) {
+    if (eligible && !eligible.has(id)) continue;
+    const raw = values?.[id];
+    if (typeof raw !== "string") continue;
+    const display = raw.trim();
+    if (display === "" || containsWindow(display, windows)) continue;
+    const key = display.toLowerCase();
+    const existing = groups.get(key);
+    if (existing) existing.ids.push(id);
+    else groups.set(key, { key, display, ids: [id] });
+  }
+  return [...groups.values()].sort((a, b) => b.ids.length - a.ids.length || a.display.localeCompare(b.display));
+}
+
+function half(seen: number, of: number): boolean {
+  return meets(seen, of, BREAKDOWN_LINES.recurrenceLow);
+}
+
+function catchphrases(rows: readonly ReadRow[]): Phrase[] {
+  const byKey = new Map<string, Phrase>();
+  for (const row of rows) {
+    if (!row.readable) continue;
+    const stream = tokenStream(row);
+    const seen = new Set<string>();
+    for (let index = 0; index + WINDOW <= stream.length; index++) {
+      const slice = stream.slice(index, index + WINDOW);
+      const key = slice.map((item) => item.token).join(" ");
+      if (seen.has(key)) continue;
+      seen.add(key);
+      let phrase = byKey.get(key);
+      if (!phrase) {
+        phrase = { key, hits: [] };
+        byKey.set(key, phrase);
+      }
+      const start = slice[0]?.start;
+      const hit: Hit = { videoId: row.videoId, title: row.title };
+      if (typeof start === "number") hit.start = start;
+      phrase.hits.push(hit);
+    }
+  }
+  const repeated = [...byKey.values()].filter((phrase) => phrase.hits.length >= MIN_REPEAT);
+  const earliest = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (typeof hit.start === "number" && hit.start < best ? hit.start : best), Number.POSITIVE_INFINITY);
+  const firstId = (phrase: Phrase) => phrase.hits.reduce((best, hit) => (hit.videoId < best ? hit.videoId : best), phrase.hits[0]?.videoId ?? "");
+  repeated.sort((a, b) => b.hits.length - a.hits.length || earliest(a) - earliest(b) || firstId(a).localeCompare(firstId(b)) || a.key.localeCompare(b.key));
+  return repeated;
+}
+
+function supplied(order: readonly string[], values: Readonly<Record<string, string>> | undefined): boolean {
+  if (!values) return false;
+  return order.some((id) => {
+    const raw = values[id];
+    return typeof raw === "string" && raw.trim() !== "";
+  });
+}
+
+/** Counts the breakdown. The same snapshot, selection, and input produce the same JSON. */
+export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSelection, input: BreakdownInput): BreakdownResult {
+  const order = [...selection.order];
+  const titles = titleMap(snapshot, selection);
+  const byInput = new Map(input.videos.map((entry) => [entry.videoId, entry]));
+  const rows = order.map((id) => readRow(id, titles.get(id) ?? "", byInput.get(id)));
+  const readableRows = rows.filter((row) => row.readable);
+  const readableIds = new Set(readableRows.map((row) => row.videoId));
+  const readable = readableRows.length;
+  const belowFloor = readable < BREAKDOWN_LINES.readableFloor;
+  const transcriptsNotMeasured = belowFloor ? `Not measured: transcripts for ${readable} of ${order.length} selected videos. ${BREAKDOWN_LINES.readableFloor} needed.` : undefined;
+  const windows = new Set<string>();
+  for (const row of readableRows) for (const key of windowsOf(row)) windows.add(key);
+
+  const keep: BreakdownLine[] = [];
+  const youIds = order.filter((id) => titleAddressesViewer(titles.get(id) ?? ""));
+  const youLevel = levelOf(youIds.length, order.length);
+  if (youLevel) {
+    let text = `Titles address the viewer ("you"), seen in ${youIds.length} of ${order.length} videos`;
+    if (selection.mostViewed.length > 0 && selection.newest.length > 0) {
+      const most = selection.mostViewed.filter((row) => addresses(titles, row)).length;
+      const newest = selection.newest.filter((row) => addresses(titles, row)).length;
+      text += ` and in ${most} of ${selection.mostViewed.length} most viewed in the last 12 months vs ${newest} of ${selection.newest.length} newest`;
+    }
+    text += recurrenceMark(youLevel);
+    keep.push(keepLine("title-you", text, youIds.length, order.length, "selected videos", "measured", evidenceOf(youIds, titles), youLevel));
+  }
+
+  const flags = groupFlags(input.keepFlags ?? [], windows);
+  if (!belowFloor) {
+    for (const flag of flags) {
+      if (flag.dropped) continue;
+      const trueIds = order.filter((id) => readableIds.has(id) && flag.values.get(id) === true);
+      const level = levelOf(trueIds.length, readable);
+      if (!level) continue;
+      const text = `${flag.text}, seen in ${trueIds.length} of ${readable} videos${recurrenceMark(level)}`;
+      keep.push(keepLine(`keep:${flag.name}`, text, trueIds.length, readable, "readable videos", flag.kind, evidenceOf(trueIds, titles), level));
+    }
+  }
+
+  let patternsTried = order.length > 0 ? 1 : 0;
+  if (!belowFloor) {
+    for (const flag of flags) {
+      if (flag.dropped) continue;
+      if (order.some((id) => flag.values.has(id))) patternsTried += 1;
+    }
+  }
+
+  const change: BreakdownLine[] = [];
+  const forms = titleForms(snapshot);
+  const top = forms.frames[0];
+  if (forms.measured && top && top.titles.length >= TITLE_FRAMES.changeLineMinShare * forms.titles) {
+    change.push(reportedLine(
+      "title-frame",
+      "change",
+      `Title frame "${top.pattern}", seen in ${top.titles.length} of ${forms.titles} titles. ${COPIES} this frame.`,
+      top.titles.length,
+      forms.titles,
+      "titles",
+      "measured",
+      evidenceOf(top.titles, titles),
+      policy(GENERIC, "creators' reports"),
+    ));
+  }
+
+  const thumbs = thumbnailPart(snapshot).part;
+  const family = thumbs.families[0];
+  if (thumbs.measured && family && family.videos.length >= THUMBNAILS.familyChangeShare * thumbs.read) {
+    change.push(reportedLine(
+      "thumbnail-family",
+      "change",
+      `Thumbnail family, seen in ${family.videos.length} of ${thumbs.read} thumbnails. ${COPIES} this family.`,
+      family.videos.length,
+      thumbs.read,
+      "thumbnails",
+      "measured",
+      evidenceOf(family.videos, titles),
+      policy(GENERIC, "creators' reports"),
+    ));
+  }
+
+  const labels = input.labels;
+  if (!belowFloor) {
+    const skeletons = groupLabels(order, readableIds, labels?.beatOrder, windows).filter((group) => half(group.ids.length, readable));
+    skeletons.forEach((group, index) => {
+      change.push(reportedLine(
+        `script-skeleton-${index + 1}`,
+        "change",
+        `Script skeleton "${group.display}", seen in ${group.ids.length} of ${readable} videos. ${COPIES} this skeleton.`,
+        group.ids.length,
+        readable,
+        "readable videos",
+        "measured+judgment",
+        evidenceOf(group.ids, titles),
+        policy(GENERIC, "official example"),
+      ));
+    });
+    const premises = groupLabels(order, readableIds, labels?.premise, windows).filter((group) => half(group.ids.length, readable));
+    premises.forEach((group, index) => {
+      change.push(reportedLine(
+        `premise-${index + 1}`,
+        "change",
+        `Emotional premise "${group.display}", seen in ${group.ids.length} of ${readable} videos. ${COPIES} this premise.`,
+        group.ids.length,
+        readable,
+        "readable videos",
+        "judgment",
+        evidenceOf(group.ids, titles),
+        policy(PREMISE_SECTIONS, "official example"),
+      ));
+    });
+    const reading = order.filter((id) => readableIds.has(id) && labels?.readsOut?.[id] === true);
+    if (half(reading.length, readable)) {
+      change.push(reportedLine(
+        "reads-out",
+        "change",
+        `Reading out material the channel did not write, seen in ${reading.length} of ${readable} videos. ${COPIES} reading out that material.`,
+        reading.length,
+        readable,
+        "readable videos",
+        "judgment",
+        evidenceOf(reading, titles),
+        policy(REUSED, "official example"),
+      ));
+    }
+  }
+
+  const notToCopy: BreakdownLine[] = [];
+  if (!belowFloor) {
+    catchphrases(rows).forEach((phrase, index) => {
+      notToCopy.push(reportedLine(
+        `catchphrase-${index + 1}`,
+        "not-to-copy",
+        `Repeated line, seen in ${phrase.hits.length} of ${readable} videos. ${COPIES} this line.`,
+        phrase.hits.length,
+        readable,
+        "readable videos",
+        "measured",
+        phrase.hits.map((hit) => {
+          const item: BreakdownEvidence = { videoId: hit.videoId, title: hit.title };
+          if (typeof hit.start === "number") item.startSeconds = hit.start;
+          return item;
+        }),
+        policy(GENERIC, "official example"),
+      ));
+    });
+  }
+
+  const signatureGroups = groupLabels(order, undefined, labels?.signature, windows);
+  const signatureKeys = new Set(signatureGroups.map((group) => group.key));
+  const layoutGroups = groupLabels(order, undefined, labels?.layout, windows).filter((group) => !signatureKeys.has(group.key));
+  signatureGroups.filter((group) => group.ids.length >= MIN_REPEAT).forEach((group, index) => {
+    notToCopy.push(reportedLine(
+      `signature-${index + 1}`,
+      "not-to-copy",
+      `${group.display}, seen in ${group.ids.length} of ${order.length} videos. ${COPIES} ${group.display}.`,
+      group.ids.length,
+      order.length,
+      "selected videos",
+      "judgment",
+      evidenceOf(group.ids, titles),
+      policy(IMPERSONATION, "official example"),
+    ));
+  });
+  layoutGroups.filter((group) => group.ids.length >= MIN_REPEAT).forEach((group, index) => {
+    notToCopy.push(reportedLine(
+      `layout-${index + 1}`,
+      "not-to-copy",
+      `Layout "${group.display}", seen in ${group.ids.length} of ${order.length} videos. ${COPIES} this layout.`,
+      group.ids.length,
+      order.length,
+      "selected videos",
+      "measured+judgment",
+      evidenceOf(group.ids, titles),
+      policy(GENERIC, "creators' reports"),
+    ));
+  });
+
+  const notMeasured = [TREND, SERIES, NAME_HANDLE];
+  if (!supplied(order, labels?.signature)) notMeasured.push(SIGNATURE_NOTE);
+
+  return {
+    channelId: snapshot.channel.id,
+    order,
+    selected: order.length,
+    readable,
+    ...(transcriptsNotMeasured ? { transcriptsNotMeasured } : {}),
+    videos: rows.map((row) => ({
+      videoId: row.videoId,
+      title: row.title,
+      readable: row.readable,
+      ...(!row.readable && row.status ? { status: row.status } : {}),
+    })),
+    patternsTried,
+    patternsShown: keep.length,
+    keep,
+    change,
+    notToCopy,
+    notMeasured,
+  };
+}
+
+function evidenceText(items: readonly BreakdownEvidence[]): string {
+  return items.map((item) => (item.startSeconds !== undefined ? `"${item.title}" (${item.videoId} at ${item.startSeconds}s)` : `"${item.title}" (${item.videoId})`)).join("; ");
+}
+
+function renderLine(item: BreakdownLine): string {
+  const kind = `Kind: ${item.kind}.`;
+  const policyText = item.policy ? ` Policy: ${item.policy.sections.join("; ")} (${item.policy.evidenceLevel}).` : "";
+  const evidence = item.evidence.length > 0 ? `\n  Evidence: ${evidenceText(item.evidence)}.` : "";
+  return `- ${item.text}\n  ${kind}${policyText}${evidence}`;
+}
+
+/** Markdown for the three parts. The selection list is printed by the command before this. */
+export function renderBreakdownParts(result: BreakdownResult): string {
+  const lines: string[] = ["## Keep", "", `Transcript patterns count readable videos: ${result.readable} of ${result.selected}.`, "", BASIS, ""];
+  if (result.transcriptsNotMeasured) lines.push(result.transcriptsNotMeasured, "");
+  if (result.keep.length === 0) lines.push("No clear pattern.", "");
+  else for (const item of result.keep) lines.push(renderLine(item), "");
+  lines.push(`Patterns tried: ${result.patternsTried}. Shown: ${result.patternsShown}.`, "", "## Change to stand apart", "");
+  if (result.change.length === 0) lines.push("No change line.", "");
+  else for (const item of result.change) lines.push(renderLine(item), "");
+  const trend = result.notMeasured.find((sentence) => sentence.startsWith("Not measured: a trend")) ?? TREND;
+  lines.push(trend, "", "## What not to copy", "");
+  for (const item of result.notToCopy) lines.push(renderLine(item), "");
+  const found = result.notToCopy.some((item) => item.id.startsWith("catchphrase-") || item.id.startsWith("signature-") || item.id.startsWith("layout-"));
+  if (result.transcriptsNotMeasured === undefined && !found) lines.push("No signature element found.", "");
+  for (const sentence of result.notMeasured) {
+    if (sentence === trend) continue;
+    lines.push(sentence, "");
+  }
+  return `${lines.join("\n")}\n`;
+}

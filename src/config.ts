@@ -18,6 +18,20 @@ export const BREAKDOWN = {
   dayMs: 86_400_000,
 } as const;
 
+/**
+ * Breakdown lines (spec: design/specs/2026-12-08-breakdown-keep-change.md).
+ * The floor is section 9's count of 6, whatever the selection size.
+ * The cuts are the PRD's recurrence levels, compared unrounded.
+ * provisional stays true until calibration (#17). These are not a new threshold.
+ */
+export const BREAKDOWN_LINES = {
+  readableFloor: 6,
+  recurrenceHigh: 0.8,
+  recurrenceMedium: 0.65,
+  recurrenceLow: 0.5,
+  provisional: true,
+} as const;
+
 /** Views relative to the channel's usual level (spec: design/specs/2026-12-07-usual-level-ratio.md). */
 export const USUAL_LEVEL = {
   /** Most neighbours taken on each side of a video, by upload order. */

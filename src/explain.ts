@@ -1,7 +1,7 @@
-import { BREAKDOWN, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -94,6 +94,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     "Newest: snapshot order among long-form videos, newest first. A missing date does not move a video. This group is not limited to the window.",
     "When no long-form video has an exact date, the most-viewed group is not selected. An undated video is not placed in the window. The function does not write a date the snapshot did not have.",
     `The ${BREAKDOWN.mostViewed} and the ${BREAKDOWN.newest} are the counts R2 states, and the window length is the definition of the filter, not a threshold waiting on calibration.`,
+  ].join("\n"),
+  breakdown: [
+    "A channel breakdown in three parts: what to keep, what to change to stand apart, and what not to copy. Correlation, not cause.",
+    `Keep lines state recurrence next to seen in N of M. High is at least ${BREAKDOWN_LINES.recurrenceHigh} (8 of 10). Medium is at least ${BREAKDOWN_LINES.recurrenceMedium} and below ${BREAKDOWN_LINES.recurrenceHigh} (7 of 10 is medium, 13 of 20 is medium). Low is at least ${BREAKDOWN_LINES.recurrenceLow} and below ${BREAKDOWN_LINES.recurrenceMedium} (5 of 10, 6 of 10, 64 of 100). The comparison is unrounded. Below ${BREAKDOWN_LINES.recurrenceLow} the line is not shown. ${BREAKDOWN_LINES.provisional ? "The mark stays provisional until calibration (#17)." : "The provisional mark is off."} Change lines and what-not-to-copy lines have seen in N of M and no recurrence level.`,
+    `Transcript patterns need at least ${BREAKDOWN_LINES.readableFloor} readable transcripts, whatever the selection size. Below that they are not measured. A readable transcript has at least 20 words after sound tags are removed.`,
+    "A repeated line is the same 5-word sequence in at least two readable transcripts. Split on whitespace, lowercase, strip punctuation from the ends, keep stopwords, keep order, and do not stem. Those words are not printed. Quotes stay empty until #28.",
+    `Change lines and what-not-to-copy lines name a policy section and an evidence level. A title frame uses the title-forms share of ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles. A thumbnail family uses the thumbnail share of ${TH.familyChangeShare * 100}% of measured thumbnails, and thumbnails are measured only with at least ${TH.minMeasured}. Other change rows need at least half of the readable videos. One channel is not a trend. Series names are not measured. This breakdown does not take --mine and does not read preview frames.`,
+    "The function does not read pages, the cache or the clock, and it does not call a model. The command reads the selected videos' transcripts after the list, with the existing reader, one video at a time, and stops when YouTube refuses. --confirm prints the list and exits before that read. The JSON file is breakdowns/<channel id>.json in the cache directory, and it contains no transcript.",
   ].join("\n"),
 };
 

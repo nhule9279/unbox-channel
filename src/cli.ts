@@ -20,7 +20,7 @@ const HELP = `Unbox: Channel Teardown ${VERSION}
 Usage:
   unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
-  unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm]
+  unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel mcp
@@ -41,7 +41,7 @@ share makes a 1200×630 card (PNG) and a text version about what you learned, fr
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
 ratios or labels about the reference channel. Nothing is uploaded.
 
-breakdown prints the videos for a channel breakdown and the transcript sources. It does not read transcripts, and it is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm is accepted; this command does not read transcripts, so it does not pause.
+breakdown prints the videos for a channel breakdown, then reads those videos' transcripts and prints what to keep, what to change to stand apart, and what not to copy. It is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm prints the list and exits before the transcript read. --json prints the breakdown JSON, and the list goes to stderr. The JSON file is written under this machine's cache, and its path is printed. The file contains no transcript.
 
 When the snapshot was not read with an API key and some long-form videos have no exact date, breakdown names those public video pages, reads them, and then prints the list. If YouTube refuses, it stops and does not retry.
 
@@ -117,8 +117,8 @@ async function main(argv: string[]): Promise<number> {
     return 2;
   }
   if (command === "breakdown") {
-    if (values.json || values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
-      process.stderr.write("breakdown takes --from, --drop, --add, --more and --confirm.\n");
+    if (values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
+      process.stderr.write("breakdown takes --from, --drop, --add, --more, --confirm and --json.\n");
       return 2;
     }
     const run = await runBreakdownCommand({
@@ -128,11 +128,14 @@ async function main(argv: string[]): Promise<number> {
       add: values.add ?? [],
       ...(values.more !== undefined ? { more: values.more } : {}),
       confirm: values.confirm,
+      json: values.json,
       write: (text) => {
         process.stdout.write(text);
       },
+      writeError: (text) => {
+        process.stderr.write(text);
+      },
     });
-    if (run.stderr) process.stderr.write(run.stderr);
     return run.status;
   }
   if (command === "share") {
