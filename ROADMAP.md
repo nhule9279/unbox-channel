@@ -2,7 +2,7 @@
 
 Where Unbox is going, in order. The reasons and the requirements for each item are in [docs/PRD.md](docs/PRD.md).
 
-Last updated: 2026-12-07. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
+Last updated: 2026-12-08. There are no dates here on purpose: items ship when their tests pass, and the order is the commitment.
 
 ## Shipped
 
@@ -10,7 +10,10 @@ Last updated: 2026-12-07. There are no dates here on purpose: items ship when th
 
 ## On main, not yet released
 
-- **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, and the inflection point (provisional).
+- **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, title forms and repeated title frames, topic groups, and the inflection point (provisional). Not yet: several channels side by side.
+- **R11 (part):** thumbnail measures (brightness, contrast, colours, large text, largest shape) and families by perceptual hash, compared between top videos and the rest; agent labels from `--thumbnail-labels`, marked judgment. Thumbnails stay in the local cache for 7 days.
+- **R3 (part, before the breakdown):** the channel's own title frame (30% or more of titles) and thumbnail family (50% or more) as "Change" lines.
+- **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
 - **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
 
 ## Now
