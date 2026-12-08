@@ -121,6 +121,11 @@ async function main(argv: string[]): Promise<number> {
       }),
     );
   }
+  const duplicate = repeatedChannel(snapshots);
+  if (duplicate) {
+    process.stderr.write(`The same channel was given more than once (${duplicate}). Give each channel once.\n`);
+    return 2;
+  }
   const teardowns = snapshots.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels));
   const first = teardowns[0];
   if (teardowns.length === 1 && first) {
@@ -140,6 +145,16 @@ async function main(argv: string[]): Promise<number> {
     process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   }
   return 0;
+}
+
+/** The first channel id that appears twice, after every input has been resolved. */
+function repeatedChannel(snapshots: ChannelSnapshot[]): string | undefined {
+  const seen = new Set<string>();
+  for (const snapshot of snapshots) {
+    if (seen.has(snapshot.channel.id)) return snapshot.channel.id;
+    seen.add(snapshot.channel.id);
+  }
+  return undefined;
 }
 
 /** The reference time for the 28-day rule: when the snapshot was read, or now for a file without one. */

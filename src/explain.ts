@@ -74,7 +74,7 @@ export const EXPLAIN: Record<SignalId, string> = {
   ].join("\n"),
   "several-channels": [
     "Several channels, side by side.",
-    `Up to ${CHANNELS.maxPerRun} reference channels in one run. Each channel is analysed on its own, against its own videos, and only then put next to the others.`,
+    `Up to ${CHANNELS.maxPerRun} reference channels in one run. Each channel is analysed on its own, against its own videos, and only then put next to the others. The same channel given more than once is rejected.`,
     `One column per channel. A pattern is listed when it passes that signal's own rule in at least ${CHANNELS.minShared} channels. The summary row says "seen in N of M channels". A pattern that passes in fewer channels stays on that channel's own teardown and is not listed here.`,
     `Title traits pass when they are listed (seen in at least ${TF.minSeen} titles). The same masked title frame passes when it meets the frame rule on a channel. A topic group passes when it is shown, and the same keywords are the same group. A top-vs-rest trait passes when it is reported. A thumbnail family passes when the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails. An inflection point passes when one is found.`,
   ].join("\n"),

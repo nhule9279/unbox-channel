@@ -2,7 +2,7 @@
 // Issue #9: several channels side by side. One column per channel, summary "seen in N of M channels".
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -245,8 +245,56 @@ test("the CLI prints Markdown and JSON for two fictional snapshots and refuses m
   assert.match(help.stdout, new RegExp(`${CHANNELS.maxPerRun} channels`));
 });
 
+test("the CLI rejects the same channel given twice and still compares channels that share only a title", () => {
+  const cache = mkdtempSync(join(tmpdir(), "unbox-dup-"));
+  const env = { ...process.env, UNBOX_CACHE_DIR: cache };
+  const runIn = (args: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...args], { encoding: "utf8", env });
+  const id = "UCfictionalVoltBench00000";
+
+  const twice = runIn(["channel", "--from", "examples/channels/outliers-channel.json", "--from", "examples/channels/outliers-channel.json"]);
+  assert.equal(twice.status, 2);
+  assert.equal(twice.stdout, "");
+  assert.match(twice.stderr, new RegExp(id));
+  assert.match(twice.stderr, /same channel/);
+  assert.equal(existsSync(join(cache, "reports")), false, "a rejected duplicate writes no report");
+
+  const dir = mkdtempSync(join(tmpdir(), "unbox-same-id-"));
+  const copy = join(dir, "volt-again.json");
+  writeFileSync(copy, readFileSync("examples/channels/outliers-channel.json"));
+  const sameId = runIn(["channel", "--from", "examples/channels/outliers-channel.json", "--from", copy]);
+  assert.equal(sameId.status, 2);
+  assert.equal(sameId.stdout, "");
+  assert.match(sameId.stderr, new RegExp(id));
+  assert.equal(existsSync(join(cache, "reports")), false, "a second file for the same channel id writes no report");
+
+  const title = "Pier Radio (fictional)";
+  const northPier = snap("UCfictionalPierNorth0001", title, [
+    video("piern0001", "Why does the lamp flicker?"),
+    video("piern0002", "How does the bell ring?"),
+    video("piern0003", "What moves the tide?"),
+    video("piern0004", "Where is the old pier?"),
+  ]);
+  const southPier = snap("UCfictionalPierSouth0001", title, [
+    video("piers0001", "Why does the lamp flicker?"),
+    video("piers0002", "How does the bell ring?"),
+    video("piers0003", "What moves the tide?"),
+    video("piers0004", "Where is the old pier?"),
+  ]);
+  const left = join(dir, "north.json");
+  const right = join(dir, "south.json");
+  writeFileSync(left, JSON.stringify(northPier));
+  writeFileSync(right, JSON.stringify(southPier));
+  const compared = runIn(["channel", "--from", left, "--from", right]);
+  assert.equal(compared.status, 0, compared.stderr);
+  assert.match(compared.stdout, /^# Channels side by side\n/);
+  assert.match(compared.stdout, new RegExp(`Pier Radio \\(fictional\\) \\(${northPier.channel.id}\\)`));
+  assert.match(compared.stdout, new RegExp(`Pier Radio \\(fictional\\) \\(${southPier.channel.id}\\)`));
+  assert.match(compared.stdout, /\| seen in \d+ of 2 channels \|/);
+});
+
 test("explain states how a pattern is counted across channels", () => {
   assert.match(EXPLAIN["several-channels"], /seen in N of M channels/);
   assert.match(EXPLAIN["several-channels"], new RegExp(String(CHANNELS.maxPerRun)));
   assert.match(EXPLAIN["several-channels"], new RegExp(`at least ${CHANNELS.minShared}`));
+  assert.match(EXPLAIN["several-channels"], /same channel given more than once is rejected/);
 });
