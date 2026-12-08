@@ -8,15 +8,15 @@
 
 ![Báo cáo Unbox mẫu cho một kênh hư cấu, Volt Bench Repairs: một câu kết luận, bốn con số chính, lượt xem từng video so với mức thường ngày của kênh với ba video nổi bật màu hồng đậm, và ba cột: Giữ lại, Thay đổi để khác biệt, Làm tiếp theo, mỗi dòng kèm "N trên 9" (ảnh bằng tiếng Anh)](../../.github/assets/report.png)
 
-<sub>Bản mẫu màn hình đầu của báo cáo HTML dự kiến (sau 0.1.0), trên một kênh hư cấu. Chưa phải kết quả thật.</sub>
+<sub>Bản mẫu màn hình đầu của báo cáo HTML dự kiến (sau 0.2.0), trên một kênh hư cấu. Chưa phải kết quả thật.</sub>
 
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
-> **Tình trạng: bản 0.1.0, phát hành sớm.** Mới chỉ có lệnh `channel`: các video dài nhiều lượt xem nhất và mới nhất, và lượt xem so với mức thường ngày của kênh (chỉ sắp xếp, chưa gắn nhãn, cho đến khi hiệu chỉnh). Trên nhánh `main`, trước bản phát hành tiếp theo, video từ 3.0× trở lên được gắn nhãn "outperformer (provisional)". Chưa chạy trên mẫu hiệu chỉnh gồm các kênh thật. Báo cáo, MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
+> **Tình trạng: bản 0.2.0, phát hành sớm.** Lệnh `channel` liệt kê các video dài nhiều lượt xem nhất và mới nhất cùng lượt xem so với mức thường ngày của kênh, gắn nhãn "outperformer (provisional)" cho video từ 3.0× trở lên, và so video top với phần còn lại theo độ dài, dạng tiêu đề và khung tiêu đề lặp lại, nhóm chủ đề, số đo và nhóm thumbnail, kèm điểm chuyển (provisional). Lệnh này lưu một báo cáo HTML trong thư mục cache và in đường dẫn, còn `share` vẽ thẻ chia sẻ từ báo cáo đó. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng; dấu "provisional" vẫn giữ cho đến khi một lần chạy rộng hơn xác nhận. MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
-## Bạn nhận được gì (dự kiến, sau 0.1.0)
+## Bạn nhận được gì (dự kiến, sau 0.2.0)
 
 - **Mổ xẻ kênh** cho một hoặc vài kênh tham khảo.
 - **Phân tích kênh** qua 10 video tiêu biểu: **giữ lại**, **thay đổi để khác biệt** và **không được chép** (dấu ấn riêng của kênh tham khảo), mỗi dòng kèm số lần thấy, mức lặp lại (cao, vừa, thấp) và bằng chứng.
@@ -87,12 +87,13 @@ TypeScript, Node 22 trở lên. Phần đọc trang công khai được chép t�
 Kế hoạch theo thứ tự nằm trong [ROADMAP.md](../../ROADMAP.md), và các yêu cầu đằng sau nằm trong [docs/PRD.md](../PRD.md).
 
 - [x] 0.1.0: lệnh `channel` (video dài nhiều lượt xem nhất và mới nhất, lượt xem so với mức thường ngày của kênh, được sắp xếp, chưa gắn nhãn)
+- [x] 0.2.0: nhãn "outperformer (provisional)", so video top với phần còn lại (độ dài, dạng tiêu đề, nhóm chủ đề, thumbnail), báo cáo HTML và thẻ chia sẻ
 - [ ] Mổ xẻ kênh: nhịp đăng, dạng tiêu đề, nhóm chủ đề, độ dài, nhiều kênh cạnh nhau
 - [ ] Phân tích kênh qua 10 video: giữ lại, thay đổi để khác biệt, không được chép
 - [ ] Mổ xẻ video: phần mở đầu (hook), cấu trúc, nhịp độ, phong cách hình ảnh
 - [ ] Kiểm tra độ khác biệt của tiêu đề nháp, ý tưởng video tiếp theo, kênh của bạn cạnh kênh của họ
 - [ ] Báo cáo HTML, phần tóm tắt trong chat của agent, `explain`, MCP server, skill và plugin Claude Code
-- [ ] Hiệu chỉnh trên kênh thật, rồi phát hành 0.2
+- [ ] Hiệu chỉnh trên thêm kênh thật, rồi phát hành 0.3
 
 ## Các công cụ có trước
 

@@ -7,14 +7,12 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 ## Shipped
 
 - **0.1.0** (early release on npm): the `channel` command, which lists the most viewed and newest long-form videos and views relative to the channel's usual level (sorted, not labelled). Not yet run on the calibration sample.
-
-## On main, not yet released
-
-- **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, title forms and repeated title frames, topic groups, and the inflection point (provisional). Not yet: several channels side by side.
-- **R11 (part):** thumbnail measures (brightness, contrast, colours, large text, largest shape) and families by perceptual hash, compared between top videos and the rest; agent labels from `--thumbnail-labels`, marked judgment. Thumbnails stay in the local cache for 7 days.
-- **R3 (part, before the breakdown):** the channel's own title frame (30% or more of titles) and thumbnail family (50% or more) as "Change" lines.
-- **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
-- **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
+- **0.2.0** (early release on npm): what was on main after 0.1.0. A first calibration run on 5 real channels kept the thresholds and lost no finding; the outperformer share was 12 to 17%, a little above the 5 to 15% target (#17), so the "provisional" marks stay.
+  - **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, title forms and repeated title frames, topic groups, and the inflection point (provisional). Not yet: several channels side by side.
+  - **R11 (part):** thumbnail measures (brightness, contrast, colours, large text, largest shape) and families by perceptual hash, compared between top videos and the rest; agent labels from `--thumbnail-labels`, marked judgment. Thumbnails stay in the local cache for 7 days.
+  - **R3 (part, before the breakdown):** the channel's own title frame (30% or more of titles) and thumbnail family (50% or more) as "Change" lines.
+  - **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
+  - **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
 
 ## Now
 
@@ -22,7 +20,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 2. **Repository scaffold.** Workflow, CI, review workflow, templates; public-page reading copied from Unslop with its tests; a minimal `channel` command on a fictional example channel.
 3. **Issues and the first spec.** One issue per v0.1 part, labelled for the agent that takes it; a spec for the first signal.
 
-## Next (0.2)
+## Next (0.3)
 
 - **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, with an "outperformer (provisional)" label at 3× until calibration), inflection point; several channels side by side.
 - **Transcript reader for Unbox:** keeps segment timestamps; transcripts read from YouTube are cached on the user's machine for 7 days.
@@ -36,7 +34,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 - **R7 Next video ideas:** up to 3 directions (topic, title angle, hook type) from measured evidence.
 - **R10 Viewer comment themes** and **R11 thumbnail patterns**, top videos vs the rest.
 - **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
-- **Calibration** on the maintainer's machine (removes the "provisional" marks it supports), then the 0.2 release with reports.
+- **Calibration** on more channels and niches on the maintainer's machine (removes the "provisional" marks it supports), then the 0.3 release.
 
 ## Later
 
