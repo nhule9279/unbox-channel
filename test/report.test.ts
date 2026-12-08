@@ -318,7 +318,7 @@ test("test 5: Vietnamese keeps the English commands and drops the banned claims"
   const withCommands = buildReport(teardownChannel(withTop, { now: NOW }), { commands: { diff: true, video: true, channels: true, mine: true } });
   const vi = blocks(renderHtml(noKey)).vi + blocks(renderHtml(withCommands)).vi;
   assert.match(vi, /YOUTUBE_API_KEY/);
-  assert.match(vi, /unbox diff --title "\.\.\."/);
+  assert.match(vi, /unbox diff --title &quot;\.\.\.&quot;/);
   assert.match(vi, /unbox video /);
   assert.match(vi, /https:\/\/github\.com\/nhule9279\/unbox-channel#try-it/);
   assert.doesNotMatch(vi, /công thức|đảm bảo|điểm viral/);

@@ -447,7 +447,7 @@ function sheet(r: Report, lang: "en" | "vi", markdown?: string): string {
   const keepBody = r.keep.length ? r.keep.map((l) => line(l, "keep", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.keep : "No clear pattern among top videos yet."}</p>`;
   const changeBody = r.change.length ? r.change.map((l) => line(l, "change", lang, r.teardown)).join("") : `<p class="empty">${vi ? EMPTY_VI.change : "Nothing found that would make your channel look like this one, in what this version measures."}</p>`;
   const nextBody = r.next.length
-    ? r.next.map((n) => `<p>${esc(vi ? nextVi(n.text, r) : n.text)}</p>${n.command ? `<code>${n.command}</code>` : ""}`).join("")
+    ? r.next.map((n) => `<p>${esc(vi ? nextVi(n.text, r) : n.text)}</p>${n.command ? `<code>${esc(n.command)}</code>` : ""}`).join("")
     : `<p class="empty">${vi ? EMPTY_VI.next : "No step to take in this version."}</p>`;
   const notMeasured = r.notMeasured
     .map((n) => {
