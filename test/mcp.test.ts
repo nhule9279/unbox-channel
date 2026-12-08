@@ -37,7 +37,7 @@ const toolText = (result: ToolResult): { text: string; isError: boolean } => {
 test("mcp-server keyword, glama.json and the Glama badge", () => {
   const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { keywords: string[]; files: string[] };
   assert.ok(pkg.keywords.includes("mcp-server"));
-  assert.equal(pkg.files.includes("skills"), false);
+  assert.equal(pkg.files.includes("skills"), true);
   const glama = JSON.parse(readFileSync(join(root, "glama.json"), "utf8")) as { $schema: string; maintainers: string[] };
   assert.deepEqual(glama, { $schema: "https://glama.ai/mcp/schemas/server.json", maintainers: ["nhule9279"] });
   assert.match(readFileSync(join(root, "README.md"), "utf8"), /https:\/\/glama\.ai\/mcp\/servers\/nhule9279\/unbox-channel/);

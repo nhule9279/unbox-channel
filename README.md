@@ -12,7 +12,7 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. On `main`, ahead of the next release, `explain` prints how each number is computed and the thresholds it uses; `explain <signal>` prints one. `channel` also takes up to 5 channels and, with two or more, leads Markdown and JSON with one column per channel and a summary row "seen in N of M channels". The HTML report on `main` is one file with English and Vietnamese; `--lang en|vi` sets which is checked when the file opens (default `en`). Markdown, JSON, the share card and `explain` stay English. The Markdown on `main` also has an Upload cadence section and the first long-form upload; `explain cadence` prints how that number is computed. This is on `main` and was not in release 0.2.0. On `main`, `unbox-channel mcp` is a read-only MCP server with `teardown_channel` (the same JSON as `channel --json`) and `explain_signal` (the same text as `explain`). It does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` come with those commands. The plugin comes later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. On `main`, ahead of the next release, `explain` prints how each number is computed and the thresholds it uses; `explain <signal>` prints one. `channel` also takes up to 5 channels and, with two or more, leads Markdown and JSON with one column per channel and a summary row "seen in N of M channels". The HTML report on `main` is one file with English and Vietnamese; `--lang en|vi` sets which is checked when the file opens (default `en`). Markdown, JSON, the share card and `explain` stay English. The Markdown on `main` also has an Upload cadence section and the first long-form upload; `explain cadence` prints how that number is computed. This is on `main` and was not in release 0.2.0. On `main`, `unbox-channel mcp` is a read-only MCP server with `teardown_channel` (the same JSON as `channel --json`) and `explain_signal` (the same text as `explain`). It does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` come with those commands. On main, the skills `channel-breakdown` and `video-teardown` only word a result that code returned; they never produce a number. A Claude Code plugin installs those skills with the MCP server. The plugin starts the server with `npx -y github:nhule9279/unbox-channel mcp`, because the published npm package 0.2.0 does not include `mcp`. See [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
@@ -76,7 +76,16 @@ The HTML cadence figure is unchanged. It still needs 10 videos on its list with 
 
 ## Use it from your agent
 
-`npx -y unbox-channel mcp` is a read-only MCP server. The tools that exist today are `teardown_channel` (the same JSON as `channel --json`, for one channel or up to 5, including `--from` snapshots) and `explain_signal` (the same text as `explain`). The server does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` are added when those commands exist. Agent skills (`channel-breakdown`, `video-teardown`) and the plugin come later. See [ROADMAP.md](ROADMAP.md). Inside an agent, the same summary will appear in the chat:
+On main, `unbox-channel mcp` is a read-only MCP server. The tools that exist today are `teardown_channel` (the same JSON as `channel --json`, for one channel or up to 5, including `--from` snapshots) and `explain_signal` (the same text as `explain`). The server does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` are added when those commands exist. The skills `channel-breakdown` and `video-teardown` only word a result those tools returned. They never produce a number.
+
+The Claude Code plugin installs the skills and the server:
+
+```text
+/plugin marketplace add nhule9279/unbox-channel
+/plugin install unbox-channel@unbox
+```
+
+The plugin starts the server with `npx -y github:nhule9279/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. The published npm package 0.2.0 does not, so the plugin does not pin `unbox-channel@0.2.0`. See [ROADMAP.md](ROADMAP.md). Inside an agent, the same summary will appear in the chat:
 
 ![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/chat-summary.png)
 
@@ -118,7 +127,8 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [ ] Channel breakdown of 10 videos: keep, change to stand apart, what not to copy
 - [ ] Video teardown: hook, structure, pace, visual style
 - [ ] Differentiation check for draft titles, next video ideas, your channel next to theirs
-- [ ] HTML report, chat summary inside agents, the remaining MCP tools, skills and a Claude Code plugin
+- [x] On main, after 0.2.0: agent skills `channel-breakdown` and `video-teardown` (they only word a result; they never produce a number), and a Claude Code plugin that installs them with the MCP server
+- [ ] Chat summary inside agents, and the remaining MCP tools
 - [ ] Calibration on more real channels, then the 0.3 release
 
 ## Prior art

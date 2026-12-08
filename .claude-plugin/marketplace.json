@@ -1,0 +1,17 @@
+{
+  "name": "unbox",
+  "owner": {
+    "name": "nhule9279",
+    "url": "https://github.com/nhule9279"
+  },
+  "description": "Unbox: Channel Teardown, as an installable Claude Code plugin.",
+  "plugins": [
+    {
+      "name": "unbox-channel",
+      "source": "./",
+      "description": "Tear down a YouTube channel from public data. The skills only word numbers that code computed.",
+      "category": "productivity",
+      "keywords": ["youtube", "teardown", "channel-analysis"]
+    }
+  ]
+}

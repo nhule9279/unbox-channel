@@ -1,0 +1,95 @@
+// Issue #16: skills only word results. Channels and videos named here are fictional.
+// The plugin version, server.json and package.json agree. The launcher is not the
+// published npm release: 0.2.0 has no mcp command.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { test } from "node:test";
+
+const root = (path: string) => new URL(`../${path}`, import.meta.url);
+
+const read = (path: string) => readFileSync(root(path), "utf8");
+
+const SKILLS = ["channel-breakdown", "video-teardown"] as const;
+
+/** Banned by CONTRIBUTING.md rule 3 and PRD principle 3. Listed, never recommended. */
+const BANNED = ["clone", "copy what works", "viral score", "safe", "guaranteed", "secret", "formula", "what works", "makes"] as const;
+
+const MISSING = ["break_down_channel", "teardown_video", "check_differentiation"] as const;
+
+test("banned words are listed, and the skills do not tell an agent to invent a number", () => {
+  for (const name of SKILLS) {
+    const skill = read(`skills/${name}/SKILL.md`);
+    const wording = read(`skills/${name}/references/wording.md`);
+    const rubric = read(`skills/${name}/references/judgment-rubric.md`);
+    assert.match(skill, /^---\nname: /);
+    assert.match(skill, new RegExp(`name: ${name}\\n`));
+    assert.match(skill, /description: Use when /);
+
+    const listed = wording.slice(wording.indexOf("## Banned"), wording.indexOf("## Allowed"));
+    for (const word of BANNED) assert.ok(listed.includes(word), `${name} wording lists ${word}`);
+
+    for (const file of [skill, rubric]) {
+      assert.match(file, /Never produce a number\./, name);
+      assert.match(file, /Never change a number\./, name);
+      assert.doesNotMatch(file, /you (?:can|should|may) (?:calculate|compute|estimate|guess|count)/i, name);
+      assert.doesNotMatch(file, /(?:^|\n)(?!.*(?:Do not|Never|do not|never)).*\binvent a (?:ratio|count|number)/i, name);
+    }
+
+    assert.match(wording, /Unbox estimate · not YouTube data/);
+    assert.match(wording, /\(provisional\)/);
+    assert.match(wording, /Correlation, not cause/);
+    assert.match(wording, /judgment/);
+    assert.match(rubric, /judgment/);
+    assert.match(rubric, /measured/);
+
+    for (const line of skill.split("\n")) {
+      if (!MISSING.some((tool) => line.includes(tool)) && !/unbox-channel (?:video|diff)\b/.test(line)) continue;
+      assert.match(line, /not available yet|Do not call|There is no/, `${name}: ${line}`);
+    }
+    assert.match(skill, /teardown_channel/);
+    assert.match(skill, /explain_signal/);
+    assert.doesNotMatch(skill, /unbox-channel@0\.2\.0/);
+    assert.doesNotMatch(skill, /npx -y unbox-channel mcp/);
+  }
+});
+
+test("the plugin version, server.json and package.json agree", () => {
+  const plugin = JSON.parse(read(".claude-plugin/plugin.json")) as {
+    version: string;
+    skills: string;
+    mcpServers: Record<string, { command: string; args: string[] }>;
+  };
+  const marketplace = JSON.parse(read(".claude-plugin/marketplace.json")) as {
+    name: string;
+    plugins: { name: string; source: string }[];
+  };
+  const pkg = JSON.parse(read("package.json")) as { name: string; version: string; mcpName: string; files: string[] };
+  const server = JSON.parse(read("server.json")) as {
+    name: string;
+    version: string;
+    description: string;
+    packages: { identifier: string; version: string; transport: { type: string }; packageArguments: { type: string; value: string }[] }[];
+  };
+
+  assert.equal(plugin.version, pkg.version);
+  assert.equal(plugin.skills, "./skills");
+  assert.equal(server.name, pkg.mcpName);
+  assert.equal(server.name, "io.github.nhule9279/unbox-channel");
+  assert.equal(server.version, pkg.version);
+  assert.equal(server.packages[0]!.identifier, pkg.name);
+  assert.equal(server.packages[0]!.version, pkg.version);
+  assert.equal(server.packages[0]!.transport.type, "stdio");
+  assert.equal(server.packages[0]!.packageArguments[0]!.value, "mcp");
+  assert.ok(server.description.length <= 100, "the MCP Registry limits the description to 100 characters");
+  assert.ok(pkg.files.includes("skills"));
+
+  // npm 0.2.0 has no mcp command. The plugin launches the git source that does.
+  const launch = plugin.mcpServers["unbox-channel"]!;
+  assert.equal(launch.command, "npx");
+  assert.deepEqual(launch.args, ["-y", "github:nhule9279/unbox-channel", "mcp"]);
+  assert.ok(!launch.args.includes(`unbox-channel@${pkg.version}`));
+
+  assert.equal(marketplace.name, "unbox");
+  assert.equal(marketplace.plugins[0]!.name, "unbox-channel");
+  assert.equal(marketplace.plugins[0]!.source, "./");
+});
