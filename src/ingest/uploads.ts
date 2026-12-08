@@ -36,7 +36,11 @@ export function parseUploads(json: unknown): Video[] {
     const title = text(obj(obj(obj(item.metadata).lockupMetadataViewModel).title).content);
     if (!id || !/^[\w-]{11}$/.test(id) || title === undefined || (item.contentType !== undefined && item.contentType !== "LOCKUP_CONTENT_TYPE_VIDEO")) continue;
     const video: Video = { id, title };
-    const viewsLabel = findAll(item.metadata, "accessibilityLabel").map(text).find((l) => l !== undefined && /\bviews?$/i.test(l));
+    // The first page labels the count ("1.4 thousand views"); continuation pages give only short text ("1.4M views").
+    const isViews = (l: string | undefined): l is string => l !== undefined && /\bviews?$/i.test(l);
+    const viewsLabel =
+      findAll(item.metadata, "accessibilityLabel").map(text).find(isViews) ??
+      findAll(item.metadata, "metadataParts").flatMap((parts) => (Array.isArray(parts) ? parts : [])).map((p) => text(obj(obj(p).text).content)).find(isViews);
     const views = viewsLabel ? parseViewCount(viewsLabel) : undefined;
     if (views !== undefined) video.views = views;
     const clock = findAll(item.contentImage, "thumbnailBadgeViewModel").map((b) => text(obj(b).text)).map((t) => (t ? parseClock(t) : undefined)).find((s) => s !== undefined);
@@ -77,7 +81,8 @@ async function readPages(fetcher: PageFetcher, channelId: string, max: number, k
   return { videos: videos.slice(0, max), reachedEnd: true, hitKnown: false };
 }
 
-export const UPLOADS_CACHE_VERSION = 1;
+// 2: lists kept by version 1 lack view counts after the first page (#66).
+export const UPLOADS_CACHE_VERSION = 2;
 const UPLOADS_CACHE_DAYS = 7;
 const DAY_MS = 86_400_000;
 
