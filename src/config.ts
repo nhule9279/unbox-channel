@@ -104,6 +104,13 @@ export const THUMBNAILS = {
 export const INFLECTION = { provisional: true, minEligible: 30, minRise: 2, heldFor: 8, before: 10, minBefore: 10, rolling: 5, minLevel: 100, compareWindow: 20, minChangePoints: 20, minChangeVideos: 3, maxChanges: 5, datedShareForCadence: 0.8 } as const;
 
 /**
+ * Several channels in one run (PRD R1).
+ * maxPerRun is the maintainer's limit. A pattern is listed side by side only when it passes its own
+ * rule in at least minShared channels; fewer than that stays on that channel's teardown.
+ */
+export const CHANNELS = { maxPerRun: 5, minShared: 2 } as const;
+
+/**
  * Report key figures and wording.
  * Cadence needs minDatedForCadence dated long-form videos and datedShareForCadence of them dated.
  * The wording bands are on the median gap in days; the first matching band is used.

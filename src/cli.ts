@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { compareChannels, renderChannelsMarkdown } from "./channels.ts";
+import { CHANNELS } from "./config.ts";
 import { explainResult } from "./explain.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { fetchChannel } from "./ingest/youtube.ts";
@@ -11,14 +13,15 @@ import { buildCard, cardText, renderCardPng, renderCardSvg } from "./report/card
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
 import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
-import { renderMarkdown, teardownChannel } from "./teardown.ts";
+import { renderMarkdown, teardownChannel, type ChannelTeardown } from "./teardown.ts";
+import type { ChannelSnapshot } from "./types.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
-  unbox-channel channel --from <snapshot.json> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel <channel...> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel --version
@@ -27,8 +30,11 @@ Options:
   --json      Print JSON instead of Markdown.
   --top <n>   How many most viewed and newest videos to list (default 5).
   --html <file>  Also write a copy of the HTML report to this file.
+              With several channels, one copy per channel: the channel id is added before the extension.
   --thumbnail-labels <file.json>  What each thumbnail shows, labelled by an agent: {"<video id>": ["face", ...]}.
               Labels: ${THUMBNAIL_LABELS.join(", ")}. Lines built from them are marked "judgment".
+
+Up to ${CHANNELS.maxPerRun} channels. With ${CHANNELS.minShared} or more, one column per channel and a summary row: "seen in N of M channels". One channel prints as before.
 
 share makes a 1200×630 card (PNG) and a text version about what you learned, from the last report
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
@@ -48,7 +54,7 @@ async function main(argv: string[]): Promise<number> {
     args: argv,
     allowPositionals: true,
     options: {
-      from: { type: "string" },
+      from: { type: "string", multiple: true },
       json: { type: "boolean", default: false },
       top: { type: "string" },
       html: { type: "string" },
@@ -65,11 +71,27 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const [command, input] = positionals;
-  if (command === "share") return share(values.from, values.angle, values["show-name"], values.out);
+  const files = values.from ?? [];
+  if (command === "share") {
+    if (files.length > 1) {
+      process.stderr.write("share takes one --from.\n");
+      return 2;
+    }
+    return share(files[0], values.angle, values["show-name"], values.out);
+  }
   if (command === "explain" && !values.help) return explain(input, positionals);
-  if (values.help || command !== "channel" || (!input && !values.from)) {
+  const refs = positionals.slice(1);
+  if (values.help || command !== "channel" || (files.length === 0 && refs.length === 0)) {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
+  }
+  if (files.length > 0 && refs.length > 0) {
+    process.stderr.write("Give channels as arguments, or as --from files, not both.\n");
+    return 2;
+  }
+  if (files.length + refs.length > CHANNELS.maxPerRun) {
+    process.stderr.write(`Up to ${CHANNELS.maxPerRun} channels per run.\n`);
+    return 2;
   }
   let top: number | undefined;
   if (values.top !== undefined) {
@@ -79,17 +101,6 @@ async function main(argv: string[]): Promise<number> {
       return 2;
     }
   }
-  const snapshot = values.from
-    ? loadSnapshot(values.from)
-    : await fetchChannel(input!, {
-        ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
-        frames: false,
-        comments: false,
-        onProgress: (m) => process.stderr.write(`${m}\n`),
-      });
-  // The reference time for the 28-day rule: when the snapshot was read, or now for a file without one.
-  const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
-  const now = Number.isNaN(fetched) ? Date.now() : fetched;
   let thumbnailLabels: ThumbnailLabels | undefined;
   if (values["thumbnail-labels"] !== undefined) {
     const parsed = readLabels(values["thumbnail-labels"]);
@@ -99,13 +110,50 @@ async function main(argv: string[]): Promise<number> {
     }
     thumbnailLabels = parsed;
   }
-  const teardown = teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}), ...(thumbnailLabels ? { thumbnailLabels } : {}) });
-  const markdown = renderMarkdown(teardown);
-  process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : markdown);
-  const report = buildReport(teardown);
-  const saved = saveReport(report, renderHtml(report, { markdown }), values.html ? { copyTo: values.html } : {});
-  process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+  const snapshots: ChannelSnapshot[] = files.map((file) => loadSnapshot(file));
+  for (const ref of refs) {
+    snapshots.push(
+      await fetchChannel(ref, {
+        ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
+        frames: false,
+        comments: false,
+        onProgress: (m) => process.stderr.write(`${m}\n`),
+      }),
+    );
+  }
+  const teardowns = snapshots.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels));
+  const first = teardowns[0];
+  if (teardowns.length === 1 && first) {
+    const markdown = renderMarkdown(first);
+    process.stdout.write(values.json ? JSON.stringify(first, null, 2) + "\n" : markdown);
+    const report = buildReport(first);
+    const saved = saveReport(report, renderHtml(report, { markdown }), values.html ? { copyTo: values.html } : {});
+    process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+    return 0;
+  }
+  const side = compareChannels(teardowns);
+  process.stdout.write(values.json ? JSON.stringify(side, null, 2) + "\n" : renderChannelsMarkdown(side));
+  for (const teardown of teardowns) {
+    const own = renderMarkdown(teardown);
+    const report = buildReport(teardown);
+    const saved = saveReport(report, renderHtml(report, { markdown: own }), values.html ? { copyTo: htmlCopy(values.html, teardown.channel.id) } : {});
+    process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+  }
   return 0;
+}
+
+/** The reference time for the 28-day rule: when the snapshot was read, or now for a file without one. */
+function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnailLabels: ThumbnailLabels | undefined): ChannelTeardown {
+  const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
+  const now = Number.isNaN(fetched) ? Date.now() : fetched;
+  return teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}), ...(thumbnailLabels ? { thumbnailLabels } : {}) });
+}
+
+/** `--html out/report.html` with several channels writes `out/report-<channel id>.html` for each. */
+function htmlCopy(file: string, channelId: string): string {
+  const ext = extname(file);
+  const stem = ext ? file.slice(0, -ext.length) : file;
+  return `${stem}-${channelId.replace(/[^\w-]/g, "_")}${ext || ".html"}`;
 }
 
 function explain(signal: string | undefined, positionals: string[]): number {
