@@ -116,7 +116,7 @@ Binding. A change that breaks a principle is not merged.
 | Length | Length distribution; median length per period and for top videos vs the rest | No |
 | Inflection point | The position (upload order, and date if known) where the channel's usual level rises clearly and stays; cadence, length, title forms and topic groups before and after | Describe what changed |
 
-**Several channels.** One column per channel; a summary row says how many channels show a pattern ("seen in 3 of 4 channels").
+**Several channels.** `unbox-channel channel` takes up to 5 (repeat `--from <snapshot.json>`, or several channel arguments). Each channel is torn down on its own. With two or more, Markdown and JSON lead with one column per channel and a summary row "seen in N of M channels". A pattern is listed in that summary only when it passes that signal's own rule in at least 2 channels. A pattern on only one channel stays on that channel's own teardown. The same channel id given more than once is rejected after the inputs resolve, before comparison or any report is written: stderr says `The same channel was given more than once (<id>). Give each channel once.` and the command exits 2. Two channels that only share a display title still compare, and the column header names the channel id. One channel's Markdown, JSON and HTML are unchanged. Saved HTML is still one channel per file.
 
 ### R2. Channel breakdown
 
@@ -259,7 +259,7 @@ The agent may write sentences around the summary. It never changes a number or a
 
 **Report order.** Summary (with the inflection point and, with several channels, the patterns they share) → Next video ideas (R7) → What to learn (Keep) → Change to stand apart → What not to copy → Evidence → Video teardown, including Visual style (R6) → Title check (R5) → Not measured: a few lines at the end, each with its reason and how to unlock it.
 
-**Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1).
+**Several channels.** With one reference channel, the summary says that its patterns are that channel's style and suggests adding 2–4 channels of the same niche; with several, the summary leads with patterns "seen in N of M channels" (R1). On `channel` today, that lead-in is the Markdown and JSON for two or more channels. One channel's Markdown, JSON and HTML are unchanged, so they do not include that suggestion. Saved HTML is still one channel per file and does not hold the side-by-side table.
 
 ### R9. Your channel next to the reference
 
@@ -277,7 +277,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 
 | Surface | What it is |
 | --- | --- |
-| CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1 only), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain [signal]` (prints how each signal is computed and the thresholds it uses), `setup` (optional: the first run checks the machine by itself) |
+| CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1: up to 5, repeat `--from` or several arguments; with two or more, Markdown and JSON lead with one column per channel and "seen in N of M channels"; a pattern is listed only when it passes in at least 2 channels; a repeated channel id is rejected; one channel is unchanged; saved HTML is one channel per file), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain [signal]` (prints how each signal is computed and the thresholds it uses), `setup` (optional: the first run checks the machine by itself) |
 | MCP server | `npx -y unbox-channel mcp`. Read-only tools: `teardown_channel`, `break_down_channel`, `teardown_video`, `check_differentiation`, `explain_signal` |
 | Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording) |
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server |
@@ -419,6 +419,6 @@ Sources (checked 2026-12-07): vidIQ Outliers help page, 1of10 blog, OutlierKit c
 19. **Viewer comment themes (R10).** Added to v0.1 on 2026-12-07.
 20. **Thumbnail patterns of top videos (R11).** Added to v0.1 on 2026-12-07.
 21. **"What not to copy" as its own part of R3.** Decided 2026-12-07: the reference channel's signature elements (repeated opening and closing lines, series names, characters and mascots, logo, name and handle, distinctive thumbnail style or layout) are listed apart from "Change".
-22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests.
+22. **Channels per run and input.** Decided 2026-12-07: several channels are compared in the summary when there are 2 or more; input is a handle, channel ID, channel link or video link, several at once. Limit: 5 channels per run (confirmed by the maintainer), because each channel adds about 10 videos of spaced requests. On `channel`, a pattern is listed in that summary only when it passes that signal's own rule in at least 2 channels; the same channel id given more than once is rejected after the inputs resolve; two channels that only share a display title still compare, and the column header names the channel id; saved HTML stays one channel per file.
 23. **Title check output (R5).** Decided 2026-12-07: similarity as a percentage with the matching video, the measured title traits the draft follows, and 2–3 directions to stand apart, never a rewritten title; Unslop as an optional deeper check.
 24. **Chat summary inside agents (R8).** Decided by the maintainer on 2026-12-07. The summary in an agent chat is a fixed output of Unbox with one format per surface: a terminal screen, a card in chat apps that show MCP Apps results (Markdown otherwise), and Markdown in editor agents. The agent writes no number of its own. Mock on a fictional channel; issue #41.
