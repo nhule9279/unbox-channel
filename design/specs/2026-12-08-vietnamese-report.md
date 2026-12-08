@@ -80,7 +80,7 @@ The existing print rule `details > * { display: block }` must not reveal the hid
 
 Content-Security-Policy stays `default-src 'none'; style-src 'unsafe-inline'`. The radios, labels and CSS make no request. Inline SVG stays inline. The hostile-title escape test applies to both blocks: one `esc` function, both copies.
 
-The timeline SVG is drawn twice, once per language, with the same points. The data table is drawn twice, with translated headers and the same cells. Repeating YouTube titles is expected. The HTML spec's size target still applies to this bilingual file: under 1 MB. The check is test 11 below. If the file is over 1 MB, the implementation pull request states the size in bytes. It does not add a script, and it does not drop a language, to get under the target.
+The timeline SVG is drawn twice, once per language, with the same points. The data table is drawn twice, with translated headers and the same cells. Repeating YouTube titles is expected. The HTML spec writes its size target as under 1 MB for 5 channels of 500 videos. Test 11 below is stricter than that sentence: one bilingual file stays under 1 MB. If the file is over 1 MB, the implementation pull request states the size in bytes. It does not add a script, and it does not drop a language, to get under the target.
 
 ## Where the Vietnamese sentences come from
 
@@ -176,13 +176,23 @@ The same template id, the same numbers, `(provisional)` kept where the English t
 |---|---|
 | H1 | {n} trên {m} kênh có điểm chung này: {phrase} |
 | H2 | Mức thường ngày của kênh này tăng khoảng {rise}× quanh {where} và giữ ở mức đó (provisional) |
-| H3 | {a} trên {b} video đứng xa nhất so với mức thường ngày của kênh {phrase}, so với {c} trên {d} video còn lại (provisional) |
+| H3 | Trong {b} video đứng xa nhất so với mức thường ngày của kênh, {a} video {phrase}, so với {c} trên {d} video còn lại (provisional) |
 | H4 | {phrase}, thấy ở {n} trên {m} video đã đọc · mức lặp lại cao (provisional) |
 | H5 | {n} trên {m} tiêu đề dùng cùng một khung tiêu đề: "{pattern}" |
 | H6 | Chưa thấy mẫu rõ: {m} video dài, {k} video từ {ratio}× trở lên (provisional) |
 | H7 | Chưa thấy mẫu rõ: {reason} |
 
 `{where}` is `đăng {position} trên {of}`, plus the same `(YYYY-MM-DD)` when the English has a date. `{pattern}` and `{phrase}` follow the rules above. Recurrence words, for H4 and for a later Keep line that carries one: high → cao, medium → vừa, low → thấp, next to the count, as now.
+
+H3 names the videos that have the trait. `{phrase}` follows `{a} video`, so the reader hears that those videos have it. The same digits as the English sentence, and `(provisional)` where the English template prints it.
+
+A title trait, `words-short`, with the digits the English sentence would print as 3, 5, 1 and 8:
+
+"Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video có tiêu đề từ 6 từ trở xuống, so với 1 trên 8 video còn lại (provisional)"
+
+A length trait, `length-below-q25`, with those same digits:
+
+"Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video ngắn hơn khoảng ba phần tư số video của kênh, so với 1 trên 8 video còn lại (provisional)"
 
 ### Cadence and key figures
 
@@ -286,8 +296,8 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 | caps-word | Có chữ viết hoa | có chữ viết hoa trong tiêu đề |
 | brackets | Có ngoặc | có ngoặc trong tiêu đề |
 | colon-or-dash | Có dấu hai chấm hoặc gạch ngang | có dấu hai chấm hoặc gạch ngang trong tiêu đề |
-| length-above-median | Dài hơn độ dài đứng giữa của kênh | Dài hơn độ dài đứng giữa của kênh |
-| length-below-q25 | Ngắn hơn khoảng ba phần tư số video của kênh | Ngắn hơn khoảng ba phần tư số video của kênh |
+| length-above-median | Dài hơn độ dài đứng giữa của kênh | dài hơn độ dài đứng giữa của kênh |
+| length-below-q25 | Ngắn hơn khoảng ba phần tư số video của kênh | ngắn hơn khoảng ba phần tư số video của kênh |
 | thumb-bright | Thumbnail sáng hơn mức thường của kênh | có thumbnail sáng hơn mức thường của kênh |
 | thumb-dark | Thumbnail tối hơn mức thường của kênh | có thumbnail tối hơn mức thường của kênh |
 | thumb-contrast | Thumbnail tương phản cao so với kênh này | có thumbnail tương phản cao so với kênh này |
@@ -301,7 +311,7 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 
 `{name}` on a hue is `tối` for `dark`, `xám nhạt` for `light grey`, and the degree range unchanged. `{token}` is the English agent label. `{name}` on a topic and `{pattern}` on a frame stay as published or as computed. A family id stays the id.
 
-`length-above-median` uses one phrase in both columns. "Độ dài đứng giữa" means the median: the middle length when the lengths are lined up. `length-below-q25` uses one phrase in both columns. "Ngắn hơn khoảng ba phần tư số video của kênh" means shorter than the channel's 25th percentile length.
+The Keep or Change label keeps the capital: "Dài hơn độ dài đứng giữa của kênh" and "Ngắn hơn khoảng ba phần tư số video của kênh". The H3 phrase is those same words with a lowercase first letter, so it continues "{a} video {phrase}". "Độ dài đứng giữa" means the median: the middle length when the lengths are lined up. "Ngắn hơn khoảng ba phần tư số video của kênh" means shorter than the channel's 25th percentile length.
 
 The share card's own strings ("What I learned from a channel in my niche", "My angle", "Run a breakdown first", "Nothing found yet", "Change to stand apart", the card footer) are not given Vietnamese here, because the card stays English.
 
@@ -461,9 +471,9 @@ On fictional fixtures, not in this pull request:
 6. A Keep line from a known trait id uses the glossary phrase. A fixture that emits an id missing from the glossary fails.
 7. The `not-english` line is still about titles, in both languages.
 8. Same snapshot and same `--lang` produce byte-identical HTML. The locale is not consulted.
-9. The hidden language is not shown under the print stylesheet.
+9. The hidden language is not shown in print. The test reads the print stylesheet, including the two `display: none` rules with `!important`. Reading only the screen CSS does not pass this test.
 10. Weekday names. A fictional fixture dates uploads on a known UTC weekday. The English name and the Vietnamese name both come from that date's `getUTCDay()` index (0 Sunday through 6 Saturday), and the Vietnamese name is the glossary row for that index. The machine locale is not used.
-11. Size. The bilingual HTML is measured against the HTML spec's target of under 1 MB. The fixtures are the fictional ones that spec's tests name, `examples/channels/flat-channel.json` and `examples/channels/small-channel.json`, and a fictional channel of 500 long-form videos built in the test the same way `test/report.test.ts` builds a channel. The HTML spec states the target for a report of that size. No 500-video file is committed. One HTML file is one channel, so the check is one bilingual file for that 500-video channel, not five files. If a file is over 1 MB, the implementation pull request states the size in bytes. It does not add a script and does not drop a language.
+11. Size. The HTML spec writes the target as under 1 MB for 5 channels of 500 videos. This check is stricter than that sentence, and it does not loosen it. It measures one bilingual HTML file, and that file must stay under 1 MB. The fixtures are the fictional ones that spec's tests name, `examples/channels/flat-channel.json` and `examples/channels/small-channel.json`, and a fictional channel of 500 long-form videos built in the test the same way `test/report.test.ts` builds a channel. No 500-video file is committed. One HTML file is one channel, so the measured file is one bilingual file for that 500-video channel. If a file is over 1 MB, the implementation pull request states the size in bytes. It does not add a script and does not drop a language.
 12. Evidence. In the Vietnamese block, a line's `<details>` uses "và còn {n} nữa" when the English list says "and {n} more", and the same title and the same ratio digits. The Vietnamese block contains the heading "Bằng chứng" and "Nhiều lượt xem nhất", and does not contain the English heading "Most viewed". The English block still contains "Most viewed".
 
 ## Open questions
