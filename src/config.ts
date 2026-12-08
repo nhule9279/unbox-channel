@@ -32,6 +32,17 @@ export const BREAKDOWN_LINES = {
   provisional: true,
 } as const;
 
+/**
+ * Short evidence quotes (principle 8; spec: design/specs/2026-12-08-quote-cap.md).
+ * These are the principle 8 cap, not a calibrated threshold.
+ * Changing a number is a new spec, not a calibration run.
+ */
+export const QUOTE_CAP = {
+  maxWords: 25,
+  maxQuotes: 5,
+  maxShare: 0.10,
+} as const;
+
 /** Views relative to the channel's usual level (spec: design/specs/2026-12-07-usual-level-ratio.md). */
 export const USUAL_LEVEL = {
   /** Most neighbours taken on each side of a video, by upload order. */
