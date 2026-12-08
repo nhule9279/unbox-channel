@@ -1,7 +1,7 @@
-import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -103,6 +103,19 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Quote cap of principle 8: one sentence of at most ${QUOTE_CAP.maxWords} words, at most ${QUOTE_CAP.maxQuotes} quotes per video, and at most ${QUOTE_CAP.maxShare.toFixed(2)} of that video's transcript words. This is the cap, not a calibrated threshold.`,
     `Change lines and what-not-to-copy lines name a policy section and an evidence level. A title frame uses the title-forms share of ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles. A thumbnail family uses the thumbnail share of ${TH.familyChangeShare * 100}% of measured thumbnails, and thumbnails are measured only with at least ${TH.minMeasured}. Other change rows need at least half of the readable videos. One channel is not a trend. Series names are not measured. This breakdown does not take --mine and does not read preview frames.`,
     "The function does not read pages, the cache or the clock, and it does not call a model. The command reads the selected videos' transcripts after the list, with the existing reader, one video at a time, and stops when YouTube refuses. --confirm prints the list and exits before that read. The JSON file is breakdowns/<channel id>.json in the cache directory, and it contains no transcript.",
+  ].join("\n"),
+  "video-teardown": [
+    "Video teardown: hook, structure and pace for one video. Correlation, not cause. Counts are counts.",
+    `Hook: the first ${VIDEO_TEARDOWN.hookSeconds} seconds. A segment counts when its start is a finite number strictly below ${VIDEO_TEARDOWN.hookSeconds}. The whole segment counts. A start of exactly ${VIDEO_TEARDOWN.hookSeconds} is outside. A missing start is outside. The function does not split a segment.`,
+    "A question is a sentence from sentences() that ends with ?. You/your counts words() tokens equal to you or your. A number in the hook is a words() token that starts with a digit.",
+    "With no segment in that window, and with a duration, the hook is the words whose index share is below the hook length divided by the duration, labelled estimated from word count. A question counts only when the whole sentence is inside that cut. No speaking rate is assumed. With no timestamps and no duration, the hook is not measured.",
+    "The main question's second is the read start of the beat the caller named main question. The function does not choose which question that is.",
+    "Structure: one row per kept beat, in the caller's order. The accepted names are opening, main question, body, turn and ending, one of each. A position with no read time is startWord divided by the transcript's words, labelled estimated from word count. A timestamp is that share times the duration when the duration is known.",
+    "A beat ends at the next kept beat's start, or at the duration for the last beat. A read start and an estimated next start do not make a length in seconds. Length is reported for body and ending. Words per minute need a measured length in seconds. Questions per 1,000 words and you/your per 1,000 words are counted on each kept beat.",
+    "A late turn is not measured: no share is defined. The turn's own share is still printed. The wording examples from the breakdown are not encoded as cuts.",
+    `Against the channel: the median of other videos of the same channel, when at least ${VIDEO_TEARDOWN.minCompared} of them already have analysis results for that field. This video is not part of its own median. Below that floor, only this video's numbers. The ${VIDEO_TEARDOWN.hookSeconds}-second hook and the floor of ${VIDEO_TEARDOWN.minCompared} are the numbers R4 and section 9 state. They are not a calibrated threshold.`,
+    "Quotes come only from selectQuotes. The function does not set a second cap. When the hook was placed by word count, that candidate is omitted. A beat with no read time is passed with a null start. An estimated second is not passed. No video id: the counts are still computed, and no quote is attached.",
+    "The function does not read pages, the cache or the clock, and it does not call a model. The command reads one video with the existing reader and stops when YouTube refuses. Saved number files hold no transcript and no quote text. They stay until the next run of that video overwrites them.",
   ].join("\n"),
 };
 

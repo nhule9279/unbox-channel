@@ -43,6 +43,16 @@ export const QUOTE_CAP = {
   maxShare: 0.10,
 } as const;
 
+/**
+ * Video teardown (R4; spec: design/specs/2026-12-09-video-teardown.md).
+ * hookSeconds is the first 30 seconds R4 states. minCompared is section 9's floor of 5 other videos.
+ * Neither is a calibrated threshold. provisional is not set.
+ */
+export const VIDEO_TEARDOWN = {
+  hookSeconds: 30,
+  minCompared: 5,
+} as const;
+
 /** Views relative to the channel's usual level (spec: design/specs/2026-12-07-usual-level-ratio.md). */
 export const USUAL_LEVEL = {
   /** Most neighbours taken on each side of a video, by upload order. */
