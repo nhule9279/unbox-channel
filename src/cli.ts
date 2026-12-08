@@ -20,8 +20,8 @@ import { VERSION } from "./version.ts";
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <channel...> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
-  unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel --version
@@ -29,6 +29,7 @@ Usage:
 Options:
   --json      Print JSON instead of Markdown.
   --top <n>   How many most viewed and newest videos to list (default 5).
+  --lang en|vi  Which language is checked when the HTML report opens (default en). Both languages are in the one file.
   --html <file>  Also write a copy of the HTML report to this file.
               With several channels, one copy per channel: the channel id is added before the extension.
   --thumbnail-labels <file.json>  What each thumbnail shows, labelled by an agent: {"<video id>": ["face", ...]}.
@@ -57,6 +58,7 @@ async function main(argv: string[]): Promise<number> {
       from: { type: "string", multiple: true },
       json: { type: "boolean", default: false },
       top: { type: "string" },
+      lang: { type: "string" },
       html: { type: "string" },
       angle: { type: "string" },
       "show-name": { type: "boolean", default: false },
@@ -85,6 +87,11 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
   }
+  if (values.lang !== undefined && values.lang !== "en" && values.lang !== "vi") {
+    process.stderr.write(`--lang must be en or vi, got "${values.lang}".\n`);
+    return 2;
+  }
+  const lang = values.lang === "vi" ? "vi" : "en";
   if (files.length > 0 && refs.length > 0) {
     process.stderr.write("Give channels as arguments, or as --from files, not both.\n");
     return 2;
@@ -132,7 +139,7 @@ async function main(argv: string[]): Promise<number> {
     const markdown = renderMarkdown(first);
     process.stdout.write(values.json ? JSON.stringify(first, null, 2) + "\n" : markdown);
     const report = buildReport(first);
-    const saved = saveReport(report, renderHtml(report, { markdown }), values.html ? { copyTo: values.html } : {});
+    const saved = saveReport(report, renderHtml(report, { markdown, lang }), values.html ? { copyTo: values.html } : {});
     process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
     return 0;
   }
@@ -141,7 +148,7 @@ async function main(argv: string[]): Promise<number> {
   for (const teardown of teardowns) {
     const own = renderMarkdown(teardown);
     const report = buildReport(teardown);
-    const saved = saveReport(report, renderHtml(report, { markdown: own }), values.html ? { copyTo: htmlCopy(values.html, teardown.channel.id) } : {});
+    const saved = saveReport(report, renderHtml(report, { markdown: own, lang }), values.html ? { copyTo: htmlCopy(values.html, teardown.channel.id) } : {});
     process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   }
   return 0;
