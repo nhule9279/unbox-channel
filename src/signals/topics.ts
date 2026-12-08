@@ -46,9 +46,9 @@ export const GENERIC_WORDS = new Set(
     .filter(Boolean),
 );
 
-/** Words kept as keywords: no stopwords, no generic words, no numbers, no words of 2 letters or fewer. */
+/** Words kept as keywords: no stopwords, no generic words, no numbers, no words shorter than TOPICS.minKeywordLetters. */
 function contentWords(text: string): string[] {
-  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w) && w.length > 2);
+  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w) && w.length >= TOPICS.minKeywordLetters);
 }
 
 /** Extract keywords from title and description according to spec rules. */

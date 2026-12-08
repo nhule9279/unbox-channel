@@ -1,7 +1,12 @@
 import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
+/** Signals `explain` prints, in this order. Every one has an entry below. */
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "inflection", "report", "topic-groups", "title-forms", "thumbnails"] as const;
+
+export type SignalId = (typeof SIGNALS)[number];
+
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
-export const EXPLAIN: Record<string, string> = {
+export const EXPLAIN: Record<SignalId, string> = {
   "usual-level": [
     "Views relative to the channel's usual level. Unbox estimate · not YouTube data.",
     `Eligible videos: long-form (over ${SHORTS_MAX_SECONDS} seconds), with a public view count, and at least ${U.minAgeDays} days old. In no-key mode an undated video counts as old enough when a newer video in upload order is dated at least ${U.minAgeDays} days ago.`,
@@ -12,7 +17,7 @@ export const EXPLAIN: Record<string, string> = {
   "top-vs-rest": [
     "Top videos vs the rest. Unbox estimate · not YouTube data. Correlation, not cause.",
     `Top videos: measured videos labelled 'outperformer (provisional)' (ratio ${OUTPERFORMER.ratio.toFixed(1)}× or more as printed). The rest: the other measured videos. Videos with no ratio are in neither group. At least ${T.minTop} top videos and ${T.minRest} others are needed.`,
-    `A trait is 'more common among top videos (provisional)' when at least ${T.minTopWithTrait} top videos have it, its share among top videos is at least ${T.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${T.minShuffles} times (or ${T.shufflesPerTrait} times the number of traits tried, whichever is more) with a fixed seed, and Holm's correction at ${T.alpha} is applied across all traits tried.`,
+    `A trait is 'more common among top videos (provisional)' when at least ${T.minTopWithTrait} top videos have it, its share among top videos is at least ${T.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${T.minShuffles} times (or ${T.shufflesPerTrait} times the number of traits tried, whichever is more) with fixed seed ${T.seed}, and Holm's correction (${T.correction}) at ${T.alpha} is applied across all traits tried.`,
     "The report prints how many traits were tried. A trait answered the same for every video is not tried.",
   ].join("\n"),
   length: [
@@ -22,7 +27,7 @@ export const EXPLAIN: Record<string, string> = {
   ].join("\n"),
   inflection: [
     "Inflection point: where the channel's usual level rose clearly and stayed. Unbox estimate · not YouTube data. Provisional until calibration.",
-    `Uses the eligible videos of the usual-level part, oldest first; at least ${I.minEligible} are needed. Level before a position: median views of the ${I.before} videos before it (at least ${I.minLevel} views).`,
+    `Uses the eligible videos of the usual-level part, oldest first; at least ${I.minEligible} are needed. A position needs at least ${I.minBefore} videos before it. Level before a position: median views of the ${I.before} videos before it (at least ${I.minLevel} views).`,
     `A position passes when ${I.heldFor} rolling levels in a row (each the median of ${I.rolling} videos, starting at the position) are at least ${I.minRise}× the level before, and the median of every video from it to the newest is too. Rises only.`,
     "Of consecutive passing positions, the one that best splits views into a low and a high level is kept. With several separate rises, the largest is shown and the others are counted.",
     `Before and after: up to ${I.compareWindow} videos on each side. A trait is listed when its share differs by at least ${I.minChangePoints} points and it is in at least ${I.minChangeVideos} videos on the side where it is more common; at most ${I.maxChanges}. Not tested: correlation, not cause.`,
@@ -30,15 +35,17 @@ export const EXPLAIN: Record<string, string> = {
   ].join("\n"),
   report: [
     "The HTML report: one file, no script, nothing loaded from the network, saved in Unbox's cache folder (path printed); --html <file> writes a copy.",
-    "Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least 30% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.",
-    `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
-    "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
+    `Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.`,
+    `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the ${REPORT.usualLevelNewest} newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
+    `Cadence wording, from that median gap in days: ${REPORT.cadenceDailyMax} or less is Daily; up to ${REPORT.cadenceFewPerWeekMax} is 2–3 a week; ${REPORT.cadenceWeeklyMin} to ${REPORT.cadenceWeeklyMax} is Weekly; ${REPORT.cadenceBiweeklyMin} to ${REPORT.cadenceBiweeklyMax} is Every 2 weeks; ${REPORT.cadenceMonthlyMin} to ${REPORT.cadenceMonthlyMax} is Monthly; any other gap is Every N days. A weekday is named when it holds at least ${Math.round(REPORT.weekdayShare * 100)}% of the dated uploads.`,
+    `The timeline uses dates when at least ${Math.round(REPORT.datedShareForAxis * 100)}% of the plotted videos are dated, and a log scale when the highest views are over ${REPORT.logScaleRatio}× the median usual level.`,
+    `Keep: traits more common among top videos (provisional) until the transcript breakdown exists, at most ${REPORT.maxLines} lines. Change: the title frame (${(TF.changeLineMinShare * 100).toFixed(0)}% or more of titles) and other parts as they land, at most ${REPORT.maxLines} lines. Do this next: only commands this version has, an unlock action first, at most ${REPORT.maxLines} lines.`,
     `Evidence lists at most ${REPORT.maxEvidence} videos per line and says how many more.`,
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
-    `Title keywords: words lowercased, stopwords removed, numbers removed, words of 2 letters or fewer removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
+    `Title keywords: words lowercased, stopwords removed, numbers removed, words shorter than ${TOPICS.minKeywordLetters} letters removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
     `Description keywords: from the first ${TOPICS.descriptionChars} characters of the description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${(TOPICS.descriptionMaxShare * 100).toFixed(0)}% of descriptions.`,
     `Candidate topics: a keyword in at least ${TOPICS.minVideos} videos and in at most ${(TOPICS.maxShare * 100).toFixed(0)}% of the channel's videos.`,
     `Merging: two candidates are merged when their video sets overlap with Jaccard >= ${TOPICS.mergeJaccard}. Merging repeats until no pair passes, comparing candidates by video count descending, then alphabetically.`,
@@ -50,18 +57,30 @@ export const EXPLAIN: Record<string, string> = {
   ].join("\n"),
   "title-forms": [
     "Title traits and repeated title frames.",
-    `Measured on long-form titles (videos over ${SHORTS_MAX_SECONDS} seconds or of unknown duration). Title traits: word count (short: 6 or fewer, long: 11+), number, question, "you/your", capitalized word (not a known acronym), brackets, colon or dash separator.`,
-    `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least 3 tokens and at least one kept content word or one slot.`,
-    `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least 2 titles) become [name]; -ing words (5+ letters, not function words) become [-ing word]; numbers become [number].`,
-    `Language detection: English when at least 15% of a title's words are function words. On non-English channels, only word count, number, brackets and separators are measured; frames still work.`,
-    `Function words are never names. On a channel where at least ${(TF.titleCaseShare * 100).toFixed(0)}% of titles are written in Title Case, a capital says nothing, so no word becomes [name].`,
+    `Measured on long-form titles (videos over ${SHORTS_MAX_SECONDS} seconds or of unknown duration). Title traits: word count (short: ${TF.shortWords} or fewer, long: ${TF.longWords} or more), number, question, "you/your", a capitalized word of ${TF.capsMinLetters} or more letters (not a known acronym), brackets, colon or dash separator. A trait is listed when it is seen in at least ${TF.minSeen} titles.`,
+    `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least ${TF.frameMinTokens} tokens and at least one kept content word or one slot.`,
+    `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least ${TF.properNounMinTitles} titles) become [name]; -ing words (${TF.ingMinLetters}+ letters, not function words) become [-ing word]; numbers become [number].`,
+    `A title is English when at least ${(TF.englishStopwordShare * 100).toFixed(0)}% of its words are function words. The channel is treated as English when at least ${(TF.englishTitleShare * 100).toFixed(0)}% of its titles are. On a channel that is not, only word count, number, brackets and separators are measured; frames still work.`,
+    `Function words are never names. Title Case is a title whose words of ${TF.titleCaseWordLetters} or more letters after the first, function words aside, all start with a capital, with at least ${TF.titleCaseMinWords} such words. On a channel where at least ${(TF.titleCaseShare * 100).toFixed(0)}% of titles are written in Title Case, a capital says nothing, so no word becomes [name].`,
     `Every title trait and every frame is also tried in the top-vs-rest comparison. The most used frame is a Change line in the report when it is in at least ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles.`,
   ].join("\n"),
   thumbnails: [
-    "Thumbnails: numbers measured from each long-form video's public thumbnail (320×180). The picture is kept only in this machine's cache, for 7 days; no report, JSON file or share card contains it.",
+    `Thumbnails: numbers measured from each long-form video's public thumbnail (320×180). The picture is kept only in this machine's cache, for ${TH.cacheDays} days; no report, JSON file or share card contains it.`,
     "Per thumbnail: brightness (mean luma), contrast (spread of luma), the up to 2 dominant colour buckets, the share covered by large text (estimated from edges and contrast, not read), and the share taken by the largest region of one colour.",
+    `Large text is estimated in blocks of ${TH.textBlockSize} pixels: an edge is a luma step over ${TH.textEdgeDiff}, a block needs at least ${TH.textEdgeMin} edges each way, the two luma clusters are at least ${TH.textClusterGap} apart, and a region is kept when it is at least ${TH.textRegionMinBlocks} blocks wide.`,
     `Families: thumbnails whose perceptual hashes differ in at most ${TH.familyMaxDistance} of 64 bits, joined in groups (single linkage); a family needs at least ${TH.familyMinSize}. When the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails, it is a Change line in the report.`,
-    `Traits for the top-vs-rest comparison, relative to the channel: brighter or darker than its median brightness by more than 0.1; contrast above its 75th percentile; each colour bucket seen in at least 3 thumbnails; large text (${TH.textLarge * 100}% of the image or more); one big shape (${TH.bigShape * 100}% or more); each family. At least ${TH.minMeasured} measured thumbnails are needed. A video without a measured thumbnail is left out of these counts.`,
+    `Traits for the top-vs-rest comparison, relative to the channel: brighter or darker than its median brightness by more than ${TH.brightnessMargin}; contrast above its ${TH.contrastQuantile * 100}th percentile; each colour bucket seen in at least ${TH.hueMinCount} thumbnails; large text (${TH.textLarge * 100}% of the image or more); one big shape (${TH.bigShape * 100}% or more); each family. At least ${TH.minMeasured} measured thumbnails are needed. A video without a measured thumbnail is left out of these counts.`,
     "What a thumbnail shows (face, product or object, before/after split, map, arrow or circle, text only, other) is labelled by an agent and given with --thumbnail-labels; lines built from those labels are marked judgment.",
   ].join("\n"),
 };
+
+const isSignal = (id: string): id is SignalId => (SIGNALS as readonly string[]).includes(id);
+
+const formatExplain = (ids: readonly SignalId[]): string => ids.map((id) => `${id}\n${EXPLAIN[id]}`).join("\n\n") + "\n";
+
+/** Text for `explain` with no signal, or for one signal. An unknown name is an error (exit 2). */
+export function explainResult(signal?: string): { status: 0 | 2; stdout: string; stderr: string } {
+  if (signal === undefined) return { status: 0, stdout: formatExplain(SIGNALS), stderr: "" };
+  if (!isSignal(signal)) return { status: 2, stdout: "", stderr: `No signal "${signal}". Signals: ${SIGNALS.join(", ")}.\n` };
+  return { status: 0, stdout: formatExplain([signal]), stderr: "" };
+}

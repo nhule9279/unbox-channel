@@ -1,4 +1,4 @@
-import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
+import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES, USUAL_LEVEL } from "../config.ts";
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { headline, type Headline } from "./headline.ts";
@@ -99,6 +99,16 @@ const DAY = 86_400_000;
 const dateOf = (s: string | undefined) => (s === undefined || Number.isNaN(Date.parse(s)) ? undefined : Date.parse(s));
 const twoSig = (x: number) => Number(x.toPrecision(2)).toLocaleString("en-US");
 
+/** The first cadence band that matches the median gap, in days. Bands that do not match stay "Every N days". */
+function cadenceWording(g: number): string {
+  if (g <= REPORT.cadenceDailyMax) return "Daily";
+  if (g <= REPORT.cadenceFewPerWeekMax) return "2–3 a week";
+  if (g >= REPORT.cadenceWeeklyMin && g <= REPORT.cadenceWeeklyMax) return "Weekly";
+  if (g >= REPORT.cadenceBiweeklyMin && g <= REPORT.cadenceBiweeklyMax) return "Every 2 weeks";
+  if (g >= REPORT.cadenceMonthlyMin && g <= REPORT.cadenceMonthlyMax) return "Monthly";
+  return `Every ${Math.round(g)} days`;
+}
+
 function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: string } {
   // longVideos is newest first; gaps are taken in upload order, oldest first.
   const inOrder = t.longVideos.map((v) => dateOf(v.publishedAt)).reverse();
@@ -108,13 +118,13 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
     return { id: "cadence", notMeasured: `fewer than ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos have an exact date (${dated.length} of ${inOrder.length})` };
   const gaps = uploadGapsDays(inOrder).map((x) => Math.round(x));
   const g = median(gaps)!;
-  const big = g <= 1.5 ? "Daily" : g <= 3.5 ? "2–3 a week" : g >= 6 && g <= 8 ? "Weekly" : g >= 12 && g <= 16 ? "Every 2 weeks" : g >= 27 && g <= 33 ? "Monthly" : `Every ${Math.round(g)} days`;
+  const big = cadenceWording(g);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const byDay = new Map<number, number>();
   for (const d of dated) byDay.set(new Date(d).getUTCDay(), (byDay.get(new Date(d).getUTCDay()) ?? 0) + 1);
   const [topDay, topCount] = [...byDay].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!;
   const same = gaps.filter((x) => x === Math.round(g)).length;
-  const dayPart = topCount >= dated.length / 2 ? `${days[topDay]}s, ` : "";
+  const dayPart = topCount >= dated.length * REPORT.weekdayShare ? `${days[topDay]}s, ` : "";
   return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
 }
 
@@ -139,9 +149,9 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
 
   // Keep: R3 lines when present; before R3, the traits more common among top videos.
   const reported = t.topVsRest.traits.filter((x) => x.reported).sort((a, b) => a.p - b.p || b.differencePoints - a.differencePoints || (a.id < b.id ? -1 : 1));
-  const keep: ReportLine[] = (extras.keep ?? []).slice(0, 3);
+  const keep: ReportLine[] = (extras.keep ?? []).slice(0, REPORT.maxLines);
   if (keep.length === 0)
-    for (const x of reported.slice(0, 3))
+    for (const x of reported.slice(0, REPORT.maxLines))
       keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
 
   // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
@@ -158,7 +168,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const notMeasured: NotMeasuredLine[] = [];
   const nm = (part: string, code: NotMeasuredCode, reason: string) => notMeasured.push({ part, code, reason, unlock: unlock(code, t) });
   if (!u.measured) nm("Views relative to the usual level", /no video has a known date/.test(u.notMeasured ?? "") ? "no-dates" : /no reference time/.test(u.notMeasured ?? "") ? "no-reference-time" : "channel-small", (u.notMeasured ?? "").replace(/^Not measured: /, ""));
-  else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
+  else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under ${USUAL_LEVEL.minAgeDays} days old or of unknown age are not compared yet`);
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
   if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
   if (!t.topics.measured) nm("Topic groups", "channel-small", (t.topics.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, ""));
@@ -173,10 +183,10 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   // Key figures.
   const figures: Report["figures"] = [cad];
   if (u.measured && u.videos.length) {
-    const newest = t.longVideos.map((v) => ratioOf.get(v.id)).filter((x) => x !== undefined).slice(0, 10);
+    const newest = t.longVideos.map((v) => ratioOf.get(v.id)).filter((x) => x !== undefined).slice(0, REPORT.usualLevelNewest);
     const level = median(newest.map((x) => x.usualLevel))!;
     const trend = t.inflection.found ? `rose around upload ${t.inflection.position}` : "no clear inflection";
-    figures.push({ id: "usual-level", big: `~${twoSig(level)}`, small: `usual level of the 10 newest measured videos, ${trend}`, estimate: true });
+    figures.push({ id: "usual-level", big: `~${twoSig(level)}`, small: `usual level of the ${REPORT.usualLevelNewest} newest measured videos, ${trend}`, estimate: true });
     const top = u.videos[0]!;
     figures.push({ id: "highest-ratio", big: `${ratioShown(top.ratio).toFixed(1)}×`, small: `highest ratio: ${top.title}${top.outperformer ? ` · ${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}` : ""}`, estimate: true });
   } else {
@@ -192,9 +202,9 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
       const d = dateOf(v.publishedAt);
       return { id: v.id, title: v.title, views: v.views!, order: i + 1, ...(d !== undefined ? { date: new Date(d).toISOString().slice(0, 10) } : {}), ...(r ? { usualLevel: r.usualLevel, ratio: ratioShown(r.ratio) } : {}), outperformer: r?.outperformer ?? false };
     });
-  const axis = points.length && points.filter((p) => p.date).length >= 0.8 * points.length ? "date" : "order";
+  const axis = points.length && points.filter((p) => p.date).length >= REPORT.datedShareForAxis * points.length ? "date" : "order";
   const usualMedian = median(points.filter((p) => p.usualLevel !== undefined).map((p) => p.usualLevel!));
-  const log = usualMedian !== undefined && Math.max(...points.map((p) => p.views)) > 10 * usualMedian;
+  const log = usualMedian !== undefined && Math.max(...points.map((p) => p.views)) > REPORT.logScaleRatio * usualMedian;
 
   // Do this next: only commands that exist in this version, in the spec's priority order.
   const next: NextStep[] = [];
@@ -221,8 +231,8 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     figures,
     timeline: { axis, points, log, ...(t.inflection.found ? { inflectionAt: t.inflection.videoId! } : {}) },
     keep,
-    change: change.slice(0, 3),
-    next: next.slice(0, 3),
+    change: change.slice(0, REPORT.maxLines),
+    next: next.slice(0, REPORT.maxLines),
     oneChannel: true,
     notMeasured,
     notInThisVersion: ["channel breakdown from transcripts (Keep, Change, What not to copy)", "video teardown", "title check", "next video ideas", "several channels side by side", "your channel next to the reference"],
