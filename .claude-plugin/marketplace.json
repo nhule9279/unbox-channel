@@ -1,8 +1,8 @@
 {
   "name": "unbox",
   "owner": {
-    "name": "nhule9279",
-    "url": "https://github.com/nhule9279"
+    "name": "udify-hq",
+    "url": "https://github.com/udify-hq"
   },
   "description": "Unbox: Channel Teardown, as an installable Claude Code plugin.",
   "plugins": [

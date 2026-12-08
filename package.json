@@ -1,7 +1,7 @@
 {
   "name": "unbox-channel",
   "version": "0.2.0",
-  "mcpName": "io.github.nhule9279/unbox-channel",
+  "mcpName": "io.github.udify-hq/unbox-channel",
   "description": "Unbox: Channel Teardown. Break down a YouTube channel or video from public data, with every number computed by code. Runs locally and needs no paid data provider.",
   "license": "Apache-2.0",
   "type": "module",
@@ -51,11 +51,11 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/nhule9279/unbox-channel.git"
+    "url": "git+https://github.com/udify-hq/unbox-channel.git"
   },
-  "homepage": "https://github.com/nhule9279/unbox-channel#readme",
+  "homepage": "https://github.com/udify-hq/unbox-channel#readme",
   "bugs": {
-    "url": "https://github.com/nhule9279/unbox-channel/issues"
+    "url": "https://github.com/udify-hq/unbox-channel/issues"
   },
   "dependencies": {
     "@jsquash/webp": "^1.5.0",

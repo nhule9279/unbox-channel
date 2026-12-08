@@ -2,7 +2,7 @@
 
 **English** · [Tiếng Việt](docs/readme/README.vi.md)
 
-[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unbox-channel)
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/udify-hq/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unbox-channel)
 
 **Learn from top channels without becoming a copy.**
 
@@ -12,9 +12,9 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. On `main`, ahead of the next release, `explain` prints how each number is computed and the thresholds it uses; `explain <signal>` prints one. `channel` also takes up to 5 channels and, with two or more, leads Markdown and JSON with one column per channel and a summary row "seen in N of M channels". The HTML report on `main` is one file with English and Vietnamese; `--lang en|vi` sets which is checked when the file opens (default `en`). Markdown, JSON, the share card and `explain` stay English. The Markdown on `main` also has an Upload cadence section and the first long-form upload; `explain cadence` prints how that number is computed. This is on `main` and was not in release 0.2.0. On `main`, `unbox-channel mcp` is a read-only MCP server with `teardown_channel` (the same JSON as `channel --json`) and `explain_signal` (the same text as `explain`). It does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` are not on the server. On main, the skills `channel-breakdown` and `video-teardown` only word a result that code returned; they never produce a number. A Claude Code plugin installs those skills with the MCP server. The plugin starts the server with `npx -y github:nhule9279/unbox-channel mcp`, because the published npm package 0.2.0 does not include `mcp`. On `main`, ahead of the next release, `breakdown --from <snapshot.json>` selects up to 5 most-viewed long-form videos from the last 365 days and up to 5 newest long-form videos, with no repeated video id, then prints that list and the transcript sources. It does not read or analyse transcripts. Transcript reading is R2 step 3 and is not on `main`. A live channel argument is refused with an English error. `--drop`, `--add`, `--more` and `--confirm` are accepted. `--confirm` does not pause, because this command does not read transcripts. When the snapshot was not read with an API key, missing exact dates may be read from candidate video pages before the list is printed. That is a date read, not a transcript read. `channel` stays the default command. See [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. On `main`, ahead of the next release, `explain` prints how each number is computed and the thresholds it uses; `explain <signal>` prints one. `channel` also takes up to 5 channels and, with two or more, leads Markdown and JSON with one column per channel and a summary row "seen in N of M channels". The HTML report on `main` is one file with English and Vietnamese; `--lang en|vi` sets which is checked when the file opens (default `en`). Markdown, JSON, the share card and `explain` stay English. The Markdown on `main` also has an Upload cadence section and the first long-form upload; `explain cadence` prints how that number is computed. This is on `main` and was not in release 0.2.0. On `main`, `unbox-channel mcp` is a read-only MCP server with `teardown_channel` (the same JSON as `channel --json`) and `explain_signal` (the same text as `explain`). It does not write the HTML report. `break_down_channel`, `teardown_video` and `check_differentiation` are not on the server. On main, the skills `channel-breakdown` and `video-teardown` only word a result that code returned; they never produce a number. A Claude Code plugin installs those skills with the MCP server. The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`, because the published npm package 0.2.0 does not include `mcp`. On `main`, ahead of the next release, `breakdown --from <snapshot.json>` selects up to 5 most-viewed long-form videos from the last 365 days and up to 5 newest long-form videos, with no repeated video id, then prints that list and the transcript sources. It does not read or analyse transcripts. Transcript reading is R2 step 3 and is not on `main`. A live channel argument is refused with an English error. `--drop`, `--add`, `--more` and `--confirm` are accepted. `--confirm` does not pause, because this command does not read transcripts. When the snapshot was not read with an API key, missing exact dates may be read from candidate video pages before the list is printed. That is a date read, not a transcript read. `channel` stays the default command. See [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
-**Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
+**Sister project:** [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
 ## What you get (planned, after 0.2.0)
 
@@ -39,7 +39,7 @@ YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
 Node 22 or later. From a clone, with the invented example channel:
 
 ```bash
-git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
+git clone https://github.com/udify-hq/unbox-channel && cd unbox-channel
 npm install && npm run build
 node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js channel --from examples/channels/outliers-channel.json --from examples/channels/flat-channel.json   # two channels, side by side (on main)
@@ -89,11 +89,11 @@ On main, `unbox-channel mcp` is a read-only MCP server. The tools that exist tod
 The Claude Code plugin installs the skills and the server:
 
 ```text
-/plugin marketplace add nhule9279/unbox-channel
+/plugin marketplace add udify-hq/unbox-channel
 /plugin install unbox-channel@unbox
 ```
 
-The plugin starts the server with `npx -y github:nhule9279/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. The published npm package 0.2.0 does not, so the plugin does not pin `unbox-channel@0.2.0`. See [ROADMAP.md](ROADMAP.md). Inside an agent, the same summary will appear in the chat:
+The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. The published npm package 0.2.0 does not, so the plugin does not pin `unbox-channel@0.2.0`. See [ROADMAP.md](ROADMAP.md). Inside an agent, the same summary will appear in the chat:
 
 ![Mock of the planned Unbox summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/chat-summary.png)
 
@@ -118,7 +118,7 @@ Reading public pages outside the official API is a risk we accept and state open
 
 ## How it is built
 
-TypeScript, Node 22+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+TypeScript, Node 22+. The public-page reader is copied from [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel), a sister tool that checks your own channel against YouTube's repetitive-content policy (see [NOTICE](NOTICE)). Contributions: [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 
 ## Roadmap
 
@@ -146,7 +146,7 @@ vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr and kirbah/mcp-youtube comp
 
 ## Contributing
 
-Got a result you think is wrong? Open a [wrong call report](https://github.com/nhule9279/unbox-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures, always fictional.
+Got a result you think is wrong? Open a [wrong call report](https://github.com/udify-hq/unbox-channel/issues/new?template=wrong-call.md). Confirmed wrong calls become test fixtures, always fictional.
 
 Good places to start are fictional example channels, wording and translations. See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
 

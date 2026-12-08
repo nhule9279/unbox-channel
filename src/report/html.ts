@@ -474,7 +474,7 @@ ${column(cols.next.title, cols.next.sub, "next", nextBody)}
 ${r.oneChannel ? `<p class="small">${vi ? ONE_CHANNEL_VI : "These are this channel's patterns, which may be its own style. Add 2–4 channels of the same niche to see what they share."}</p>` : ""}
 ${vi ? `<section class="section"><h2>Bằng chứng</h2>${evidenceVi(r.teardown)}</section>` : markdown ? `<section class="section"><h2>Evidence</h2><pre>${esc(markdown)}</pre></section>` : ""}
 <section class="section"><h2>Not measured</h2><ul>${notMeasured}</ul></section>
-<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${link("https://github.com/nhule9279/unbox-channel", "Unbox")} ${esc(VERSION)}.</p></footer>`;
+<footer><p>${vi ? FOOTER_VI : FOOTER}</p><p>${vi ? "Bản này chưa có" : "Not in this version yet"}: ${later.map(esc).join(", ")}.</p><p>${vi ? "Làm bằng" : "Made with"} ${link("https://github.com/udify-hq/unbox-channel", "Unbox")} ${esc(VERSION)}.</p></footer>`;
 }
 
 const CSS = `
