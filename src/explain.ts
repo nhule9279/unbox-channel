@@ -1,4 +1,4 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TITLE_FRAMES as TF, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -34,5 +34,12 @@ export const EXPLAIN: Record<string, string> = {
     `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
+  ].join("\n"),
+  "title-forms": [
+    "Title traits and repeated title frames.",
+    `Measured on long-form titles (videos over ${SHORTS_MAX_SECONDS} seconds or of unknown duration). Title traits: word count (short: 6 or fewer, long: 11+), number, question, "you/your", capitalized word (not a known acronym), brackets, colon or dash separator.`,
+    `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least 3 tokens and at least one kept content word or one slot.`,
+    `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least 2 titles) become [name]; -ing words (5+ letters, not function words) become [-ing word]; numbers become [number].`,
+    `Language detection: English when at least 15% of a title's words are function words. On non-English channels, only word count, number, brackets and separators are measured; frames still work.`,
   ].join("\n"),
 };
