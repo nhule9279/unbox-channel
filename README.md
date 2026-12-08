@@ -12,7 +12,7 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. On main after this release, `explain` prints how each number is computed and its thresholds. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
@@ -43,9 +43,11 @@ git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
 npm install && npm run build
 node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js share --angle "My own angle"           # card from the last report (on main)
+node dist/cli.js explain                                # how each number is computed
+node dist/cli.js explain usual-level
 ```
 
-On `main`, `channel` saves a self-contained HTML report (no script, no images) in the cache folder and prints its path; `--html <file>` also writes a copy. Title frames and thumbnail families used across much of the channel appear as "Change" lines. `--thumbnail-labels <file.json>` adds what each thumbnail shows, as labelled by an agent; lines built from those labels are marked "judgment". `share` draws a 1200×630 PNG and a text version about what you learned. It shows no views or ratios, and it hides the other channel's name unless you add `--show-name`.
+On `main`, `channel` saves a self-contained HTML report (no script, no images) in the cache folder and prints its path; `--html <file>` also writes a copy. Title frames and thumbnail families used across much of the channel appear as "Change" lines. `--thumbnail-labels <file.json>` adds what each thumbnail shows, as labelled by an agent; lines built from those labels are marked "judgment". `share` draws a 1200×630 PNG and a text version about what you learned. It shows no views or ratios, and it hides the other channel's name unless you add `--show-name`. `explain` prints how each number is computed and the thresholds it uses; name a signal to print that one.
 
 ## Why you can trust the number
 
@@ -91,11 +93,12 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 
 - [x] 0.1.0: the `channel` command (most viewed and newest long-form videos, views relative to the channel's usual level, sorted, not labelled)
 - [x] 0.2.0: the "outperformer (provisional)" label, top videos vs the rest (length, title forms, topic groups, thumbnails), the HTML report and the share card
+- [x] `explain`: how each number is computed, and its thresholds
 - [ ] Channel teardown: cadence, title forms, topic groups, length, several channels side by side
 - [ ] Channel breakdown of 10 videos: keep, change to stand apart, what not to copy
 - [ ] Video teardown: hook, structure, pace, visual style
 - [ ] Differentiation check for draft titles, next video ideas, your channel next to theirs
-- [ ] HTML report, chat summary inside agents, `explain`, MCP server, skills and a Claude Code plugin
+- [ ] HTML report, chat summary inside agents, MCP server, skills and a Claude Code plugin
 - [ ] Calibration on more real channels, then the 0.3 release
 
 ## Prior art

@@ -13,6 +13,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
   - **R3 (part, before the breakdown):** the channel's own title frame (30% or more of titles) and thumbnail family (50% or more) as "Change" lines.
   - **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
   - **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
+- **On main after 0.2.0:** `explain [signal]` prints how each number is computed and the thresholds in `src/config.ts`. No threshold value changed. Not a release yet.
 
 ## Now
 
@@ -33,7 +34,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 - **R9 Your channel next to the reference** (`--mine`).
 - **R7 Next video ideas:** up to 3 directions (topic, title angle, hook type) from measured evidence.
 - **R10 Viewer comment themes** and **R11 thumbnail patterns**, top videos vs the rest.
-- **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
+- **Surfaces:** MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin. (`explain` is on main.)
 - **Calibration** on more channels and niches on the maintainer's machine (removes the "provisional" marks it supports), then the 0.3 release.
 
 ## Later
