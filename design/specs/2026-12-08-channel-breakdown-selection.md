@@ -28,6 +28,8 @@ Newest is not limited to the window. R2 puts the window on the most-viewed group
 
 Which group keeps a duplicated video is decision 1. Long-form, including a video whose length is unknown, is decision 2. Equal view counts are decision 5.
 
+A no-key snapshot built the way `channel` builds it already has lengths for the uploads it could read. `parseUploads` in `src/ingest/uploads.ts` sets `durationSeconds` from the playlist's duration badge. `mergeUploads` in `src/ingest/youtube.ts` copies that length onto a feed video that has none, and appends the older uploads with their lengths. The YouTube Data API sets length from `contentDetails.duration`. `enrichSample` fills a length that is still missing, from the video page. A length is unknown only when none of those sources had one: a badge that did not parse, a feed-only snapshot (`source: "rss"`), or a fixture that omits it. Decision 2 is about that remainder. Option A does not drop a video whose playlist badge was read.
+
 Livestreams and premieres are not told apart. The reader cannot separate them, and R2 does not say to leave them out. A long-form one can be selected. The printed list says so in its own sentence, under Wording.
 
 ## The pure function
@@ -68,9 +70,9 @@ The issue requires this case. Quotas are not filled by repeating a video, and no
 
 When the channel has fewer than 10 long-form videos, ten distinct videos cannot be selected. The printed list is the ones the two groups keep, each once, and `shortfall` is:
 
-`4 long-form videos, so the list has 4.`
+`Fewer than 10 long-form videos: 4 on the channel, 4 in this list.`
 
-The first number is the long-form count. The second is the number of ids in `order`. Under the recommendations, a channel of 5 or fewer includes every long-form video once: the second group can still hold whatever the first group did not take. From 6 to 9, the second number is lower when the 12-month group is so small that five newest videos do not cover the rest. Seven long-form videos of which one is inside the window give `7 long-form videos, so the list has 6.` The group that is built second runs out first. Which group that is follows decision 1. The list is still printed. The R1 minimum says lists are still printed below 10 long-form videos, and R2 does not say to hide a short selection.
+The first number is the long-form count. The second is the number of ids in `order`. The line says "fewer than 10" so a list that contains every long-form video is still named as under the count R2 asks for. Under the recommendations, a channel of 5 or fewer includes every long-form video once: the second group can still hold whatever the first group did not take. From 6 to 9, the second number is lower when the 12-month group is so small that five newest videos do not cover the rest. Seven long-form videos of which one is inside the window give `Fewer than 10 long-form videos: 7 on the channel, 6 in this list.` The group that is built second runs out first. Which group that is follows decision 1. The list is still printed. The R1 minimum says lists are still printed below 10 long-form videos, and R2 does not say to hide a short selection.
 
 A channel with 10 or more long-form videos does not get `shortfall`, even when the 12-month group is empty because every dated video is outside the window. That case is `windowNote`. The newest group still holds up to 5.
 
@@ -114,11 +116,17 @@ The user can also ask an agent to drop or add. The agent re-runs these flags. It
 
 The list identifies videos. A public title is shown for that, and for nothing else (CONTRIBUTING rule 4). No transcript quote, no description quote, no image.
 
-Fixed lines:
+Fixed lines, on every print:
 
-`Selected for a breakdown. Public view counts, highest first inside the last 12 months, then the newest. No claim about why a video was watched.`
+`Selected for a breakdown. No claim about why a video was watched.`
 
 `Livestreams and premieres are not told apart. A long-form one can be selected.`
+
+One further line, and only one of these:
+
+- The most-viewed group has at least one video: `Most viewed in the last 12 months, by public view count, then the newest.`
+- The window was applied and that group is empty: the `windowNote` sentence. It is not the "by public view count" line.
+- `windowNotMeasured` is set: that sentence. It is not the "by public view count" line. The newest group is still listed under its own heading.
 
 `Transcript sources, in this order, and only after this list is printed: a file you provide; this machine's cache from the last 7 days; a public caption track; the transcript panel in Chrome.`
 
@@ -180,7 +188,7 @@ Printed positions 1–5 are the most-viewed group. Positions 6–10 are the newe
 
 The same snapshot with every `publishedAt` removed: the 12-month group is empty, `windowNotMeasured` is the no-dates sentence with N = 10, and the newest group is fict0000001 through fict0000005. `fictOld` is not given a date.
 
-Three long-form videos, all inside the window: the unique list has 3, `shortfall` is `3 long-form videos, so the list has 3.`, and no id is repeated to fill a quota. Under the recommendations those three are all in the most-viewed group, and the newest group is empty because each of them was already taken.
+Three long-form videos, all inside the window: the unique list has 3, `shortfall` is `Fewer than 10 long-form videos: 3 on the channel, 3 in this list.`, and no id is repeated to fill a quota. Under the recommendations those three are all in the most-viewed group, and the newest group is empty because each of them was already taken. The "by public view count" line is printed, because that group has videos. The same three with every date removed print `windowNotMeasured` and do not print the "by public view count" line.
 
 ## Files
 
@@ -205,7 +213,7 @@ Each one is a test on a fictional fixture. Where the expected value depends on a
 6. **No reference time.** The 12-month group is not selected. `windowNotMeasured` is the sentence above. The newest group is unchanged. No clock is read: two calls with no `now` and no `fetchedAt` match, and a different `now` can change only the 12-month group.
 7. **Nothing is read before the list.** A recording reader is not called by the selection, the flag adjustment, or the print. The printed text contains the video ids and the four transcript sources, and it contains them before any later read on this path would start.
 8. **Flags.** `--drop 4` on the illustration removes fict0000005 and does not read. `--add` of an id already selected does not produce a second row. `--more` adds only videos that are not already selected, in the order from decision 7, and stops at the end of the channel without inventing ids.
-9. **Wording.** The print has the fixed lines, has none of the banned words, does not predict views or revenue, does not carry "Unbox estimate · not YouTube data", and does not carry a provisional mark. Titles appear as identification. No transcript text and no description longer than a title appear.
+9. **Wording.** The print has the fixed lines, has none of the banned words, does not predict views or revenue, does not carry "Unbox estimate · not YouTube data", and does not carry a provisional mark. Titles appear as identification. No transcript text and no description longer than a title appear. When `windowNotMeasured` is set, the print contains that sentence and does not contain "by public view count". When the most-viewed group has at least one video, the print contains "by public view count". A channel under 10 long-form videos prints "Fewer than 10 long-form videos".
 10. **Determinism.** The same snapshot, `now`, and flags give the same JSON, including `order`.
 11. **Not the enrich sample.** `sampleVideos` is a different function: it has no 12-month window, it sorts missing dates as oldest, and it fills newest before most viewed. A fixture where those rules would pick different ids must not be passed through `sampleVideos` for this selection. This spec does not change `sampleVideos`.
 12. **Quiet when the window excludes everyone.** Ten or more long-form videos, every one dated and older than the window. The 12-month group is empty, `windowNote` gives K as 0 and the dated count, `shortfall` is absent, and the newest group still holds 5. No ratio is computed to pull a video back in.
@@ -219,10 +227,11 @@ These are open. The docs state the requirement and leave the choice. Each recomm
    - Option B. Build the 5 newest first. The most-viewed group skips those ids and takes the next most viewed inside the window.
    - Recommendation: A. R2 item 4 names "next top in 12 months, then next newest", so the most-viewed group is the one that keeps the video.
 
-2. **A video with no known length.** Needs the maintainer's decision. R2 says "long-form only". The PRD's explicit long-form line, on first upload, is a known length over 180 seconds (`SHORTS_MAX_SECONDS`). The teardown's current long-form list, and title forms, also include an unknown length. A known length of 180 seconds or less is a Short either way.
+2. **A video with no known length.** Needs the maintainer's decision. R2 says "long-form only". The PRD's explicit long-form line, on first upload, is a known length over 180 seconds (`SHORTS_MAX_SECONDS`). The teardown's current long-form list, title forms, topic groups and thumbnail measures also include an unknown length. A known length of 180 seconds or less is a Short either way.
+   - Lengths a no-key snapshot already has are described above, under What is selected. The playlist badge is the usual source. Option A leaves out only a video that still has no length after that.
    - Option A. Known length over 180 seconds only. Unknown length is left out and counted in `leftOut.unknownLength`.
-   - Option B. The teardown's current list: everything that is not a known Short, so an unknown length can be selected.
-   - Recommendation: A. An unknown length can be a Short whose length was not read. Leaving it out matches the first-upload definition and keeps a Short out of the transcript set. The R1 lists in `teardown.ts` stay as they are.
+   - Option B. The teardown's current list: everything that is not a known Short, so an unknown length can be selected. This matches title forms, topic groups and thumbnail measures.
+   - Recommendation: A. An unknown length can be a Short whose badge was not read. Leaving it out matches the first-upload definition and keeps that video out of the transcript set. A normal no-key channel, with playlist badges, is still selected. The R1 lists in `teardown.ts` stay as they are. Decision 6's page walk is not required to learn the length. A page that is read for a date may fill a missing length, because `enrichSample` already does that, and the function then sees the length. The walk is not extended for length alone.
 
 3. **How long "the last 12 months" is.** Needs the maintainer's decision. The window always ends at the reference time. The PRD does not say how far back, or whether the first instant counts.
    - Option A. 365 days of 86,400,000 ms. The start instant is inside. A video dated exactly 365 days before the reference time is inside. A video one millisecond older is outside.
