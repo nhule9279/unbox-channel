@@ -32,8 +32,8 @@ export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10
 /** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
 export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3 } as const;
 
-/** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). */
-export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12 } as const;
+/** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). minLongForm is the channel teardown minimum; minRatios is how many ratios a group needs before a median or an outperformer count is shown. */
+export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10 } as const;
 
 /** Thumbnail patterns (spec: design/specs/2026-12-07-thumbnail-patterns.md). */
 export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7 } as const;

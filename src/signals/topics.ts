@@ -1,4 +1,4 @@
-import { SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
+import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
 import { median } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
@@ -24,7 +24,14 @@ export interface TopicGroups {
   measured: boolean;
   groups: TopicGroup[];
   other: number;
+  /** Outperformer counts use OUTPERFORMER.ratio and must be labelled provisional while this is true. */
+  provisional: boolean;
   notMeasured?: string;
+}
+
+/** Words kept as keywords: no stopwords, no numbers, no words of 2 letters or fewer. */
+function contentWords(text: string): string[] {
+  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !/^\d+$/.test(w) && w.length > 2);
 }
 
 /** Extract keywords from title and description according to spec rules. */
@@ -39,13 +46,7 @@ function extractKeywords(
 ): Set<string> {
   const result = new Set<string>();
 
-  // Title keywords: lowercase, no stopwords, no numbers, no short words
-  const titleWords = words(title.toLowerCase()).filter((w) => {
-    if (STOPWORDS.has(w)) return false;
-    if (/^\d+$/.test(w)) return false;
-    if (w.length <= 2) return false;
-    return true;
-  });
+  const titleWords = contentWords(title);
 
   // Handle plurals by checking against all words in the channel
   for (const w of titleWords) {
@@ -60,13 +61,7 @@ function extractKeywords(
 
   // Description keywords: first 300 chars only
   if (description) {
-    const descChars = description.slice(0, cfg.descriptionChars);
-    const descWords = words(descChars.toLowerCase()).filter((w) => {
-      if (STOPWORDS.has(w)) return false;
-      if (/^\d+$/.test(w)) return false;
-      if (w.length <= 2) return false;
-      return true;
-    });
+    const descWords = contentWords(description.slice(0, cfg.descriptionChars));
 
     for (const w of descWords) {
       // Must be a title keyword somewhere in the channel
@@ -95,7 +90,7 @@ function jaccard(a: Set<string>, b: Set<string>): number {
 }
 
 export function notMeasuredTopicGroups(reason: string): TopicGroups {
-  return { measured: false, groups: [], other: 0, notMeasured: reason };
+  return { measured: false, groups: [], other: 0, provisional: OUTPERFORMER.provisional, notMeasured: reason };
 }
 
 interface TopicGroupsOptions {
@@ -115,10 +110,9 @@ export function topicGroups(
     (v) => v.durationSeconds === undefined || v.durationSeconds > SHORTS_MAX_SECONDS,
   );
 
-  // Minimum check
-  if (longFormVideos.length < 10) {
+  if (longFormVideos.length < cfg.minLongForm) {
     return notMeasuredTopicGroups(
-      `Not measured: ${longFormVideos.length} long-form videos, 10 needed.`,
+      `Not measured: ${longFormVideos.length} long-form videos, ${cfg.minLongForm} needed.`,
     );
   }
 
@@ -128,12 +122,7 @@ export function topicGroups(
 
   // Collect all words from all titles first
   for (const video of longFormVideos) {
-    const titleWords = words(video.title.toLowerCase()).filter((w) => {
-      if (STOPWORDS.has(w)) return false;
-      if (/^\d+$/.test(w)) return false;
-      if (w.length <= 2) return false;
-      return true;
-    });
+    const titleWords = contentWords(video.title);
     titleWords.forEach((w) => allTitleWords.add(w));
   }
 
@@ -153,13 +142,7 @@ export function topicGroups(
   for (const video of longFormVideos) {
 
     if (video.description) {
-      const descChars = video.description.slice(0, cfg.descriptionChars);
-      const descWords = words(descChars.toLowerCase()).filter((w) => {
-        if (STOPWORDS.has(w)) return false;
-        if (/^\d+$/.test(w)) return false;
-        if (w.length <= 2) return false;
-        return true;
-      });
+      const descWords = contentWords(video.description.slice(0, cfg.descriptionChars));
       for (const w of descWords) {
         descriptionWordCounts.set(w, (descriptionWordCounts.get(w) ?? 0) + 1);
       }
@@ -257,16 +240,21 @@ export function topicGroups(
   const groups: TopicGroup[] = [];
 
   for (const topic of topics) {
+    // Collect unassigned videos first
     const topicVideos: string[] = [];
     for (const videoId of topic.videos) {
       if (!assignedVideos.has(videoId)) {
         topicVideos.push(videoId);
-        assignedVideos.add(videoId);
       }
     }
 
-    // Drop groups with fewer than minVideos after assignment
+    // Drop groups with fewer than minVideos; their videos return to the pool
     if (topicVideos.length < cfg.minVideos) continue;
+
+    // Mark videos as assigned only after the length check passes
+    for (const videoId of topicVideos) {
+      assignedVideos.add(videoId);
+    }
 
     // Compute group statistics
     const groupVideoObjs = longFormVideos.filter((v) => topicVideos.includes(v.id));
@@ -275,8 +263,8 @@ export function topicGroups(
 
     const groupRatios = topicVideos.map((id) => ratios.get(id)).filter((r): r is number => r !== undefined);
     const withRatio = groupRatios.length;
-    const medianRatio = withRatio >= 3 ? median(groupRatios) : undefined;
-    const outperformers = groupRatios.filter((r) => r >= 3.0).length;
+    const medianRatio = withRatio >= cfg.minRatios ? median(groupRatios) : undefined;
+    const outperformers = groupRatios.filter((r) => r >= OUTPERFORMER.ratio).length;
 
     // Find newest and oldest by upload order (videos are newest first in snapshot)
     const indices = topicVideos.map((id) => longFormVideos.findIndex((v) => v.id === id));
@@ -294,7 +282,7 @@ export function topicGroups(
       medianViews,
       medianRatio,
       withRatio,
-      outperformers: withRatio >= 3 ? outperformers : undefined,
+      outperformers: withRatio >= cfg.minRatios ? outperformers : undefined,
       newest,
       oldest,
     });
@@ -309,5 +297,6 @@ export function topicGroups(
     measured: true,
     groups,
     other,
+    provisional: OUTPERFORMER.provisional,
   };
 }

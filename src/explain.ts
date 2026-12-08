@@ -39,11 +39,11 @@ export const EXPLAIN: Record<string, string> = {
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
     `Title keywords: words lowercased, stopwords removed, numbers removed, words of 2 letters or fewer removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
-    `Description keywords: from first ${TOPICS.descriptionChars} characters of description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${TOPICS.descriptionMaxShare} (${(TOPICS.descriptionMaxShare * 100).toFixed(0)}%) of descriptions.`,
-    `Candidate topics: keyword in at least ${TOPICS.minVideos} videos and at most ${TOPICS.maxShare} (${(TOPICS.maxShare * 100).toFixed(0)}%) of the channel's videos.`,
+    `Description keywords: from the first ${TOPICS.descriptionChars} characters of the description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${(TOPICS.descriptionMaxShare * 100).toFixed(0)}% of descriptions.`,
+    `Candidate topics: a keyword in at least ${TOPICS.minVideos} videos and in at most ${(TOPICS.maxShare * 100).toFixed(0)}% of the channel's videos.`,
     `Merging: two candidates are merged when their video sets overlap with Jaccard >= ${TOPICS.mergeJaccard}. Merging repeats until no pair passes, comparing candidates by video count descending, then alphabetically.`,
-    `Groups: each video belongs to at most one group. Topics sorted by video count descending, then first keyword alphabetically. Each topic takes videos not yet assigned. Topics left with fewer than ${TOPICS.minVideos} videos are dropped. At most ${TOPICS.maxGroups} groups shown; further groups folded into 'other'.`,
-    `Per group: video count, median views, median ratio (when at least 3 videos have ratios), outperformers (when at least 3 videos have ratios), newest and oldest upload.`,
-    `Minimum: 10 long-form videos needed to measure.`,
+    `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
+    `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
+    `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
   ].join("\n"),
 };

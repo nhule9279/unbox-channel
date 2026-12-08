@@ -2,7 +2,7 @@
 // Spec: design/specs/2026-12-07-topic-groups.md
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { TOPICS } from "../src/config.ts";
+import { OUTPERFORMER, TOPICS } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
 import { topicGroups } from "../src/signals/topics.ts";
 import type { ChannelSnapshot, Video } from "../src/types.ts";
@@ -26,11 +26,17 @@ const channel = (videos: Array<{ title: string; desc?: string; views?: number; r
 });
 
 test("the thresholds are the ones in the approved spec", () => {
-  assert.deepEqual(TOPICS, { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12 });
+  assert.deepEqual(TOPICS, { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10 });
   assert.ok(EXPLAIN["topic-groups"], "explain entry exists");
   assert.match(EXPLAIN["topic-groups"]!, /group/);
-  for (const key of Object.keys(TOPICS)) {
-    assert.match(EXPLAIN["topic-groups"]!, new RegExp(String(TOPICS[key as keyof typeof TOPICS])), key);
+  assert.match(EXPLAIN["topic-groups"]!, /return to the pool/);
+  assert.match(EXPLAIN["topic-groups"]!, /provisional/);
+  assert.match(EXPLAIN["topic-groups"]!, new RegExp(`${OUTPERFORMER.ratio.toFixed(1)}`));
+  assert.doesNotMatch(EXPLAIN["topic-groups"]!, /0\.3 \(30%\)/);
+  for (const key of Object.keys(TOPICS) as Array<keyof typeof TOPICS>) {
+    const value = TOPICS[key];
+    const shown = key === "maxShare" || key === "descriptionMaxShare" ? `${(value * 100).toFixed(0)}%` : String(value);
+    assert.match(EXPLAIN["topic-groups"]!, new RegExp(shown), key);
   }
 });
 
@@ -95,6 +101,40 @@ test("case 4: description confirms - video joins group via description keyword",
   const radioGroup = t.groups.find((g) => g.keywords.includes("radio"));
   assert.ok(radioGroup, "radio group exists");
   assert.ok(radioGroup!.videos.length >= 3, "radio group has at least 3 videos");
+});
+
+test("dropped topic returns its videos to the pool for a later topic", () => {
+  // "alpha" is largest and is assigned first. "beta" overlaps it so only two videos remain
+  // and is dropped. Those two also carry "gamma", which is smaller and comes later, so they
+  // must join the gamma group rather than disappear from both groups and "other".
+  const titles = [
+    "Alpha widget restoration",
+    "Alpha gadget overhaul",
+    "Alpha device teardown",
+    "Alpha module rebuild",
+    "Alpha beta capacitor swap",
+    "Alpha beta inductor winding",
+    "Beta gamma resistor test",
+    "Beta gamma diode check",
+    "Gamma transistor guide",
+    "Soldering iron basics",
+    "Oscilloscope probe tutorial",
+    "Multimeter lead overview",
+    "Workbench layout tour",
+    "Cable crimping practice",
+    "Fuse holder replacement",
+  ];
+  const s = channel(titles.map((title, i) => ({ title, id: `v${i + 1}` })));
+  const t = topicGroups(s, { ratios: new Map() });
+  const alpha = t.groups.find((g) => g.keywords.includes("alpha"));
+  const beta = t.groups.find((g) => g.keywords.includes("beta"));
+  const gamma = t.groups.find((g) => g.keywords.includes("gamma"));
+  assert.ok(alpha, "alpha group is kept");
+  assert.equal(beta, undefined, "beta is dropped: only two of its videos were still free");
+  assert.ok(gamma, "gamma takes the videos beta returned to the pool");
+  assert.ok(gamma!.videos.includes("v7") && gamma!.videos.includes("v8"), "the two leftover beta videos join gamma");
+  const totalGrouped = t.groups.reduce((sum, g) => sum + g.videos.length, 0);
+  assert.equal(totalGrouped + t.other, titles.length, "group sizes plus other equal the long-form total");
 });
 
 test("case 5: no double counting - group sizes plus other equal total long-form videos", () => {
@@ -336,6 +376,7 @@ test("outperformers counted when ratios available", () => {
   const radioGroup = t.groups.find((g) => g.keywords.includes("radio"));
   assert.ok(radioGroup);
   assert.equal(radioGroup!.outperformers, 2, "2 videos at >= 3.0×");
+  assert.equal(t.provisional, OUTPERFORMER.provisional, "outperformer counts carry the provisional flag");
 });
 
 test("minimum: below 10 long-form videos not measured", () => {
