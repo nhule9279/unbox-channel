@@ -35,6 +35,8 @@ Changes made for Unbox:
 - transcripts.ts keeps each line's start time (TranscriptSegment: startSeconds and text) from caption
   tracks and the transcript panel. Its cache keeps those lines with their times as versioned JSON for
   7 days (Unslop kept plain text with no expiry). files.ts keeps cue start times from .srt and .vtt files.
+- transcripts.ts also reads one selected video for a breakdown, in the same source order, and returns
+  a status instead of sampling the channel. The walk stops when YouTube refuses. That stop is the command's.
 - types.ts adds Video.transcriptSegments.
 - uploads.ts also reads a view count from a metadata part's short text ("1.4M views"), which is
   all that continuation pages of the uploads list give, and its cache version is 2 so lists kept

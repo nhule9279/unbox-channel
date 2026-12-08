@@ -77,12 +77,17 @@ interface TraitDefinition {
   languageDependent: boolean;
 }
 
+/** The title trait `you`: you, your, you're, yourself. Case-insensitive, whole words. */
+export function titleAddressesViewer(title: string): boolean {
+  return /\b(you|your|you're|yourself)\b/i.test(title);
+}
+
 const TRAIT_DEFINITIONS: TraitDefinition[] = [
   { id: "words-short", has: (t) => words(t).length <= TITLE_FRAMES.shortWords, languageDependent: false },
   { id: "words-long", has: (t) => words(t).length >= TITLE_FRAMES.longWords, languageDependent: false },
   { id: "number", has: (t) => words(t).some((w) => /^\d/.test(w)), languageDependent: false },
   { id: "question", has: (t) => t.endsWith("?") || /^(how|why|what|when|where|which|who|can|is|are|do|does|should)\b/i.test(t), languageDependent: true },
-  { id: "you", has: (t) => /\b(you|your|you're|yourself)\b/i.test(t), languageDependent: true },
+  { id: "you", has: titleAddressesViewer, languageDependent: true },
   { id: "caps-word", has: (t) => hasCapitalizedWord(t), languageDependent: true },
   { id: "brackets", has: (t) => /[()[\]]/.test(t), languageDependent: false },
   { id: "colon-or-dash", has: (t) => hasSeparator(t), languageDependent: false },

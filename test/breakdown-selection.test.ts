@@ -470,12 +470,13 @@ test("a recording reader is not called by the selection, the adjustment or the p
     drop: ["4"],
     add: [],
     more: "10",
-    confirm: false,
+    confirm: true,
     snapshot,
     now: NOW,
     fetcher,
   });
   assert.equal(calls.length, 0);
+  assert.equal(run.stderr, "Paused before reading transcripts. Run the same command without --confirm to read them.\n");
   assert.equal(run.status, 0);
   assert.match(printed, /fict0000002/);
   assert.match(run.stdout, /a file you provide/);
@@ -549,7 +550,7 @@ test("no-key dates: name the pages, read with a stop at the first refusal, then 
     refs: [],
     drop: [],
     add: [],
-    confirm: false,
+    confirm: true,
     snapshot,
     now: NOW,
     fetcher,
@@ -593,7 +594,7 @@ test("the date walk stops once 5 videos in the window have an exact date", async
     refs: [],
     drop: [],
     add: [],
-    confirm: false,
+    confirm: true,
     snapshot,
     now: NOW,
     fetcher,
@@ -622,7 +623,7 @@ test("a page with no date leaves the video undated and the walk continues", asyn
     refs: [],
     drop: [],
     add: [],
-    confirm: false,
+    confirm: true,
     snapshot,
     now: NOW,
     fetcher,
@@ -710,7 +711,7 @@ test("the breakdown command prints a fictional snapshot and is not the default",
   snapshot.notes = ["Every channel, video, title and number in this file is invented for the example."];
   writeFileSync(file, JSON.stringify(snapshot));
 
-  const printed = cli(["breakdown", "--from", file]);
+  const printed = cli(["breakdown", "--from", file, "--confirm"]);
   assert.equal(printed.status, 0, printed.stderr);
   assert.match(printed.stdout, /Selected for a breakdown/);
   assert.match(printed.stdout, /fict0000002/);
@@ -722,7 +723,7 @@ test("the breakdown command prints a fictional snapshot and is not the default",
   assert.equal(confirmed.status, 0, confirmed.stderr);
   assert.match(confirmed.stdout, /Transcript sources/);
 
-  const dropped = cli(["breakdown", "--from", file, "--drop", "4"]);
+  const dropped = cli(["breakdown", "--from", file, "--drop", "4", "--confirm"]);
   assert.equal(dropped.status, 0, dropped.stderr);
   assert.equal(dropped.stdout.includes("fict0000005"), false);
 

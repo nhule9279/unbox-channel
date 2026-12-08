@@ -92,8 +92,36 @@ export function parseTranscriptPanel(json: unknown): TranscriptSegment[] {
   );
 }
 
-/** Too short to be a script: a music video's "[Music]", or a failed read. */
-const usable = (segments: TranscriptSegment[] | undefined): segments is TranscriptSegment[] => !!segments && segmentsToText(segments).split(/\s+/).length >= 20;
+/** Too short to be a script: a music video's "[Music]", or a failed read. At least 20 words. */
+export function isUsableSegments(segments: TranscriptSegment[] | undefined): segments is TranscriptSegment[] {
+  return !!segments && segmentsToText(segments).split(/\s+/).length >= 20;
+}
+const usable = isUsableSegments;
+
+/** The reader's cleaning, then the same 20-word check, for a plain transcript string. */
+export function cleanTranscriptText(text: string): string {
+  return clean(text);
+}
+
+export function isUsableTranscriptText(text: string): boolean {
+  const cleaned = cleanTranscriptText(text);
+  return cleaned.length > 0 && cleaned.split(/\s+/).length >= 20;
+}
+
+/** Segments after the reader's cleaning. A time that is not a number becomes null. */
+export function cleanTranscriptSegments(segments: TranscriptSegment[]): TranscriptSegment[] {
+  return keep(segments.map((segment) => ({ startSeconds: segment.startSeconds ?? Number.NaN, text: segment.text })));
+}
+
+/** A usable transcript already on the video: segments, or a plain string when the segments are not usable. */
+export function usableFileTranscript(video: Video): { kind: "segments"; segments: TranscriptSegment[] } | { kind: "text"; text: string } | undefined {
+  if (video.transcriptSegments) {
+    const segments = cleanTranscriptSegments(video.transcriptSegments);
+    if (isUsableSegments(segments)) return { kind: "segments", segments };
+  }
+  if (video.transcript && isUsableTranscriptText(video.transcript)) return { kind: "text", text: cleanTranscriptText(video.transcript) };
+  return undefined;
+}
 
 export async function readCaptionTrack(fetcher: PageFetcher, page: WatchPage): Promise<TranscriptSegment[] | undefined> {
   const open = page.captionTracks.filter((t) => !t.needsToken && t.url);
@@ -363,4 +391,82 @@ export async function attachFetchedTranscripts(snapshot: ChannelSnapshot, pages:
   const notes = [...(snapshot.notes ?? [])];
   if (parts.length) notes.push(`Transcripts for ${have.length + wanted.length} videos spread over the channel's history: ${parts.join(", ")}.${counts.failed ? " Bring those as files with --transcripts, or run again with --show-browser." : ""}`);
   return { ...snapshot, notes, videos };
+}
+
+export type SelectedTranscriptStatus = "no captions" | "could not fetch" | "unreadable" | "no narration";
+
+export type BreakdownTranscriptRead =
+  | { kind: "segments"; segments: TranscriptSegment[] }
+  | { kind: "text"; text: string }
+  | { kind: "status"; status: SelectedTranscriptStatus }
+  | { kind: "refused"; message: string };
+
+/** Shared across one breakdown walk: open Chrome once, and do not open it again when it is missing. */
+export interface BreakdownBrowserSlot {
+  reader?: BrowserReader;
+  unavailable?: string;
+}
+
+function rememberTranscript(id: string, segments: TranscriptSegment[], source: "captions" | "browser", now: number, cache: boolean): void {
+  if (!cache) return;
+  cachePut("transcripts", id, JSON.stringify({ version: TRANSCRIPT_CACHE_VERSION, readAt: new Date(now).toISOString(), source, segments } satisfies CachedTranscript));
+}
+
+async function readTranscriptPanel(video: Video, opts: { now: number; cache: boolean; browser: BreakdownBrowserSlot; openBrowser?: typeof openBrowser }): Promise<BreakdownTranscriptRead> {
+  if (opts.browser.unavailable) return { kind: "status", status: "could not fetch" };
+  if (!opts.browser.reader) {
+    const opened = await (opts.openBrowser ?? openBrowser)({});
+    if ("reason" in opened) {
+      opts.browser.unavailable = opened.reason;
+      return { kind: "status", status: "could not fetch" };
+    }
+    opts.browser.reader = opened;
+  }
+  const got = await opts.browser.reader.read(video.id);
+  const panelSegments = got.segments;
+  const panelHasLines = !!panelSegments && panelSegments.length > 0;
+  if (isUsableSegments(panelSegments)) {
+    rememberTranscript(video.id, panelSegments, "browser", opts.now, opts.cache);
+    return { kind: "segments", segments: panelSegments };
+  }
+  if (got.reason === NO_BUTTON) return { kind: "status", status: "no captions" };
+  if (panelHasLines) return { kind: "status", status: "no narration" };
+  return { kind: "status", status: "unreadable" };
+}
+
+/**
+ * One selected video, in the reader's source order: a file on the video, the cache, a caption track, then the panel.
+ * A watch-page refusal is returned. The caller stops the walk. This function does not sample and does not retry.
+ */
+export async function readBreakdownTranscript(
+  video: Video,
+  opts: { fetcher: PageFetcher; now: number; cache: boolean; browser: BreakdownBrowserSlot; openBrowser?: typeof openBrowser },
+): Promise<BreakdownTranscriptRead> {
+  const filed = usableFileTranscript(video);
+  if (filed) return filed;
+  if (opts.cache) {
+    const cached = cachedTranscript(video.id, opts.now);
+    if (cached) return { kind: "segments", segments: cached.segments };
+  }
+  try {
+    if (video.captions === "none") return { kind: "status", status: "no captions" };
+    if (video.captions !== "locked") {
+      const page = await fetchWatchPage(opts.fetcher, video.id);
+      const state = !page || page.captionTracks.length === 0 ? "none" : page.captionTracks.every((track) => track.needsToken) ? "locked" : "open";
+      if (state === "none") return { kind: "status", status: "no captions" };
+      if (state === "open" && page) {
+        const segments = await readCaptionTrack(opts.fetcher, page);
+        const captionHasLines = !!segments && segments.length > 0;
+        if (isUsableSegments(segments)) {
+          rememberTranscript(video.id, segments, "captions", opts.now, opts.cache);
+          return { kind: "segments", segments };
+        }
+        if (captionHasLines) return { kind: "status", status: "no narration" };
+      }
+    }
+    return await readTranscriptPanel(video, opts);
+  } catch (err) {
+    if (err instanceof Refused) return { kind: "refused", message: err.message };
+    throw err;
+  }
 }
