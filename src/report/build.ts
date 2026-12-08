@@ -156,6 +156,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
   if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
+  if (!t.topics.measured) nm("Topic groups", "channel-small", (t.topics.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, ""));
   if (!t.thumbnails.measured) nm("Thumbnails", "few-thumbnails", t.thumbnails.notMeasured!);
   else if (!t.thumbnails.labelled) nm("What thumbnails show", "needs-agent", "needs an agent to label them");
   if (t.length.notMeasured) nm("Length per period", "channel-small", t.length.notMeasured.replace(/^Not measured: /, ""));

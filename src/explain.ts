@@ -44,6 +44,7 @@ export const EXPLAIN: Record<string, string> = {
     `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
     `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
     `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
+    "Every group is also tried in the top-vs-rest comparison as 'in this group'; that is the only way a group is called more common among top videos.",
   ].join("\n"),
   "title-forms": [
     "Title traits and repeated title frames.",

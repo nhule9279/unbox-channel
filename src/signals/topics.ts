@@ -1,7 +1,8 @@
 import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
-import { median } from "../stats.ts";
+import { median, ratioShown } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
+import type { Trait } from "./traits.ts";
 
 /**
  * Topic groups by shared title keywords (PRD R1, R7, R8).
@@ -299,4 +300,33 @@ export function topicGroups(
     other,
     provisional: OUTPERFORMER.provisional,
   };
+}
+
+/** One `topic:<id>` trait per group for the top-vs-rest comparison (spec section "Traits sent to top vs rest"). */
+export function topicTraits(r: TopicGroups): Trait[] {
+  if (!r.measured) return [];
+  return r.groups.map((g) => {
+    const ids = new Set(g.videos);
+    const name = g.keywords.join(" · ");
+    return { id: `topic:${g.id}`, label: `Group '${name}'`, phrase: `are in the group '${name}'`, has: (v) => ids.has(v.id) };
+  });
+}
+
+/** Markdown lines for the Topic groups section. */
+export function topicLines(r: TopicGroups, longForm: number): string[] {
+  if (!r.measured) return [`Not measured: ${(r.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, "")}.`];
+  if (!r.groups.length) return ["No clear group: titles share no keyword in 3 or more videos."];
+  const inGroups = longForm - r.other;
+  const prov = r.provisional ? " (provisional)" : "";
+  return [
+    `Groups by shared title keywords. ${longForm} long-form videos: ${inGroups} in ${r.groups.length} ${r.groups.length === 1 ? "group" : "groups"}, ${r.other} other.`,
+    "Median ratio: Unbox estimate · not YouTube data.",
+    "",
+    `| Group (keywords) | Videos | Median views | Median ratio | Outperformers${prov} |`,
+    "|---|---|---|---|---|",
+    ...r.groups.map(
+      (g) =>
+        `| ${g.keywords.join(" · ")} | ${g.videos.length} | ${Math.round(g.medianViews).toLocaleString("en-US")} | ${g.medianRatio !== undefined ? `${ratioShown(g.medianRatio).toFixed(1)}×` : `n/a (${g.withRatio} with a ratio)`} | ${g.outperformers !== undefined ? `${g.outperformers} of ${g.withRatio}` : "n/a"} |`,
+    ),
+  ];
 }
