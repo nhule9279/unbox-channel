@@ -166,13 +166,13 @@ function breakdownTokens(text: string): string[] {
 }
 
 /**
- * Unrounded N/M against a config cut. The cut is matched to its integer percent so 64/100 stays low
- * and 79/100 stays medium. A rounded percent would move both.
+ * Unrounded N/M against a config cut. The percent comes from the cut, so a change in
+ * `BREAKDOWN_LINES` is the comparison. The ratio itself is not rounded: 64/100 stays below 0.65
+ * and 79/100 stays below 0.80.
  */
 function meets(seen: number, of: number, cut: number): boolean {
-  if (of <= 0) return false;
-  const points = cut === BREAKDOWN_LINES.recurrenceHigh ? 80 : cut === BREAKDOWN_LINES.recurrenceMedium ? 65 : cut === BREAKDOWN_LINES.recurrenceLow ? 50 : undefined;
-  if (points === undefined) return false;
+  if (of <= 0 || !Number.isFinite(cut)) return false;
+  const points = Math.round(cut * 100);
   return seen * 100 >= of * points;
 }
 

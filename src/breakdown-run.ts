@@ -192,6 +192,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   let refused = false;
   const byId = new Map(snapshot.videos.map((video) => [video.id, video]));
   const order = adjusted.selection.order;
+  const transcriptFetcher = paced(input.fetcher ?? livePages());
   try {
     for (let index = 0; index < order.length; index++) {
       const id = order[index]!;
@@ -210,7 +211,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         } else entry = fetchedInput(id, got);
       } else {
         const got = await readBreakdownTranscript(video, {
-          fetcher: paced(input.fetcher ?? livePages()),
+          fetcher: transcriptFetcher,
           now: input.now ?? Date.now(),
           cache: input.cache !== false,
           browser,

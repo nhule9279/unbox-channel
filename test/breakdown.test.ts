@@ -239,6 +239,25 @@ test("a 5-word sequence keeps stopwords, case and order, and strips punctuation 
   assert.equal(stemmed.notToCopy.filter((line) => line.id.startsWith("catchphrase-")).length, 0);
 });
 
+test("one repeated 12-word sentence is eight windows, and each window is its own line", () => {
+  const sentence = "copper hinges squeak when the oak door swings open at midday sharp";
+  assert.equal(sentence.split(" ").length, 12);
+  const videos = Array.from({ length: 6 }, (_, index) => video(index + 1));
+  const result = run(videos, {
+    videos: videos.map((item, index) => (index < 2 ? { videoId: item.id, text: spoken(item.id, sentence) } : seg(item.id))),
+  });
+  const lines = result.notToCopy.filter((line) => line.id.startsWith("catchphrase-"));
+  assert.equal(lines.length, 8);
+  assert.deepEqual(lines.map((line) => line.id), Array.from({ length: 8 }, (_, index) => `catchphrase-${index + 1}`));
+  for (const line of lines) {
+    assert.equal(line.seen, 2);
+    assert.equal(line.quotes.length, 0);
+    assert.equal(line.recurrence, undefined);
+  }
+  assert.equal(JSON.stringify(result).includes("copper hinges"), false);
+  assert.equal(renderBreakdownParts(result).includes("copper hinges"), false);
+});
+
 test("below half: a keep flag on 4 of 10 is tried and not shown", () => {
   const videos = Array.from({ length: 10 }, (_, index) => video(index + 1));
   const ids = videos.map((item) => item.id);
@@ -670,6 +689,36 @@ test("the read is after the list, only for the selection, and a refusal stops th
     assert.equal(saved.videos.find((item) => item.videoId === idOf(3))?.status, "could not fetch");
     assert.equal(saved.videos.find((item) => item.videoId === idOf(4))?.readable, true);
     assert.equal(JSON.stringify(saved).includes(PHRASE), false);
+  });
+});
+
+test("two videos share one paced gap between the last request and the next", async () => {
+  await withCache(async () => {
+    const times: number[] = [];
+    const page = (id: string) =>
+      `<!DOCTYPE html><script>var ytInitialPlayerResponse = {"videoDetails":{"videoId":"${id}","title":"T","lengthSeconds":"600"}};</script>`;
+    const runResult = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot: snap([video(1), video(2)]),
+      now: NOW,
+      cache: false,
+      openBrowser: async () => {
+        throw new Error("browser");
+      },
+      fetcher: async (url) => {
+        times.push(Date.now());
+        const id = /[?&]v=([^&]+)/.exec(String(url))?.[1] ?? "";
+        return { ok: true, status: 200, text: async () => page(decodeURIComponent(id)) };
+      },
+    });
+    assert.equal(runResult.status, 0);
+    assert.equal(times.length, 2);
+    const gap = times[1]! - times[0]!;
+    assert.ok(gap >= 480, `gap between videos was ${gap}ms`);
   });
 });
 
