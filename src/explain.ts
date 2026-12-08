@@ -1,4 +1,4 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -34,6 +34,16 @@ export const EXPLAIN: Record<string, string> = {
     `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
+  ].join("\n"),
+  "topic-groups": [
+    "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
+    `Title keywords: words lowercased, stopwords removed, numbers removed, words of 2 letters or fewer removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
+    `Description keywords: from the first ${TOPICS.descriptionChars} characters of the description, cleaned the same way, kept only when the word is also a title keyword somewhere in the channel and appears in fewer than ${(TOPICS.descriptionMaxShare * 100).toFixed(0)}% of descriptions.`,
+    `Candidate topics: a keyword in at least ${TOPICS.minVideos} videos and in at most ${(TOPICS.maxShare * 100).toFixed(0)}% of the channel's videos.`,
+    `Merging: two candidates are merged when their video sets overlap with Jaccard >= ${TOPICS.mergeJaccard}. Merging repeats until no pair passes, comparing candidates by video count descending, then alphabetically.`,
+    `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
+    `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
+    `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
   ].join("\n"),
   "title-forms": [
     "Title traits and repeated title frames.",
