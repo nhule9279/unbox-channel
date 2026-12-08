@@ -244,7 +244,7 @@ The command under each "Do this next" line is the English command, unchanged.
 | Topic groups | Nhóm chủ đề |
 | Thumbnails | Thumbnail |
 | What thumbnails show | Thumbnail cho thấy gì |
-| Length per period | Độ dài theo từng giai đoạn |
+| Length per period | Thời lượng theo từng giai đoạn |
 | Cadence | Nhịp đăng |
 | Inflection point | Điểm chuyển |
 | Labels and levels | Nhãn và mức |
@@ -296,7 +296,7 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 | caps-word | Có chữ viết hoa | có chữ viết hoa trong tiêu đề |
 | brackets | Có ngoặc | có ngoặc trong tiêu đề |
 | colon-or-dash | Có dấu hai chấm hoặc gạch ngang | có dấu hai chấm hoặc gạch ngang trong tiêu đề |
-| length-above-median | Dài hơn độ dài đứng giữa của kênh | dài hơn độ dài đứng giữa của kênh |
+| length-above-median | Dài hơn thời lượng đứng giữa của kênh | dài hơn thời lượng đứng giữa của kênh |
 | length-below-q25 | Nằm trong một phần tư video ngắn nhất của kênh | nằm trong một phần tư video ngắn nhất của kênh |
 | thumb-bright | Thumbnail sáng hơn mức thường của kênh | có thumbnail sáng hơn mức thường của kênh |
 | thumb-dark | Thumbnail tối hơn mức thường của kênh | có thumbnail tối hơn mức thường của kênh |
@@ -313,7 +313,7 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 
 The Keep or Change label for `length-below-q25` is "Nằm trong một phần tư video ngắn nhất của kênh". The H3 phrase is "nằm trong một phần tư video ngắn nhất của kênh", so it continues "{a} video {phrase}". That means the video is shorter than the channel's 25th percentile length, so it is among the shortest quarter of the channel's videos.
 
-`length-above-median` stays "Dài hơn độ dài đứng giữa của kênh" as the label and "dài hơn độ dài đứng giữa của kênh" as the H3 phrase. "Độ dài đứng giữa" means the median, the middle length when the lengths are lined up, so the phrase means longer than the channel's median length.
+`length-above-median` stays "Dài hơn thời lượng đứng giữa của kênh" as the label and "dài hơn thời lượng đứng giữa của kênh" as the H3 phrase. "Thời lượng đứng giữa" means the median duration, the middle duration when the durations are lined up, so the phrase means longer than the channel's median duration.
 
 The share card's own strings ("What I learned from a channel in my niche", "My angle", "Run a breakdown first", "Nothing found yet", "Change to stand apart", the card footer) are not given Vietnamese here, because the card stays English.
 
@@ -349,10 +349,10 @@ What stays unchanged in every section, and why: video titles and topic keywords 
 | Source: {source}. Long-form videos counted: {n} (left out: {k} Short / Shorts). | Nguồn: {source}. Số video dài: {n} (để ngoài: {k} Short / Shorts). |
 | Earliest dated upload | Lần đăng có ngày sớm nhất |
 | First upload | Lần đăng đầu |
-| Median length: {clock} | Độ dài đứng giữa: {clock} |
+| Median length: {clock} | Thời lượng đứng giữa: {clock} |
 | Most viewed | Nhiều lượt xem nhất |
 | Newest | Mới nhất |
-| Title / Views / Length / Date | Tiêu đề / Lượt xem / Độ dài / Ngày |
+| Title / Views / Length / Date | Tiêu đề / Lượt xem / Thời lượng / Ngày |
 | n/a | không có |
 | Views relative to the channel's usual level | Lượt xem so với mức thường ngày của kênh |
 | Usual level: median views of up to {w} videos before and {w} after, by upload order. {a} of {b} long-form videos measured. | Mức thường ngày: lượt xem đứng giữa của tối đa {w} video trước và {w} video sau, theo thứ tự đăng. Đo được {a} trên {b} video dài. |
@@ -385,19 +385,19 @@ What stays unchanged in every section, and why: video titles and topic keywords 
 | Around this point ({b} videos before, {a} after; seen around the point, not tested; correlation, not cause): | Quanh điểm này ({b} video trước, {a} video sau; thấy quanh điểm này, chưa kiểm định; tương quan, không phải nguyên nhân): |
 | before {a} of {b}, after {c} of {d} | trước {a} trên {b}, sau {c} trên {d} |
 | judgment | nhận định |
-| Median length: before {clock}, after {clock} | Độ dài đứng giữa: trước {clock}, sau {clock} |
+| Median length: before {clock}, after {clock} | Thời lượng đứng giữa: trước {clock}, sau {clock} |
 | Upload gap: before {gap}, after {gap} | Khoảng cách giữa các lần đăng: trước {gap}, sau {gap} |
 | {n} days | {n} ngày |
 | n/a (fewer than {p}% of the videos on that side are dated) | không có (chưa tới {p}% video bên đó có ngày) |
-| Length | Độ dài |
-| Not measured: no long-form video has a known length. | Not measured: không video dài nào có độ dài đã biết. |
-| Not measured: {n} long-form videos with a known length, {need} needed for periods and top vs rest. | Not measured: {n} video dài có độ dài đã biết, cần {need} để chia giai đoạn và so video đứng đầu với phần còn lại. |
-| {n} long-form videos. Shortest {a}, 25th percentile {b}, median {c}, 75th percentile {d}, longest {e}. | {n} video dài. Ngắn nhất {a}. Khoảng một phần tư số video ngắn hơn {b}. Độ dài đứng giữa {c}. Khoảng ba phần tư số video ngắn hơn {d}. Dài nhất {e}. |
-| Median length per quarter | Độ dài đứng giữa theo từng quý |
-| Median length per block of 10 videos by upload order (most videos have no date without an API key) | Độ dài đứng giữa theo từng nhóm 10 video, theo thứ tự đăng (phần lớn video không có ngày nếu không có API key) |
-| Period / Videos / Median length | Giai đoạn / Video / Độ dài đứng giữa |
+| Length | Thời lượng |
+| Not measured: no long-form video has a known length. | Not measured: không video dài nào có thời lượng đã biết. |
+| Not measured: {n} long-form videos with a known length, {need} needed for periods and top vs rest. | Not measured: {n} video dài có thời lượng đã biết, cần {need} để chia giai đoạn và so video đứng đầu với phần còn lại. |
+| {n} long-form videos. Shortest {a}, 25th percentile {b}, median {c}, 75th percentile {d}, longest {e}. | {n} video dài. Ngắn nhất {a}. Khoảng một phần tư số video ngắn hơn {b}. Thời lượng đứng giữa {c}. Khoảng ba phần tư số video ngắn hơn {d}. Dài nhất {e}. |
+| Median length per quarter | Thời lượng đứng giữa theo từng quý |
+| Median length per block of 10 videos by upload order (most videos have no date without an API key) | Thời lượng đứng giữa theo từng nhóm 10 video, theo thứ tự đăng (phần lớn video không có ngày nếu không có API key) |
+| Period / Videos / Median length | Giai đoạn / Video / Thời lượng đứng giữa |
 | videos {a}–{b} (oldest) | video {a}–{b} (cũ nhất) |
-| Median length of top videos ({n}, {outperformer label}): {clock}; of the others ({m}): {clock}. | Độ dài đứng giữa của các video đứng đầu ({n}, {outperformer label}): {clock}; của các video còn lại ({m}): {clock}. |
+| Median length of top videos ({n}, {outperformer label}): {clock}; of the others ({m}): {clock}. | Thời lượng đứng giữa của các video đứng đầu ({n}, {outperformer label}): {clock}; của các video còn lại ({m}): {clock}. |
 | Thumbnails | Thumbnail |
 | Not measured: {n} thumbnails could be read, {need} needed. | Not measured: đọc được {n} thumbnail, cần {need}. |
 | Thumbnails measured: {a} of {b}. Largest family: {c} of {d} thumbnails. Large text (estimated): {e} of {d}. | Thumbnail đã đo: {a} trên {b}. Nhóm lớn nhất: {c} trên {d} thumbnail. Chữ lớn (ước tính): {e} trên {d}. |
@@ -417,7 +417,7 @@ What stays unchanged in every section, and why: video titles and topic keywords 
 | {a} of {b} videos have no public view count. | {a} trên {b} video không có lượt xem công khai. |
 | Only {a} of {b} videos have an exact upload date, so the first upload date is the earliest of those. | Chỉ {a} trên {b} video có ngày đăng chính xác, nên lần đăng đầu lấy ngày sớm nhất trong số đó. |
 | Views relative to the usual level: left out {list}. | Lượt xem so với mức thường ngày: để ngoài {list}. |
-| length unknown | chưa rõ độ dài |
+| length unknown | chưa rõ thời lượng |
 | views hidden or unknown | lượt xem bị ẩn hoặc chưa rõ |
 | under {days} days old or age unknown | chưa đủ {days} ngày hoặc chưa rõ tuổi |
 | channel below the minimum | kênh dưới mức tối thiểu |
