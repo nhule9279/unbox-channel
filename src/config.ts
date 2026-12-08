@@ -29,6 +29,9 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
 /** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
 
+/** Upload cadence (spec: design/specs/2026-12-08-upload-cadence.md). A month is this many days, and a shorter span is not a monthly rate. */
+export const CADENCE = { monthDays: 30 } as const;
+
 /** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
 export const TITLE_FRAMES = {
   minTitles: 3,

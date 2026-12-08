@@ -56,7 +56,12 @@ test("the channel without dates has no exact upload date and says so", () => {
   assert.ok(t.videos >= 10);
   assert.equal(t.dated, 0);
   assert.equal(t.firstUpload, undefined);
-  assert.ok(t.limits.includes(`Only 0 of ${t.videos} videos have an exact upload date, so the first upload date is the earliest of those.`));
+  const reason = `Not measured: the oldest long-form video has no exact date (0 of ${t.cadence.longForm} long-form videos have one).`;
+  assert.equal(t.cadence.firstUploadNotMeasured, reason);
+  assert.equal(t.cadence.measured, false);
+  assert.equal(t.cadence.notMeasured, "Not measured: no long-form video has an exact date. Set YOUTUBE_API_KEY (free) to read exact dates: https://github.com/nhule9279/unbox-channel#try-it");
+  assert.ok(t.limits.includes(reason));
+  assert.ok(!t.limits.some((l) => /earliest of those/.test(l)));
 });
 
 test("the outliers channel has 20+ videos old enough for a usual level, and three clear outliers", () => {
