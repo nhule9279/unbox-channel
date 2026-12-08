@@ -2,6 +2,8 @@
 
 # Claude Code specifics
 
+**Pipeline mode.** Read AGENTS.md > Pipeline mode first. While the mode is `grok`, do not write code, open pull requests or merge unless the maintainer asks for that piece of work by name; answer questions and do analysis only. When the maintainer says to switch back to Claude, follow "Switching back" in `design/handover-grok.md`.
+
 The workflow in AGENTS.md is the rule. This file says how Claude Code works through it on Unbox, with the least ceremony that still keeps each step.
 
 ## Which steps a change needs
