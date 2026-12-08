@@ -9,14 +9,15 @@ import { buildReport, type Report } from "./report/build.ts";
 import { buildCard, cardText, renderCardPng, renderCardSvg } from "./report/card.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
+import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
 import { renderMarkdown, teardownChannel } from "./teardown.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>] [--html <file>]
-  unbox-channel channel --from <snapshot.json> [--json] [--top <n>] [--html <file>]
+  unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel --from <snapshot.json> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel --version
 
@@ -24,6 +25,8 @@ Options:
   --json      Print JSON instead of Markdown.
   --top <n>   How many most viewed and newest videos to list (default 5).
   --html <file>  Also write a copy of the HTML report to this file.
+  --thumbnail-labels <file.json>  What each thumbnail shows, labelled by an agent: {"<video id>": ["face", ...]}.
+              Labels: ${THUMBNAIL_LABELS.join(", ")}. Lines built from them are marked "judgment".
 
 share makes a 1200×630 card (PNG) and a text version about what you learned, from the last report
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
@@ -32,7 +35,8 @@ ratios or labels about the reference channel. Nothing is uploaded.
 The HTML report is saved on this machine, in Unbox's cache folder, and its path is printed.
 
 Reads public data only: the channel's feed and public uploads list (or the YouTube Data API
-when YOUTUBE_API_KEY is set). No video or audio is downloaded. Nothing is sent anywhere else.
+when YOUTUBE_API_KEY is set), and each video's public thumbnail, which is kept in the local cache for
+7 days and never written anywhere else. No video or audio is downloaded. Nothing is sent anywhere else.
 `;
 
 async function main(argv: string[]): Promise<number> {
@@ -47,6 +51,7 @@ async function main(argv: string[]): Promise<number> {
       angle: { type: "string" },
       "show-name": { type: "boolean", default: false },
       out: { type: "string" },
+      "thumbnail-labels": { type: "string" },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -75,13 +80,21 @@ async function main(argv: string[]): Promise<number> {
         ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
         frames: false,
         comments: false,
-        imageFetcher: null,
         onProgress: (m) => process.stderr.write(`${m}\n`),
       });
   // The reference time for the 28-day rule: when the snapshot was read, or now for a file without one.
   const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
   const now = Number.isNaN(fetched) ? Date.now() : fetched;
-  const teardown = teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}) });
+  let thumbnailLabels: ThumbnailLabels | undefined;
+  if (values["thumbnail-labels"] !== undefined) {
+    const parsed = readLabels(values["thumbnail-labels"]);
+    if (typeof parsed === "string") {
+      process.stderr.write(`${parsed}\n`);
+      return 2;
+    }
+    thumbnailLabels = parsed;
+  }
+  const teardown = teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}), ...(thumbnailLabels ? { thumbnailLabels } : {}) });
   const markdown = renderMarkdown(teardown);
   process.stdout.write(values.json ? JSON.stringify(teardown, null, 2) + "\n" : markdown);
   const report = buildReport(teardown);
@@ -114,6 +127,24 @@ async function share(from: string | undefined, angle: string | undefined, showNa
   process.stdout.write(cardText(card));
   process.stderr.write(`Card: ${png}\n`);
   return 0;
+}
+
+/** A labels file: video id to a list of labels from the fixed list. Returns an error message when it is not one. */
+function readLabels(file: string): ThumbnailLabels | string {
+  const bad = `${file} is not a thumbnail labels file: give {"<video id>": ["face", ...]} with labels from ${THUMBNAIL_LABELS.join(", ")}.`;
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return bad;
+  }
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad;
+  const out: ThumbnailLabels = {};
+  for (const [id, labels] of Object.entries(raw)) {
+    if (!Array.isArray(labels) || !labels.every((l) => (THUMBNAIL_LABELS as readonly unknown[]).includes(l))) return bad;
+    out[id] = labels;
+  }
+  return out;
 }
 
 function latestReport(): string | undefined {

@@ -32,6 +32,11 @@ export interface Video {
   /** 64-bit perceptual hash of the thumbnail, as 16 hex characters. Filled in when a channel is fetched. */
   thumbnailHash?: string;
   /**
+   * Numbers measured from the thumbnail on this machine (src/signals/thumbnail-measure.ts). The picture itself stays
+   * only in the local cache, for 7 days; no report, JSON or share card holds it.
+   */
+  thumbnail?: { hash: string; brightness: number; contrast: number; hues: { name: string; share: number }[]; textShare: number; largestShare: number };
+  /**
    * Small preview frames of the video, in time order, each reduced to a 64-bit perceptual hash.
    * A frame that is one flat colour (a fade, a black card) is kept as "" so that the timing stays right.
    */

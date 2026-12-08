@@ -1,11 +1,16 @@
 // Copied from unslop-channel@53cd10c (src/ingest/thumbnails.ts). Changes for Unbox are listed in NOTICE.
 import jpeg from "jpeg-js";
 import { perceptualHash } from "../phash.ts";
-import type { ChannelSnapshot } from "../types.ts";
+import { measureThumbnail } from "../signals/thumbnail-measure.ts";
+import type { ChannelSnapshot, Video } from "../types.ts";
+import { decodeImage } from "./image.ts";
+import { pruneThumbnailCache, thumbnailCacheGet, thumbnailCachePut } from "./thumbnail-cache.ts";
 
 /**
- * Reads each video's public thumbnail from YouTube's image host and keeps only a
- * 64-bit perceptual hash of it. No key is needed and the picture itself is not stored.
+ * Reads each video's public thumbnail from YouTube's image host and keeps a 64-bit perceptual hash of it and the
+ * numbers measured from it (spec: design/specs/2026-12-07-thumbnail-patterns.md). No key is needed. With the cache on,
+ * the picture is kept in this machine's cache for 7 days, so a second run within the week reads nothing again; it is
+ * never written anywhere else.
  */
 
 export type ImageFetcher = (url: string) => Promise<Uint8Array | null>;
@@ -29,11 +34,30 @@ export function hashJpeg(bytes: Uint8Array): string | undefined {
   }
 }
 
+/** The hash and the measured numbers of one picture, or undefined when the bytes are not a picture that can be read. */
+export async function measureJpeg(bytes: Uint8Array): Promise<Video["thumbnail"] | undefined> {
+  const hash = hashJpeg(bytes);
+  const pixels = hash ? await decodeImage(bytes) : undefined;
+  if (!hash || !pixels) return undefined;
+  return { hash, ...measureThumbnail(pixels) };
+}
+
+export interface ThumbnailOptions {
+  concurrency?: number;
+  /** Keep the pictures in this machine's cache for 7 days and read them from there. Default false. */
+  cache?: boolean;
+  /** The run's clock, in ms, for the 7-day expiry. Default Date.now(). */
+  now?: number;
+}
+
 /**
- * Adds thumbnailHash to every video whose thumbnail can be read. A thumbnail that
- * fails to load is skipped: the check then runs on the ones that did.
+ * Adds thumbnailHash and thumbnail to every video whose thumbnail can be read. A thumbnail that
+ * fails to load is skipped: the measures then run on the ones that did.
  */
-export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: ImageFetcher = defaultImageFetcher, concurrency = 6): Promise<ChannelSnapshot> {
+export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: ImageFetcher = defaultImageFetcher, opts: ThumbnailOptions | number = {}): Promise<ChannelSnapshot> {
+  const o: ThumbnailOptions = typeof opts === "number" ? { concurrency: opts } : opts;
+  const concurrency = o.concurrency ?? 6;
+  if (o.cache) pruneThumbnailCache(o.now ?? Date.now());
   const videos = snapshot.videos.map((v) => ({ ...v }));
   let next = 0;
   const worker = async () => {
@@ -41,9 +65,15 @@ export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: 
       const v = videos[next++]!;
       if (v.thumbnailHash || !v.id) continue;
       try {
-        const bytes = await fetcher(thumbnailUrl(v.id));
-        const hash = bytes ? hashJpeg(bytes) : undefined;
-        if (hash) v.thumbnailHash = hash;
+        let bytes = o.cache ? thumbnailCacheGet(v.id) : undefined;
+        const cached = bytes !== undefined;
+        bytes ??= (await fetcher(thumbnailUrl(v.id))) ?? undefined;
+        const m = bytes ? await measureJpeg(bytes) : undefined;
+        if (m) {
+          v.thumbnailHash = m.hash;
+          v.thumbnail = m;
+          if (o.cache && !cached) thumbnailCachePut(v.id, bytes!);
+        }
       } catch {
         // Offline, blocked or timed out: leave this video without a hash.
       }

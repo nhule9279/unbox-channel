@@ -1,6 +1,7 @@
 import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
+import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
 import { titleForms, titleTraits, type TitleFormsResult } from "./signals/title-forms.ts";
 import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
@@ -48,6 +49,8 @@ export interface ChannelTeardown {
   length: LengthPart;
   /** Title traits and repeated title frames (src/signals/title-forms.ts). */
   titleForms: TitleFormsResult;
+  /** Thumbnail families and measures (src/signals/thumbnails.ts). Numbers only, never a picture. */
+  thumbnails: ThumbnailPart;
   /** Traits more common among top videos (src/signals/top-vs-rest.ts). */
   topVsRest: TopVsRest;
   /** Where the usual level rose and stayed (src/signals/inflection.ts). */
@@ -96,7 +99,7 @@ const line = (v: Video): VideoLine => ({
  * `now` is the reference time for the minimum-age rule. Without it, the snapshot's fetchedAt is used;
  * with neither, views relative to the usual level are not measured. This function never reads the clock.
  */
-export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number } = {}): ChannelTeardown {
+export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
   const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
@@ -116,7 +119,8 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
       : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
   const length = lengthPart(snapshot, ratio);
   const titles = titleForms(snapshot);
-  const traits = [...lengthTraits(length), ...titleTraits(titles)];
+  const thumbs = thumbnailPart(snapshot, opts.thumbnailLabels);
+  const traits = [...lengthTraits(length), ...titleTraits(titles), ...thumbs.traits];
   const comparison = topVsRest(snapshot, ratio, traits);
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
@@ -136,6 +140,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     usualLevel: ratio,
     length,
     titleForms: titles,
+    thumbnails: thumbs.part,
     topVsRest: comparison,
     inflection: point,
     top,
@@ -238,6 +243,10 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...inflectionLines(t.inflection),
     "",
     ...lengthSection(t),
+    "",
+    "## Thumbnails",
+    "",
+    ...thumbnailLines(t.thumbnails, (id) => t.longVideos.find((v) => v.id === id)?.title ?? id),
     "",
     ...topVsRestSection(t),
   ];

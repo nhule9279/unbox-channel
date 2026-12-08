@@ -1,4 +1,4 @@
-import { OUTPERFORMER, REPORT, TITLE_FRAMES } from "../config.ts";
+import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { headline, type Headline } from "./headline.ts";
@@ -144,6 +144,10 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const f = extras.frame ?? mostUsedFrame(t);
   if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
     change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", evidence: f.titles.map(ev) });
+  const th = t.thumbnails;
+  const fam = th.measured ? th.families[0] : undefined;
+  if (fam && fam.videos.length >= THUMBNAILS.familyChangeShare * th.read)
+    change.push({ id: "thumb-family", text: "Thumbnail family (same layout by perceptual hash)", count: [fam.videos.length, th.read], note: "thumbnails", kind: "measured", evidence: fam.videos.map(ev) });
 
   // Not measured, each with its code and unlock action.
   const notMeasured: NotMeasuredLine[] = [];
@@ -152,6 +156,8 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
   if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
+  if (!t.thumbnails.measured) nm("Thumbnails", "few-thumbnails", t.thumbnails.notMeasured!);
+  else if (!t.thumbnails.labelled) nm("What thumbnails show", "needs-agent", "needs an agent to label them");
   if (t.length.notMeasured) nm("Length per period", "channel-small", t.length.notMeasured.replace(/^Not measured: /, ""));
   const cad = cadence(t);
   if ("notMeasured" in cad) nm("Cadence", "few-dated", cad.notMeasured);
