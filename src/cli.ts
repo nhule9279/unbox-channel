@@ -13,6 +13,7 @@ import { buildCard, cardText, renderCardPng, renderCardSvg } from "./report/card
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
 import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
+import { runVideoCommand } from "./video-run.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `Unbox: Channel Teardown ${VERSION}
@@ -21,6 +22,7 @@ Usage:
   unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json]
+  unbox-channel video [<id or watch URL>] [--transcript <file|->] [--from <snapshot.json>] [--beats <file.json>] [--confirm] [--json]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel mcp
@@ -44,6 +46,8 @@ ratios or labels about the reference channel. Nothing is uploaded.
 breakdown prints the videos for a channel breakdown, then reads those videos' transcripts and prints what to keep, what to change to stand apart, and what not to copy. It is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm prints the list and exits before the transcript read. --json prints the breakdown JSON, and the list goes to stderr. The JSON file is written under this machine's cache, and its path is printed. The file contains no transcript.
 
 When the snapshot was not read with an API key and some long-form videos have no exact date, breakdown names those public video pages, reads them, and then prints the list. If YouTube refuses, it stops and does not retry.
+
+video prints one video's hook, structure and pace. Give an 11-character video id or a watch URL, or --transcript. --transcript <file> reads a .srt, a .vtt or a .txt file. --transcript - reads pasted text from stdin and has no timestamps. --from gives one snapshot: the channel id, the title, the duration and a transcript already on that video. --beats gives the beat names the caller already decided. --confirm, when a fetch would run, prints the video id and the four transcript sources and exits before the read. A file or paste is not a fetch. --json prints the teardown JSON. The number file is written under this machine's cache, and its path is printed. The file contains no transcript and no quote.
 
 explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
 
@@ -82,6 +86,8 @@ function parseArgv(argv: string[]) {
       add: { type: "string", multiple: true },
       more: { type: "string" },
       confirm: { type: "boolean", default: false },
+      transcript: { type: "string" },
+      beats: { type: "string" },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -111,9 +117,17 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP);
     return 0;
   }
-  const breakdownFlags = (values.drop?.length ?? 0) > 0 || (values.add?.length ?? 0) > 0 || values.more !== undefined || values.confirm;
-  if (breakdownFlags && command !== "breakdown") {
-    process.stderr.write("--drop, --add, --more and --confirm belong to the breakdown command.\n");
+  const breakdownOnly = (values.drop?.length ?? 0) > 0 || (values.add?.length ?? 0) > 0 || values.more !== undefined;
+  if (breakdownOnly && command !== "breakdown") {
+    process.stderr.write("--drop, --add and --more belong to the breakdown command.\n");
+    return 2;
+  }
+  if (values.confirm && command !== "breakdown" && command !== "video") {
+    process.stderr.write("--confirm belongs to the breakdown command and the video command.\n");
+    return 2;
+  }
+  if ((values.transcript !== undefined || values.beats !== undefined) && command !== "video") {
+    process.stderr.write("--transcript and --beats belong to the video command.\n");
     return 2;
   }
   if (command === "breakdown") {
@@ -127,6 +141,38 @@ async function main(argv: string[]): Promise<number> {
       drop: values.drop ?? [],
       add: values.add ?? [],
       ...(values.more !== undefined ? { more: values.more } : {}),
+      confirm: values.confirm,
+      json: values.json,
+      write: (text) => {
+        process.stdout.write(text);
+      },
+      writeError: (text) => {
+        process.stderr.write(text);
+      },
+    });
+    return run.status;
+  }
+  if (command === "video") {
+    if (values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
+      process.stderr.write("video takes a video id, --transcript, --from, --beats, --confirm and --json.\n");
+      return 2;
+    }
+    if (files.length > 1) {
+      process.stderr.write("video takes one --from.\n");
+      return 2;
+    }
+    const refs = positionals.slice(1);
+    if (refs.length > 1) {
+      process.stderr.write("video takes one video id.\n");
+      return 2;
+    }
+    const pasted = values.transcript === "-" ? readFileSync(0, "utf8") : undefined;
+    const run = await runVideoCommand({
+      ...(refs[0] !== undefined ? { ref: refs[0] } : {}),
+      ...(values.transcript !== undefined && values.transcript !== "-" ? { transcriptPath: values.transcript } : {}),
+      ...(pasted !== undefined ? { stdin: pasted } : {}),
+      ...(files[0] !== undefined ? { from: files[0] } : {}),
+      ...(values.beats !== undefined ? { beatsPath: values.beats } : {}),
       confirm: values.confirm,
       json: values.json,
       write: (text) => {
