@@ -8,15 +8,15 @@
 
 ![Sample Unbox report for a fictional channel, Volt Bench Repairs: a one-line finding, four key figures, every video's views against the channel's usual level with three standouts in magenta, and three columns: Keep, Change to stand apart, Do this next, each line with "N of 9"](.github/assets/report.png)
 
-<sub>Sample of the planned HTML report's first screen (after 0.1.0), on a fictional channel. Not real output yet.</sub>
+<sub>Sample of the planned HTML report's first screen (after 0.2.0), on a fictional channel. Not real output yet.</sub>
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). On `main`, ahead of the next release, the `channel` command also gives videos at 3.0× or more an "outperformer (provisional)" label, top videos vs the rest, length, title forms and repeated title frames, topic groups, thumbnail measures and families (each tried in top vs rest), and the inflection point (provisional). It also saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. None of this has been run on the calibration sample of real channels yet. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.2.0, an early release.** The `channel` command lists the most viewed and newest long-form videos with views relative to the channel's usual level, gives videos at 3.0× or more an "outperformer (provisional)" label, and tries top videos vs the rest on length, title forms and repeated title frames, topic groups, and thumbnail measures and families, with the inflection point (provisional). It saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. A first calibration run on 5 real channels kept the thresholds; the "provisional" marks stay until a wider run supports them. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
-## What you get (planned, after 0.1.0)
+## What you get (planned, after 0.2.0)
 
 - **Channel teardown** of one or several reference channels.
 - **Channel breakdown** of 10 representative videos: **keep**, **change to stand apart** and **what not to copy** (the reference channel's signature), each line with a count, a recurrence level (high, medium, low) and evidence.
@@ -90,12 +90,13 @@ TypeScript, Node 22+. The public-page reader is copied from [Unslop: AI Channel 
 The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it are in [docs/PRD.md](docs/PRD.md).
 
 - [x] 0.1.0: the `channel` command (most viewed and newest long-form videos, views relative to the channel's usual level, sorted, not labelled)
+- [x] 0.2.0: the "outperformer (provisional)" label, top videos vs the rest (length, title forms, topic groups, thumbnails), the HTML report and the share card
 - [ ] Channel teardown: cadence, title forms, topic groups, length, several channels side by side
 - [ ] Channel breakdown of 10 videos: keep, change to stand apart, what not to copy
 - [ ] Video teardown: hook, structure, pace, visual style
 - [ ] Differentiation check for draft titles, next video ideas, your channel next to theirs
 - [ ] HTML report, chat summary inside agents, `explain`, MCP server, skills and a Claude Code plugin
-- [ ] Calibration on real channels, then the 0.2 release
+- [ ] Calibration on more real channels, then the 0.3 release
 
 ## Prior art
 
