@@ -2,7 +2,7 @@
 
 [English](../../README.md) · **Tiếng Việt**
 
-[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel)
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unbox-channel)
 
 **Học từ các kênh hàng đầu mà không trở thành bản sao.**
 
@@ -12,7 +12,7 @@
 
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
-> **Tình trạng: bản 0.2.0, phát hành sớm.** Lệnh `channel` liệt kê các video dài nhiều lượt xem nhất và mới nhất cùng lượt xem so với mức thường ngày của kênh, gắn nhãn "outperformer (provisional)" cho video từ 3.0× trở lên, và so video top với phần còn lại theo độ dài, dạng tiêu đề và khung tiêu đề lặp lại, nhóm chủ đề, số đo và nhóm thumbnail, kèm điểm chuyển (provisional). Lệnh này lưu một báo cáo HTML trong thư mục cache và in đường dẫn, còn `share` vẽ thẻ chia sẻ từ báo cáo đó. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng; dấu "provisional" vẫn giữ cho đến khi một lần chạy rộng hơn xác nhận. Trên `main`, trước bản phát hành tiếp theo, `explain` in cách mỗi con số được tính và các ngưỡng nó dùng; `explain <signal>` in một tín hiệu. `channel` cũng nhận tối đa 5 kênh và, từ hai kênh trở lên, Markdown và JSON mở đầu bằng một cột mỗi kênh và một dòng tóm tắt "thấy ở N trên M kênh". Báo cáo HTML trên `main` là một tệp gồm tiếng Anh và tiếng Việt; `--lang en|vi` chọn ngôn ngữ được đánh dấu khi mở tệp (mặc định `en`). Markdown, JSON, thẻ chia sẻ và `explain` vẫn là tiếng Anh. Markdown trên `main` cũng có một mục Upload cadence và lần đăng dài đầu tiên; `explain cadence` in cách con số đó được tính. Phần này nằm trên `main` và không có trong bản 0.2.0. MCP server và plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
+> **Tình trạng: bản 0.2.0, phát hành sớm.** Lệnh `channel` liệt kê các video dài nhiều lượt xem nhất và mới nhất cùng lượt xem so với mức thường ngày của kênh, gắn nhãn "outperformer (provisional)" cho video từ 3.0× trở lên, và so video top với phần còn lại theo độ dài, dạng tiêu đề và khung tiêu đề lặp lại, nhóm chủ đề, số đo và nhóm thumbnail, kèm điểm chuyển (provisional). Lệnh này lưu một báo cáo HTML trong thư mục cache và in đường dẫn, còn `share` vẽ thẻ chia sẻ từ báo cáo đó. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng; dấu "provisional" vẫn giữ cho đến khi một lần chạy rộng hơn xác nhận. Trên `main`, trước bản phát hành tiếp theo, `explain` in cách mỗi con số được tính và các ngưỡng nó dùng; `explain <signal>` in một tín hiệu. `channel` cũng nhận tối đa 5 kênh và, từ hai kênh trở lên, Markdown và JSON mở đầu bằng một cột mỗi kênh và một dòng tóm tắt "thấy ở N trên M kênh". Báo cáo HTML trên `main` là một tệp gồm tiếng Anh và tiếng Việt; `--lang en|vi` chọn ngôn ngữ được đánh dấu khi mở tệp (mặc định `en`). Markdown, JSON, thẻ chia sẻ và `explain` vẫn là tiếng Anh. Markdown trên `main` cũng có một mục Upload cadence và lần đăng dài đầu tiên; `explain cadence` in cách con số đó được tính. Phần này nằm trên `main` và không có trong bản 0.2.0. Trên `main`, `unbox-channel mcp` là máy chủ MCP chỉ đọc, với `teardown_channel` (cùng JSON với `channel --json`) và `explain_signal` (cùng chữ với `explain`). Máy chủ không ghi báo cáo HTML. `break_down_channel`, `teardown_video` và `check_differentiation` sẽ có khi các lệnh đó có. Plugin sẽ có sau; xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
 
 **Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
@@ -47,6 +47,7 @@ node dist/cli.js channel --from examples/channels/outliers-channel.json --lang v
 node dist/cli.js explain                                # cách mỗi con số được tính (trên main)
 node dist/cli.js explain length                         # một tín hiệu
 node dist/cli.js explain cadence                        # nhịp đăng và lần đăng dài đầu tiên (trên main)
+node dist/cli.js mcp                                    # máy chủ MCP chỉ đọc trên stdin/stdout (trên main)
 ```
 
 `explain` in cách mỗi con số được tính và các ngưỡng nó dùng. Gọi tên một tín hiệu để in riêng mục đó.
@@ -74,7 +75,7 @@ Hình nhịp đăng trong HTML không đổi. Hình đó vẫn cần 10 video tr
 
 ## Dùng từ agent của bạn
 
-Một máy chủ MCP và các agent skill (`channel-breakdown`, `video-teardown`) đang được lên kế hoạch. Xem [ROADMAP.md](../../ROADMAP.md). Trong agent, cùng phần tóm tắt đó sẽ hiện ngay trong khung chat:
+`npx -y unbox-channel mcp` là máy chủ MCP chỉ đọc. Công cụ có hôm nay là `teardown_channel` (cùng JSON với `channel --json`, một kênh hoặc tối đa 5, kể cả snapshot `--from`) và `explain_signal` (cùng chữ với `explain`). Máy chủ không ghi báo cáo HTML. `break_down_channel`, `teardown_video` và `check_differentiation` được thêm khi các lệnh đó có. Agent skill (`channel-breakdown`, `video-teardown`) và plugin sẽ có sau. Xem [ROADMAP.md](../../ROADMAP.md). Trong agent, cùng phần tóm tắt đó sẽ hiện ngay trong khung chat:
 
 ![Bản mẫu phần tóm tắt Unbox dự kiến trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/chat-summary.png)
 
@@ -111,11 +112,12 @@ Kế hoạch theo thứ tự nằm trong [ROADMAP.md](../../ROADMAP.md), và cá
 - [x] Trên main, sau 0.2.0: nhiều kênh cạnh nhau (tối đa 5; từ hai kênh trở lên, một cột mỗi kênh và "thấy ở N trên M kênh")
 - [x] Trên main, sau 0.2.0: báo cáo HTML là một tệp tiếng Anh và tiếng Việt; `--lang en|vi` chọn ngôn ngữ được đánh dấu (mặc định `en`)
 - [x] Trên main, sau 0.2.0: nhịp đăng và lần đăng dài đầu tiên (10 video dài có ngày; hình nhịp đăng trong HTML không đổi)
+- [x] Trên main, sau 0.2.0: máy chủ MCP (`unbox-channel mcp`) với `teardown_channel` và `explain_signal`
 - [ ] Mổ xẻ kênh: dạng tiêu đề, nhóm chủ đề, độ dài
 - [ ] Phân tích kênh qua 10 video: giữ lại, thay đổi để khác biệt, không được chép
 - [ ] Mổ xẻ video: phần mở đầu (hook), cấu trúc, nhịp độ, phong cách hình ảnh
 - [ ] Kiểm tra độ khác biệt của tiêu đề nháp, ý tưởng video tiếp theo, kênh của bạn cạnh kênh của họ
-- [ ] Báo cáo HTML, phần tóm tắt trong chat của agent, MCP server, skill và plugin Claude Code
+- [ ] Báo cáo HTML, phần tóm tắt trong chat của agent, các công cụ MCP còn lại, skill và plugin Claude Code
 - [ ] Hiệu chỉnh trên thêm kênh thật, rồi phát hành 0.3
 
 ## Các công cụ có trước
