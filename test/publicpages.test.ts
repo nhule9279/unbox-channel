@@ -14,19 +14,20 @@ import { isHash } from "../src/phash.ts";
 
 const CH = "UCfictional0000000000000";
 const vid = (i: number) => `vid${String(i).padStart(8, "0")}`;
-const lockup = (i: number) => ({
+// Continuation pages (page 2 on) give the count only as short text ("1.2M views"), with no accessibility label.
+const lockup = (i: number, short = false) => ({
   lockupViewModel: {
     contentId: vid(i),
     contentType: "LOCKUP_CONTENT_TYPE_VIDEO",
     contentImage: { thumbnailViewModel: { overlays: [{ thumbnailBottomOverlayViewModel: { badges: [{ thumbnailBadgeViewModel: { text: "13:18" } }] } }] } },
-    metadata: { lockupMetadataViewModel: { title: { content: `Harbour story number ${i} {with a brace}` }, metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "Tidepool Atlas" } }] }, { metadataParts: [{ text: { content: "1.4K" }, accessibilityLabel: `${i + 1}.4 thousand views` }] }] } } } },
+    metadata: { lockupMetadataViewModel: { title: { content: `Harbour story number ${i} {with a brace}` }, metadata: { contentMetadataViewModel: { metadataRows: [{ metadataParts: [{ text: { content: "Tidepool Atlas" } }] }, { metadataParts: short ? [{ text: { content: `${i + 1}.2M views` } }, { text: { content: "1 year ago" } }] : [{ text: { content: "1.4K" }, accessibilityLabel: `${i + 1}.4 thousand views` }] }] } } } },
   },
 });
 const more = (token: string) => ({ continuationItemRenderer: { continuationEndpoint: { continuationCommand: { token } } } });
 const CONFIG = `"INNERTUBE_API_KEY":"key-123","INNERTUBE_CLIENT_VERSION":"2.20261201.00.00"`;
 const page = (data: unknown, player?: unknown) => `<html><script>ytcfg.set({${CONFIG}});</script>${player ? `<script>var ytInitialPlayerResponse = ${JSON.stringify(player)};</script>` : ""}<script>var ytInitialData = ${JSON.stringify(data)};</script></html>`;
 const playlist = page({ contents: [...Array.from({ length: 20 }, (_, i) => lockup(i)), more("page-2")] });
-const page2 = { onResponseReceivedActions: [{ appendContinuationItemsAction: { continuationItems: Array.from({ length: 5 }, (_, i) => lockup(20 + i)) } }] };
+const page2 = { onResponseReceivedActions: [{ appendContinuationItemsAction: { continuationItems: Array.from({ length: 5 }, (_, i) => lockup(20 + i, true)) } }] };
 const SPEC = "https://i.ytimg.com/sb/x/storyboard3_L$L/$N.jpg?sqp=q|48#27#100#10#10#0#default#rs$A|64#36#12#2#2#2000#M$M#rs$B";
 const watch = (i: number, captions = true) =>
   page(
@@ -87,6 +88,7 @@ test("uploads: the whole history is listed across pages, with lengths and rounde
   assert.equal(parseViewCount("190 views"), 190);
   assert.equal(parseViewCount("2.3 million views"), 2_300_000);
   assert.equal(parseViewCount("No views"), 0);
+  assert.equal(parseViewCount("11M views"), 11_000_000);
   assert.equal(parseClock("1:02:03"), 3723);
   assert.equal(parseClock("LIVE"), undefined);
   assert.equal(parseUploads({ x: [{ lockupViewModel: { contentId: "PLnotavideo", contentType: "LOCKUP_CONTENT_TYPE_PLAYLIST", metadata: { lockupMetadataViewModel: { title: { content: "A playlist" } } } } }] }).length, 0);
@@ -94,6 +96,8 @@ test("uploads: the whole history is listed across pages, with lengths and rounde
   const videos = await fetchUploads(fetcher, CH, 2000);
   assert.equal(videos.length, 25);
   assert.deepEqual(videos[3], { id: vid(3), title: "Harbour story number 3 {with a brace}", views: 4400, durationSeconds: 798 });
+  assert.equal(videos[22]!.views, 23_200_000, "a continuation page's short view text is read");
+  assert.equal(videos.filter((v) => v.views === undefined).length, 0);
   assert.equal(calls.length, 2);
   assert.match(calls[1]!, /browse.* page-2$/);
   assert.equal((await fetchUploads(stub().fetcher, CH, 10)).length, 10);
