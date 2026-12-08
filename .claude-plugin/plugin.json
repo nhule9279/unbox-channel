@@ -1,0 +1,20 @@
+{
+  "name": "unbox-channel",
+  "version": "0.2.0",
+  "description": "Unbox: Channel Teardown. Word a YouTube channel from public data. Every number is computed by code.",
+  "author": {
+    "name": "nhule9279",
+    "url": "https://github.com/nhule9279"
+  },
+  "homepage": "https://github.com/nhule9279/unbox-channel",
+  "repository": "https://github.com/nhule9279/unbox-channel",
+  "license": "Apache-2.0",
+  "keywords": ["youtube", "teardown", "mcp-server"],
+  "skills": "./skills",
+  "mcpServers": {
+    "unbox-channel": {
+      "command": "npx",
+      "args": ["-y", "github:nhule9279/unbox-channel", "mcp"]
+    }
+  }
+}
