@@ -44,6 +44,7 @@
     "cli",
     "agent-skills",
     "mcp",
+    "mcp-server",
     "claude-code",
     "codex"
   ],
@@ -57,9 +58,11 @@
   },
   "dependencies": {
     "@jsquash/webp": "^1.5.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
     "@resvg/resvg-wasm": "^2.6.2",
     "jpeg-js": "^0.4.4",
-    "playwright-core": "^1.65.2"
+    "playwright-core": "^1.65.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.20.7",

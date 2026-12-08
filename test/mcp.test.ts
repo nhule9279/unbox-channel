@@ -1,0 +1,175 @@
+// Channels and videos are invented. No real channel or video is named.
+// Issue #15: a read-only MCP server for the commands that exist. teardown_channel matches
+// `channel --json`; explain_signal matches `explain`. No live YouTube calls.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
+import { CHANNELS } from "../src/config.ts";
+import { THUMBNAIL_LABELS } from "../src/signals/thumbnails.ts";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+const snap = (name: string) => join(root, "examples", "channels", name);
+const cache = mkdtempSync(join(tmpdir(), "unbox-mcp-"));
+const cliCache = mkdtempSync(join(tmpdir(), "unbox-mcp-cli-"));
+const env: Record<string, string> = {};
+for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
+env.UNBOX_CACHE_DIR = cache;
+const cliEnv = { ...env, UNBOX_CACHE_DIR: cliCache };
+
+const cli = (args: string[]) =>
+  spawnSync(process.execPath, [join(root, "src", "cli.ts"), ...args], { encoding: "utf8", env: cliEnv, cwd: root });
+
+type ToolResult = Awaited<ReturnType<Client["callTool"]>>;
+
+const toolText = (result: ToolResult): { text: string; isError: boolean } => {
+  assert.ok("content" in result && Array.isArray(result.content));
+  const block = result.content[0];
+  assert.ok(block && block.type === "text" && "text" in block);
+  return { text: block.text, isError: result.isError === true };
+};
+
+test("mcp-server keyword, glama.json and the Glama badge", () => {
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as { keywords: string[]; files: string[] };
+  assert.ok(pkg.keywords.includes("mcp-server"));
+  assert.equal(pkg.files.includes("skills"), false);
+  const glama = JSON.parse(readFileSync(join(root, "glama.json"), "utf8")) as { $schema: string; maintainers: string[] };
+  assert.deepEqual(glama, { $schema: "https://glama.ai/mcp/schemas/server.json", maintainers: ["nhule9279"] });
+  assert.match(readFileSync(join(root, "README.md"), "utf8"), /https:\/\/glama\.ai\/mcp\/servers\/nhule9279\/unbox-channel/);
+});
+
+test("unbox-channel mcp returns the same channel JSON and explain text as the CLI", async () => {
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(root, "src", "cli.ts"), "mcp"],
+    cwd: root,
+    env,
+    stderr: "pipe",
+  });
+  transport.stderr?.on("data", () => {});
+  const client = new Client({ name: "unbox-mcp-test", version: "0" });
+  await client.connect(transport);
+  try {
+    const listed = await client.listTools();
+    assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["explain_signal", "teardown_channel"]);
+    for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
+
+    const onePath = snap("outliers-channel.json");
+    const one = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath] } }));
+    const oneCli = cli(["channel", "--from", onePath, "--json"]);
+    assert.equal(oneCli.status, 0, oneCli.stderr);
+    assert.equal(one.isError, false);
+    assert.equal(one.text, oneCli.stdout);
+    assert.equal(JSON.parse(one.text).channel.title, "Volt Bench Repairs (fictional)");
+
+    // A second fictional snapshot with fetchedAt, so channel age does not follow the clock.
+    const secondPath = join(cache, "second-channel.json");
+    const second = JSON.parse(readFileSync(onePath, "utf8")) as { channel: { id: string; title: string } };
+    second.channel.id = "UCfictionalVoltBench00001";
+    second.channel.title = "Volt Bench Spares (fictional)";
+    writeFileSync(secondPath, JSON.stringify(second));
+    const twoFrom = [onePath, secondPath];
+    const two = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: twoFrom } }));
+    const twoCli = cli(["channel", "--from", twoFrom[0]!, "--from", twoFrom[1]!, "--json"]);
+    assert.equal(twoCli.status, 0, twoCli.stderr);
+    assert.equal(two.isError, false);
+    assert.equal(two.text, twoCli.stdout);
+    assert.equal(JSON.parse(two.text).channels.length, 2);
+
+    const topped = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], top: 1 } }));
+    const topCli = cli(["channel", "--from", onePath, "--top", "1", "--json"]);
+    assert.equal(topCli.status, 0, topCli.stderr);
+    assert.equal(topped.text, topCli.stdout);
+
+    const labels = { volt0000000: ["face", "text-only"] };
+    const labelsFile = join(cache, "labels.json");
+    writeFileSync(labelsFile, JSON.stringify(labels));
+    const labelled = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], thumbnailLabels: labels } }));
+    const labelsCli = cli(["channel", "--from", onePath, "--thumbnail-labels", labelsFile, "--json"]);
+    assert.equal(labelsCli.status, 0, labelsCli.stderr);
+    assert.equal(labelled.isError, false);
+    assert.equal(labelled.text, labelsCli.stdout);
+
+    const both = toolText(await client.callTool({ name: "teardown_channel", arguments: { channels: ["@fictional"], from: [onePath] } }));
+    const bothCli = cli(["channel", "--from", onePath, "@fictional"]);
+    assert.equal(bothCli.status, 2);
+    assert.equal(both.isError, true);
+    assert.equal(both.text, bothCli.stderr);
+
+    const tooManyFrom = Array.from({ length: CHANNELS.maxPerRun + 1 }, () => snap("small-channel.json"));
+    const tooMany = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: tooManyFrom } }));
+    const tooManyCli = cli(["channel", ...tooManyFrom.flatMap((file) => ["--from", file])]);
+    assert.equal(tooManyCli.status, 2);
+    assert.equal(tooMany.isError, true);
+    assert.equal(tooMany.text, tooManyCli.stderr);
+
+    const duplicate = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath, onePath] } }));
+    const duplicateCli = cli(["channel", "--from", onePath, "--from", onePath]);
+    assert.equal(duplicateCli.status, 2);
+    assert.equal(duplicate.isError, true);
+    assert.equal(duplicate.text, duplicateCli.stderr);
+
+    const badTop = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], top: 0 } }));
+    const badTopCli = cli(["channel", "--from", onePath, "--top", "0"]);
+    assert.equal(badTopCli.status, 2);
+    assert.equal(badTop.isError, true);
+    assert.equal(badTop.text, badTopCli.stderr);
+
+    const fraction = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], top: 1.5 } }));
+    const fractionCli = cli(["channel", "--from", onePath, "--top", "1.5"]);
+    assert.equal(fractionCli.status, 2);
+    assert.equal(fraction.isError, true);
+    assert.equal(fraction.text, fractionCli.stderr);
+
+    const missingPath = snap("missing-channel.json");
+    const missing = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [missingPath] } }));
+    const missingCli = cli(["channel", "--from", missingPath, "--json"]);
+    assert.equal(missingCli.status, 1);
+    assert.equal(missing.isError, true);
+    assert.equal(missing.text, missingCli.stderr);
+
+    const badLabels = toolText(await client.callTool({ name: "teardown_channel", arguments: { from: [onePath], thumbnailLabels: { volt0000000: ["sunset"] } } }));
+    assert.equal(badLabels.isError, true);
+    assert.match(badLabels.text, /thumbnail labels/);
+    for (const label of THUMBNAIL_LABELS) assert.match(badLabels.text, new RegExp(label));
+
+    const empty = toolText(await client.callTool({ name: "teardown_channel", arguments: {} }));
+    assert.equal(empty.isError, true);
+    assert.match(empty.text, /--from/);
+
+    const all = toolText(await client.callTool({ name: "explain_signal", arguments: {} }));
+    const allCli = cli(["explain"]);
+    assert.equal(allCli.status, 0, allCli.stderr);
+    assert.equal(all.isError, false);
+    assert.equal(all.text, allCli.stdout);
+
+    const oneSignal = toolText(await client.callTool({ name: "explain_signal", arguments: { signal: "cadence" } }));
+    const oneSignalCli = cli(["explain", "cadence"]);
+    assert.equal(oneSignalCli.status, 0, oneSignalCli.stderr);
+    assert.equal(oneSignal.isError, false);
+    assert.equal(oneSignal.text, oneSignalCli.stdout);
+    assert.match(oneSignal.text, /^cadence\n/);
+
+    const unknown = toolText(await client.callTool({ name: "explain_signal", arguments: { signal: "not-a-signal" } }));
+    const unknownCli = cli(["explain", "not-a-signal"]);
+    assert.equal(unknownCli.status, 2);
+    assert.equal(unknown.isError, true);
+    assert.equal(unknown.text, unknownCli.stderr);
+    assert.equal(unknownCli.stdout, "");
+
+    assert.equal(existsSync(join(cache, "reports")), false, "the MCP server does not write the HTML report");
+
+    const help = cli(["--help"]);
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /unbox-channel mcp/);
+    assert.match(help.stdout, /teardown_channel/);
+    assert.match(help.stdout, /explain_signal/);
+  } finally {
+    await client.close();
+  }
+});

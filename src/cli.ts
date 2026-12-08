@@ -2,19 +2,16 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
-import { compareChannels, renderChannelsMarkdown } from "./channels.ts";
+import { runChannelCommand } from "./channel-run.ts";
 import { CHANNELS } from "./config.ts";
 import { explainResult } from "./explain.ts";
 import { cacheDir } from "./ingest/cache.ts";
-import { fetchChannel } from "./ingest/youtube.ts";
-import { loadSnapshot } from "./ingest/files.ts";
+import { startMcpServer } from "./mcp.ts";
 import { buildReport, type Report } from "./report/build.ts";
 import { buildCard, cardText, renderCardPng, renderCardSvg } from "./report/card.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
-import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
-import { renderMarkdown, teardownChannel, type ChannelTeardown } from "./teardown.ts";
-import type { ChannelSnapshot } from "./types.ts";
+import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
 import { VERSION } from "./version.ts";
 
 const HELP = `Unbox: Channel Teardown ${VERSION}
@@ -24,6 +21,7 @@ Usage:
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
+  unbox-channel mcp
   unbox-channel --version
 
 Options:
@@ -42,6 +40,8 @@ share makes a 1200×630 card (PNG) and a text version about what you learned, fr
 ratios or labels about the reference channel. Nothing is uploaded.
 
 explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
+
+mcp runs a read-only MCP server on stdin and stdout. teardown_channel returns the same JSON as channel --json (one channel, or several, from arguments or --from snapshots) and does not write the HTML report. explain_signal returns the same text as explain.
 
 The HTML report is saved on this machine, in Unbox's cache folder, and its path is printed.
 
@@ -73,6 +73,10 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const [command, input] = positionals;
+  if (command === "mcp" && !values.help) {
+    await startMcpServer();
+    return -1;
+  }
   const files = values.from ?? [];
   if (command === "share") {
     if (files.length > 1) {
@@ -87,88 +91,26 @@ async function main(argv: string[]): Promise<number> {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
   }
-  if (values.lang !== undefined && values.lang !== "en" && values.lang !== "vi") {
-    process.stderr.write(`--lang must be en or vi, got "${values.lang}".\n`);
+  const prepared = await runChannelCommand({
+    files,
+    refs,
+    top: values.top,
+    lang: values.lang,
+    thumbnailLabelsPath: values["thumbnail-labels"],
+    json: values.json,
+  });
+  if (prepared.status === 2) {
+    process.stderr.write(prepared.stderr);
     return 2;
   }
-  const lang = values.lang === "vi" ? "vi" : "en";
-  if (files.length > 0 && refs.length > 0) {
-    process.stderr.write("Give channels as arguments, or as --from files, not both.\n");
-    return 2;
-  }
-  if (files.length + refs.length > CHANNELS.maxPerRun) {
-    process.stderr.write(`Up to ${CHANNELS.maxPerRun} channels per run.\n`);
-    return 2;
-  }
-  let top: number | undefined;
-  if (values.top !== undefined) {
-    top = Number(values.top);
-    if (!/^\d+$/.test(values.top) || !Number.isSafeInteger(top) || top < 1) {
-      process.stderr.write(`--top needs a whole number of 1 or more, got "${values.top}".\n`);
-      return 2;
-    }
-  }
-  let thumbnailLabels: ThumbnailLabels | undefined;
-  if (values["thumbnail-labels"] !== undefined) {
-    const parsed = readLabels(values["thumbnail-labels"]);
-    if (typeof parsed === "string") {
-      process.stderr.write(`${parsed}\n`);
-      return 2;
-    }
-    thumbnailLabels = parsed;
-  }
-  const snapshots: ChannelSnapshot[] = files.map((file) => loadSnapshot(file));
-  for (const ref of refs) {
-    snapshots.push(
-      await fetchChannel(ref, {
-        ...(process.env.YOUTUBE_API_KEY ? { apiKey: process.env.YOUTUBE_API_KEY } : {}),
-        frames: false,
-        comments: false,
-        onProgress: (m) => process.stderr.write(`${m}\n`),
-      }),
-    );
-  }
-  const duplicate = repeatedChannel(snapshots);
-  if (duplicate) {
-    process.stderr.write(`The same channel was given more than once (${duplicate}). Give each channel once.\n`);
-    return 2;
-  }
-  const teardowns = snapshots.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels));
-  const first = teardowns[0];
-  if (teardowns.length === 1 && first) {
-    const markdown = renderMarkdown(first);
-    process.stdout.write(values.json ? JSON.stringify(first, null, 2) + "\n" : markdown);
-    const report = buildReport(first);
-    const saved = saveReport(report, renderHtml(report, { markdown, lang }), values.html ? { copyTo: values.html } : {});
-    process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
-    return 0;
-  }
-  const side = compareChannels(teardowns);
-  process.stdout.write(values.json ? JSON.stringify(side, null, 2) + "\n" : renderChannelsMarkdown(side));
-  for (const teardown of teardowns) {
-    const own = renderMarkdown(teardown);
-    const report = buildReport(teardown);
-    const saved = saveReport(report, renderHtml(report, { markdown: own, lang }), values.html ? { copyTo: htmlCopy(values.html, teardown.channel.id) } : {});
+  process.stdout.write(prepared.stdout);
+  for (const item of prepared.items) {
+    const report = buildReport(item.teardown);
+    const copyTo = values.html === undefined ? undefined : prepared.items.length === 1 ? values.html : htmlCopy(values.html, item.teardown.channel.id);
+    const saved = saveReport(report, renderHtml(report, { markdown: item.markdown, lang: prepared.lang }), copyTo === undefined ? {} : { copyTo });
     process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   }
   return 0;
-}
-
-/** The first channel id that appears twice, after every input has been resolved. */
-function repeatedChannel(snapshots: ChannelSnapshot[]): string | undefined {
-  const seen = new Set<string>();
-  for (const snapshot of snapshots) {
-    if (seen.has(snapshot.channel.id)) return snapshot.channel.id;
-    seen.add(snapshot.channel.id);
-  }
-  return undefined;
-}
-
-/** The reference time for the 28-day rule: when the snapshot was read, or now for a file without one. */
-function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnailLabels: ThumbnailLabels | undefined): ChannelTeardown {
-  const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
-  const now = Number.isNaN(fetched) ? Date.now() : fetched;
-  return teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}), ...(thumbnailLabels ? { thumbnailLabels } : {}) });
 }
 
 /** `--html out/report.html` with several channels writes `out/report-<channel id>.html` for each. */
@@ -215,24 +157,6 @@ async function share(from: string | undefined, angle: string | undefined, showNa
   return 0;
 }
 
-/** A labels file: video id to a list of labels from the fixed list. Returns an error message when it is not one. */
-function readLabels(file: string): ThumbnailLabels | string {
-  const bad = `${file} is not a thumbnail labels file: give {"<video id>": ["face", ...]} with labels from ${THUMBNAIL_LABELS.join(", ")}.`;
-  let raw: unknown;
-  try {
-    raw = JSON.parse(readFileSync(file, "utf8"));
-  } catch {
-    return bad;
-  }
-  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad;
-  const out: ThumbnailLabels = {};
-  for (const [id, labels] of Object.entries(raw)) {
-    if (!Array.isArray(labels) || !labels.every((l) => (THUMBNAIL_LABELS as readonly unknown[]).includes(l))) return bad;
-    out[id] = labels;
-  }
-  return out;
-}
-
 function latestReport(): string | undefined {
   const dir = join(cacheDir(), "reports");
   if (!existsSync(dir)) return undefined;
@@ -241,7 +165,10 @@ function latestReport(): string | undefined {
 }
 
 main(process.argv.slice(2)).then(
-  (code) => process.exit(code),
+  (code) => {
+    // The MCP server stays up on stdin. Every other command exits with its code.
+    if (code >= 0) process.exit(code);
+  },
   (err: unknown) => {
     process.stderr.write(`${err instanceof Error ? err.message : String(err)}\n`);
     process.exit(1);
