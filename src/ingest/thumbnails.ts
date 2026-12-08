@@ -63,12 +63,16 @@ export async function attachThumbnailHashes(snapshot: ChannelSnapshot, fetcher: 
   const worker = async () => {
     while (next < videos.length) {
       const v = videos[next++]!;
-      if (v.thumbnailHash || !v.id) continue;
+      if (v.thumbnail || !v.id) continue;
       try {
         let bytes = o.cache ? thumbnailCacheGet(v.id) : undefined;
-        const cached = bytes !== undefined;
-        bytes ??= (await fetcher(thumbnailUrl(v.id))) ?? undefined;
-        const m = bytes ? await measureJpeg(bytes) : undefined;
+        let m = bytes ? await measureJpeg(bytes) : undefined;
+        // A cached file that cannot be measured is read again once.
+        const cached = m !== undefined;
+        if (!m) {
+          bytes = (await fetcher(thumbnailUrl(v.id))) ?? undefined;
+          m = bytes ? await measureJpeg(bytes) : undefined;
+        }
         if (m) {
           v.thumbnailHash = m.hash;
           v.thumbnail = m;

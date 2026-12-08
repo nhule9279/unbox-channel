@@ -2,7 +2,8 @@
 // written by the test, and the one picture is drawn in code.
 // Spec: design/specs/2026-12-07-thumbnail-patterns.md (tests 1-8), design/specs/2026-12-07-html-report.md
 import assert from "node:assert/strict";
-import { existsSync, mkdtempSync, readdirSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -187,4 +188,38 @@ test("a malformed measurement in a snapshot file counts as not measured", () => 
   const t = teardownChannel(s, { now: NOW });
   assert.equal(t.thumbnails.read, 29);
   assert.equal(t.topVsRest.traits.find((x) => x.id === "thumb-text")?.top[1] ?? 0, 0);
+});
+
+test("a corrupt cached picture is read again once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-thumbs-"));
+  const prev = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    mkdirSync(join(dir, "thumbnails"), { recursive: true });
+    writeFileSync(join(dir, "thumbnails", "abcdefghijk.jpg"), new Uint8Array(64).fill(7));
+    const px = new Uint8Array(320 * 180 * 4).fill(200);
+    const bytes = new Uint8Array(jpeg.encode({ data: px, width: 320, height: 180 }, 90).data);
+    let asked = 0;
+    const snap: ChannelSnapshot = { channel: { id: "UCfictional0000000000000", title: "Fictional" }, source: "rss", videos: [{ id: "abcdefghijk", title: "One" }] };
+    const out = await attachThumbnailHashes(snap, async () => (asked++, bytes), { cache: true, now: NOW });
+    assert.equal(asked, 1);
+    assert.ok(out.videos[0]!.thumbnail);
+  } finally {
+    if (prev === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = prev;
+  }
+});
+
+test("an empty labels file still asks for an agent", () => {
+  const t = teardownChannel(textChannel, { now: NOW, thumbnailLabels: {} });
+  assert.ok(buildReport(t).notMeasured.some((x) => x.code === "needs-agent"));
+});
+
+test("the CLI refuses a labels file with a label outside the list", () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-labels-"));
+  const file = join(dir, "labels.json");
+  writeFileSync(file, JSON.stringify({ vid00000001: ["sunset"] }));
+  const r = spawnSync(process.execPath, ["src/cli.ts", "channel", "--from", "examples/channels/outliers-channel.json", "--thumbnail-labels", file], { encoding: "utf8", env: { ...process.env, UNBOX_CACHE_DIR: dir } });
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /is not a thumbnail labels file/);
 });

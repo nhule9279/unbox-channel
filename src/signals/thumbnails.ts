@@ -10,7 +10,7 @@ import type { Trait } from "./traits.ts";
  * (src/signals/thumbnail-measure.ts, kept on each video) in, families and traits out. Never sees a picture.
  */
 
-/** What an agent may say a thumbnail shows. Anything else in a labels file is ignored. */
+/** What an agent may say a thumbnail shows. The command line refuses a labels file with any other label. */
 export const THUMBNAIL_LABELS = ["face", "product-or-object", "before-after-split", "map", "arrow-or-circle", "text-only", "other"] as const;
 export type ThumbnailLabel = (typeof THUMBNAIL_LABELS)[number];
 /** Agent labels by video id, read from `--thumbnail-labels <file.json>`. */
@@ -73,7 +73,7 @@ export function thumbnailPart(snapshot: ChannelSnapshot, labels?: ThumbnailLabel
   const all = long(snapshot).map((v) => (v.thumbnail && !valid(v.thumbnail) ? { ...v, thumbnail: undefined } : v));
   const ok = new Set(all.filter((v) => v.thumbnail).map((v) => v.id));
   const measured = all.filter((v) => ok.has(v.id));
-  const base = { read: measured.length, of: all.length, families: [] as ThumbnailFamily[], largeText: 0, labelled: labels !== undefined, traits: [] as string[] };
+  const base = { read: measured.length, of: all.length, families: [] as ThumbnailFamily[], largeText: 0, labelled: labels !== undefined && Object.keys(labels).length > 0, traits: [] as string[] };
   if (measured.length < THUMBNAILS.minMeasured)
     return { part: { ...base, measured: false, notMeasured: `${measured.length} thumbnails could be read, ${THUMBNAILS.minMeasured} needed` }, traits: [] };
 
@@ -98,7 +98,7 @@ export function thumbnailPart(snapshot: ChannelSnapshot, labels?: ThumbnailLabel
     const ids = new Set(f.videos);
     traits.push({ id: `thumb-family:${f.id}`, label: `Thumbnail in family ${f.id} (same layout by perceptual hash)`, phrase: `have a thumbnail in family ${f.id} (same layout by perceptual hash)`, has: (v) => (m(v) ? ids.has(v.id) : undefined) });
   }
-  if (labels) {
+  if (labels && Object.keys(labels).length) {
     const seen = new Set(Object.values(labels).flat().filter((l) => (THUMBNAIL_LABELS as readonly string[]).includes(l)));
     for (const l of THUMBNAIL_LABELS.filter((x) => seen.has(x)))
       traits.push({ id: `thumb-label:${l}`, label: `Thumbnail shows: ${l}`, phrase: `have a thumbnail that shows: ${l}`, judgment: true, has: (v) => (labels[v.id] ? labels[v.id]!.includes(l) : undefined) });
