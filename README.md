@@ -12,7 +12,7 @@
 
 Unbox takes a YouTube channel apart from public data: upload cadence, title forms, top and newest videos, topic groups, length, and which videos did well against the channel's own usual level. Then it breaks down the hook, structure and pace of its videos, and tells you two things: what system is worth keeping, and what you have to change so your channel does not become a copy. Every line says how often it was seen ("seen in 7 of 10 videos") and which videos show it.
 
-> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). On `main`, ahead of the next release, the `channel` command also gives videos at 3.0× or more an "outperformer (provisional)" label, top videos vs the rest, length, and the inflection point (provisional). It also saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. None of this has been run on the calibration sample of real channels yet. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
+> **Status: 0.1.0, an early release.** It has only the `channel` command: the most viewed and newest long-form videos, and views relative to the channel's usual level (sorted, not labelled, until calibration). On `main`, ahead of the next release, the `channel` command also gives videos at 3.0× or more an "outperformer (provisional)" label, top videos vs the rest, length, title forms and repeated title frames, topic groups, thumbnail measures and families (each tried in top vs rest), and the inflection point (provisional). It also saves an HTML report in the cache folder and prints its path, and `share` draws a share card from it. None of this has been run on the calibration sample of real channels yet. The MCP server and the plugin come later; see [ROADMAP.md](ROADMAP.md) and the requirements in [docs/PRD.md](docs/PRD.md).
 
 **Sister project:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) checks your own channel against YouTube's policies on repetitive and reused content before you publish. Use Unbox to learn from other channels, and Unslop to check that your own does not become repetitive.
 
@@ -45,7 +45,7 @@ node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js share --angle "My own angle"           # card from the last report (on main)
 ```
 
-On `main`, `channel` saves a self-contained HTML report (no script, no images) in the cache folder and prints its path; `--html <file>` also writes a copy. `share` draws a 1200×630 PNG and a text version about what you learned. It shows no views or ratios, and it hides the other channel's name unless you add `--show-name`.
+On `main`, `channel` saves a self-contained HTML report (no script, no images) in the cache folder and prints its path; `--html <file>` also writes a copy. Title frames and thumbnail families used across much of the channel appear as "Change" lines. `--thumbnail-labels <file.json>` adds what each thumbnail shows, as labelled by an agent; lines built from those labels are marked "judgment". `share` draws a 1200×630 PNG and a text version about what you learned. It shows no views or ratios, and it hides the other channel's name unless you add `--show-name`.
 
 ## Why you can trust the number
 
