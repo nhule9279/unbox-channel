@@ -1,4 +1,4 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TOPICS, TOP_VS_REST as TVR, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as TVR, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -35,7 +35,6 @@ export const EXPLAIN: Record<string, string> = {
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
-
   "topic-groups": [
     "Topic groups by shared title keywords. Reports say 'group', never 'cluster'.",
     `Title keywords: words lowercased, stopwords removed, numbers removed, words of 2 letters or fewer removed. Plurals (-s/-es) stripped when the singular also appears in the channel's titles.`,
@@ -45,5 +44,12 @@ export const EXPLAIN: Record<string, string> = {
     `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
     `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
     `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
+  ].join("\n"),
+  "title-forms": [
+    "Title traits and repeated title frames.",
+    `Measured on long-form titles (videos over ${SHORTS_MAX_SECONDS} seconds or of unknown duration). Title traits: word count (short: 6 or fewer, long: 11+), number, question, "you/your", capitalized word (not a known acronym), brackets, colon or dash separator.`,
+    `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least 3 tokens and at least one kept content word or one slot.`,
+    `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least 2 titles) become [name]; -ing words (5+ letters, not function words) become [-ing word]; numbers become [number].`,
+    `Language detection: English when at least 15% of a title's words are function words. On non-English channels, only word count, number, brackets and separators are measured; frames still work.`,
   ].join("\n"),
 };
