@@ -16,7 +16,7 @@ Promise: **"Learn from top channels without becoming a copy."** Tagline: **"Lear
 
 Unbox is an open-source, free engine that runs on the creator's machine, used through a CLI, an MCP server and agent skills. It is a sister tool to Unslop (a channel check against monetization risk): Unbox says what to learn, Unslop says not to copy so closely that the channel reads as repetitive. Numbers are computed by code. An agent only explains and answers the judgment parts; it never creates or changes a number.
 
-**Name:** Unbox: Channel Teardown. npm package `unbox-channel`, MCP Registry name `io.github.nhule9279/unbox-channel`.
+**Name:** Unbox: Channel Teardown. npm package `unbox-channel`, MCP Registry name `io.github.udify-hq/unbox-channel`.
 
 ## 2. Problem
 
@@ -284,7 +284,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 | CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1: up to 5, repeat `--from` or several arguments; with two or more, Markdown and JSON lead with one column per channel and "seen in N of M channels"; a pattern is listed only when it passes in at least 2 channels; a repeated channel id is rejected; one channel is unchanged; saved HTML is one channel per file, and that file holds English and Vietnamese; `--lang en|vi` sets which is checked when the file opens, default `en`, and any other value exits 2 and writes no report; Markdown, JSON, the share card and `explain` stay English), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain [signal]` (prints how each signal is computed and the thresholds it uses), `setup` (optional: the first run checks the machine by itself) |
 | MCP server | `npx -y unbox-channel mcp`. Read-only tools: `teardown_channel`, `break_down_channel`, `teardown_video`, `check_differentiation`, `explain_signal`. On main the server exposes `teardown_channel` and `explain_signal`. `breakdown` on main selects and prints a list from `--from` and is not an MCP tool. `break_down_channel`, `teardown_video` and `check_differentiation` are not on the server. It does not write the HTML report. |
 | Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording). On main, the skills only word a result that code returned. They call `teardown_channel` and `explain_signal`. They do not call `break_down_channel`, `teardown_video` or `check_differentiation`, which are not on the server yet. |
-| Claude Code plugin | Marketplace manifest that installs the skills and the MCP server. On main, the server is started with `npx -y github:nhule9279/unbox-channel mcp`, because the published npm package 0.2.0 does not include `mcp`. |
+| Claude Code plugin | Marketplace manifest that installs the skills and the MCP server. On main, the server is started with `npx -y github:udify-hq/unbox-channel mcp`, because the published npm package 0.2.0 does not include `mcp`. |
 | Library | `import` from `unbox-channel` |
 
 Output: Markdown, JSON, self-contained HTML, and the chat summary (R8) for agents; the HTML report opens by itself at the end of a run (`--no-open` to skip). On `channel`, that HTML file holds English and Vietnamese (no script); `--lang` only chooses which block is checked. In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Published to npm and the MCP Registry after calibration.

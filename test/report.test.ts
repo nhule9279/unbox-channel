@@ -148,7 +148,7 @@ test("test 7: the HTML has no script, no external source, no image data; hostile
   assert.doesNotMatch(html, /<[a-z][^>]*\ssrc=/i, "no tag loads a source");
   assert.match(html, /&lt;script&gt;alert\(1\)&lt;\/script&gt;&quot;&gt;&lt;img src=x onerror=alert\(2\)&gt;/);
   assert.match(html, /<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'">/);
-  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/watch\?v=|github\.com\/nhule9279\/unbox-channel)/, href);
+  for (const href of html.match(/href="[^"]*"/g) ?? []) assert.match(href, /^href="https:\/\/(www\.youtube\.com\/watch\?v=|github\.com\/udify-hq\/unbox-channel)/, href);
   assert.match(html, /Patterns are correlations, not causes\. No view or revenue prediction\./);
 });
 
@@ -320,7 +320,7 @@ test("test 5: Vietnamese keeps the English commands and drops the banned claims"
   assert.match(vi, /YOUTUBE_API_KEY/);
   assert.match(vi, /unbox diff --title &quot;\.\.\.&quot;/);
   assert.match(vi, /unbox video /);
-  assert.match(vi, /https:\/\/github\.com\/nhule9279\/unbox-channel#try-it/);
+  assert.match(vi, /https:\/\/github\.com\/udify-hq\/unbox-channel#try-it/);
   assert.doesNotMatch(vi, /công thức|đảm bảo|điểm viral/);
 });
 

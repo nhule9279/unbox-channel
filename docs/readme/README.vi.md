@@ -2,7 +2,7 @@
 
 [English](../../README.md) · **Tiếng Việt**
 
-[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/nhule9279/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/nhule9279/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/nhule9279/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unbox-channel)
+[![npm version](https://img.shields.io/npm/v/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![npm downloads](https://img.shields.io/npm/dm/unbox-channel?style=flat-square)](https://www.npmjs.com/package/unbox-channel) [![CI](https://img.shields.io/github/actions/workflow/status/udify-hq/unbox-channel/ci.yml?branch=main&style=flat-square&label=CI)](https://github.com/udify-hq/unbox-channel/actions/workflows/ci.yml) [![license](https://img.shields.io/badge/license-Apache--2.0-blue?style=flat-square)](../../LICENSE) [![sister project: unslop-channel](https://img.shields.io/badge/sister_project-unslop--channel-8A2BE2?style=flat-square)](https://github.com/udify-hq/unslop-channel) [![unbox-channel MCP server – quality and maintenance score on Glama](https://glama.ai/mcp/servers/nhule9279/unbox-channel/badges/score.svg)](https://glama.ai/mcp/servers/nhule9279/unbox-channel)
 
 **Học từ các kênh hàng đầu mà không trở thành bản sao.**
 
@@ -12,9 +12,9 @@
 
 Unbox mổ xẻ một kênh YouTube từ dữ liệu công khai: nhịp đăng video, dạng tiêu đề, video nhiều lượt xem nhất và mới nhất, các nhóm chủ đề, độ dài, và những video nào làm tốt so với mức thường ngày của chính kênh đó. Sau đó nó phân tích phần mở đầu (hook), cấu trúc và nhịp độ của các video, rồi cho bạn biết hai điều: hệ thống nào đáng giữ lại, và bạn phải thay đổi gì để kênh của mình không trở thành một bản sao. Mỗi dòng đều nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video") và video nào cho thấy điều đó.
 
-> **Tình trạng: bản 0.2.0, phát hành sớm.** Lệnh `channel` liệt kê các video dài nhiều lượt xem nhất và mới nhất cùng lượt xem so với mức thường ngày của kênh, gắn nhãn "outperformer (provisional)" cho video từ 3.0× trở lên, và so video top với phần còn lại theo độ dài, dạng tiêu đề và khung tiêu đề lặp lại, nhóm chủ đề, số đo và nhóm thumbnail, kèm điểm chuyển (provisional). Lệnh này lưu một báo cáo HTML trong thư mục cache và in đường dẫn, còn `share` vẽ thẻ chia sẻ từ báo cáo đó. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng; dấu "provisional" vẫn giữ cho đến khi một lần chạy rộng hơn xác nhận. Trên `main`, trước bản phát hành tiếp theo, `explain` in cách mỗi con số được tính và các ngưỡng nó dùng; `explain <signal>` in một tín hiệu. `channel` cũng nhận tối đa 5 kênh và, từ hai kênh trở lên, Markdown và JSON mở đầu bằng một cột mỗi kênh và một dòng tóm tắt "thấy ở N trên M kênh". Báo cáo HTML trên `main` là một tệp gồm tiếng Anh và tiếng Việt; `--lang en|vi` chọn ngôn ngữ được đánh dấu khi mở tệp (mặc định `en`). Markdown, JSON, thẻ chia sẻ và `explain` vẫn là tiếng Anh. Markdown trên `main` cũng có một mục Upload cadence và lần đăng dài đầu tiên; `explain cadence` in cách con số đó được tính. Phần này nằm trên `main` và không có trong bản 0.2.0. Trên `main`, `unbox-channel mcp` là máy chủ MCP chỉ đọc, với `teardown_channel` (cùng JSON với `channel --json`) và `explain_signal` (cùng chữ với `explain`). Máy chủ không ghi báo cáo HTML. `break_down_channel`, `teardown_video` và `check_differentiation` không có trên máy chủ. Trên `main`, skill `channel-breakdown` và `video-teardown` chỉ diễn đạt kết quả mà code đã trả về; chúng không tạo ra con số. Plugin Claude Code cài các skill đó cùng máy chủ MCP. Plugin khởi động máy chủ bằng `npx -y github:nhule9279/unbox-channel mcp`, vì gói npm 0.2.0 chưa có lệnh `mcp`. Trên `main`, trước bản phát hành tiếp theo, `breakdown --from <snapshot.json>` chọn tối đa 5 video dài nhiều lượt xem nhất trong 365 ngày gần đây và tối đa 5 video dài mới nhất, không lặp video id, rồi in danh sách đó và các nguồn transcript. Lệnh này không đọc và không phân tích transcript. Việc đọc transcript là bước 3 của R2 và chưa có trên `main`. Đối số kênh trực tiếp bị từ chối bằng một câu lỗi tiếng Anh. Các cờ `--drop`, `--add`, `--more` và `--confirm` được nhận. `--confirm` không tạm dừng, vì lệnh này không đọc transcript. Khi snapshot không được đọc bằng API key, ngày chính xác còn thiếu có thể được đọc từ trang của các video ứng viên trước khi in danh sách. Đó là lần đọc ngày, không phải lần đọc transcript. `channel` vẫn là lệnh mặc định. Xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
+> **Tình trạng: bản 0.2.0, phát hành sớm.** Lệnh `channel` liệt kê các video dài nhiều lượt xem nhất và mới nhất cùng lượt xem so với mức thường ngày của kênh, gắn nhãn "outperformer (provisional)" cho video từ 3.0× trở lên, và so video top với phần còn lại theo độ dài, dạng tiêu đề và khung tiêu đề lặp lại, nhóm chủ đề, số đo và nhóm thumbnail, kèm điểm chuyển (provisional). Lệnh này lưu một báo cáo HTML trong thư mục cache và in đường dẫn, còn `share` vẽ thẻ chia sẻ từ báo cáo đó. Lần hiệu chỉnh đầu trên 5 kênh thật giữ nguyên các ngưỡng; dấu "provisional" vẫn giữ cho đến khi một lần chạy rộng hơn xác nhận. Trên `main`, trước bản phát hành tiếp theo, `explain` in cách mỗi con số được tính và các ngưỡng nó dùng; `explain <signal>` in một tín hiệu. `channel` cũng nhận tối đa 5 kênh và, từ hai kênh trở lên, Markdown và JSON mở đầu bằng một cột mỗi kênh và một dòng tóm tắt "thấy ở N trên M kênh". Báo cáo HTML trên `main` là một tệp gồm tiếng Anh và tiếng Việt; `--lang en|vi` chọn ngôn ngữ được đánh dấu khi mở tệp (mặc định `en`). Markdown, JSON, thẻ chia sẻ và `explain` vẫn là tiếng Anh. Markdown trên `main` cũng có một mục Upload cadence và lần đăng dài đầu tiên; `explain cadence` in cách con số đó được tính. Phần này nằm trên `main` và không có trong bản 0.2.0. Trên `main`, `unbox-channel mcp` là máy chủ MCP chỉ đọc, với `teardown_channel` (cùng JSON với `channel --json`) và `explain_signal` (cùng chữ với `explain`). Máy chủ không ghi báo cáo HTML. `break_down_channel`, `teardown_video` và `check_differentiation` không có trên máy chủ. Trên `main`, skill `channel-breakdown` và `video-teardown` chỉ diễn đạt kết quả mà code đã trả về; chúng không tạo ra con số. Plugin Claude Code cài các skill đó cùng máy chủ MCP. Plugin khởi động máy chủ bằng `npx -y github:udify-hq/unbox-channel mcp`, vì gói npm 0.2.0 chưa có lệnh `mcp`. Trên `main`, trước bản phát hành tiếp theo, `breakdown --from <snapshot.json>` chọn tối đa 5 video dài nhiều lượt xem nhất trong 365 ngày gần đây và tối đa 5 video dài mới nhất, không lặp video id, rồi in danh sách đó và các nguồn transcript. Lệnh này không đọc và không phân tích transcript. Việc đọc transcript là bước 3 của R2 và chưa có trên `main`. Đối số kênh trực tiếp bị từ chối bằng một câu lỗi tiếng Anh. Các cờ `--drop`, `--add`, `--more` và `--confirm` được nhận. `--confirm` không tạm dừng, vì lệnh này không đọc transcript. Khi snapshot không được đọc bằng API key, ngày chính xác còn thiếu có thể được đọc từ trang của các video ứng viên trước khi in danh sách. Đó là lần đọc ngày, không phải lần đọc transcript. `channel` vẫn là lệnh mặc định. Xem [ROADMAP.md](../../ROADMAP.md) và yêu cầu trong [docs/PRD.md](../PRD.md).
 
-**Dự án anh em:** [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
+**Dự án anh em:** [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel) kiểm tra kênh của chính bạn theo chính sách của YouTube về nội dung lặp lại và dùng lại, trước khi bạn đăng. Dùng Unbox để học từ kênh khác, và Unslop để chắc rằng kênh của bạn không bị lặp lại.
 
 ## Bạn nhận được gì (dự kiến, sau 0.2.0)
 
@@ -39,7 +39,7 @@ YOUTUBE_API_KEY=... npx unbox-channel channel @somechannel
 Cần Node 22 trở lên. Từ bản clone, với kênh ví dụ hư cấu:
 
 ```bash
-git clone https://github.com/nhule9279/unbox-channel && cd unbox-channel
+git clone https://github.com/udify-hq/unbox-channel && cd unbox-channel
 npm install && npm run build
 node dist/cli.js channel --from examples/channels/outliers-channel.json
 node dist/cli.js channel --from examples/channels/outliers-channel.json --from examples/channels/flat-channel.json   # hai kênh, cạnh nhau (trên main)
@@ -88,11 +88,11 @@ Trên `main`, `unbox-channel mcp` là máy chủ MCP chỉ đọc. Công cụ c�
 Plugin Claude Code cài các skill và máy chủ:
 
 ```text
-/plugin marketplace add nhule9279/unbox-channel
+/plugin marketplace add udify-hq/unbox-channel
 /plugin install unbox-channel@unbox
 ```
 
-Plugin khởi động máy chủ bằng `npx -y github:nhule9279/unbox-channel mcp`. Lệnh đó cài nhánh mặc định, nơi có lệnh `mcp`. Gói npm 0.2.0 chưa có lệnh đó, nên plugin không ghim `unbox-channel@0.2.0`. Xem [ROADMAP.md](../../ROADMAP.md). Trong agent, cùng phần tóm tắt đó sẽ hiện ngay trong khung chat:
+Plugin khởi động máy chủ bằng `npx -y github:udify-hq/unbox-channel mcp`. Lệnh đó cài nhánh mặc định, nơi có lệnh `mcp`. Gói npm 0.2.0 chưa có lệnh đó, nên plugin không ghim `unbox-channel@0.2.0`. Xem [ROADMAP.md](../../ROADMAP.md). Trong agent, cùng phần tóm tắt đó sẽ hiện ngay trong khung chat:
 
 ![Bản mẫu phần tóm tắt Unbox dự kiến trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/chat-summary.png)
 
@@ -117,7 +117,7 @@ Plugin khởi động máy chủ bằng `npx -y github:nhule9279/unbox-channel m
 
 ## Cách nó được xây dựng
 
-TypeScript, Node 22 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/nhule9279/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
+TypeScript, Node 22 trở lên. Phần đọc trang công khai được chép từ [Unslop: AI Channel Check](https://github.com/udify-hq/unslop-channel), một công cụ anh em giúp kiểm tra kênh của chính bạn theo chính sách nội dung lặp lại của YouTube (xem [NOTICE](../../NOTICE)). Đóng góp: [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
 
 ## Lộ trình
 
@@ -145,7 +145,7 @@ vidIQ Outliers, 1of10, OutlierKit, NexLev, Subscribr và kirbah/mcp-youtube so s
 
 ## Đóng góp
 
-Bạn thấy một kết quả sai? Mở một [báo cáo kết quả sai](https://github.com/nhule9279/unbox-channel/issues/new?template=wrong-call.md). Các trường hợp sai đã xác nhận sẽ thành fixture kiểm thử, luôn là dữ liệu hư cấu.
+Bạn thấy một kết quả sai? Mở một [báo cáo kết quả sai](https://github.com/udify-hq/unbox-channel/issues/new?template=wrong-call.md). Các trường hợp sai đã xác nhận sẽ thành fixture kiểm thử, luôn là dữ liệu hư cấu.
 
 Nơi tốt để bắt đầu là các kênh ví dụ hư cấu, câu chữ và bản dịch. Xem [CONTRIBUTING.md](../../CONTRIBUTING.md) và [AGENTS.md](../../AGENTS.md).
 

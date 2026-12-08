@@ -74,7 +74,7 @@ test("the plugin version, server.json and package.json agree", () => {
   assert.equal(plugin.version, pkg.version);
   assert.equal(plugin.skills, "./skills");
   assert.equal(server.name, pkg.mcpName);
-  assert.equal(server.name, "io.github.nhule9279/unbox-channel");
+  assert.equal(server.name, "io.github.udify-hq/unbox-channel");
   assert.equal(server.version, pkg.version);
   assert.equal(server.packages[0]!.identifier, pkg.name);
   assert.equal(server.packages[0]!.version, pkg.version);
@@ -86,7 +86,7 @@ test("the plugin version, server.json and package.json agree", () => {
   // npm 0.2.0 has no mcp command. The plugin launches the git source that does.
   const launch = plugin.mcpServers["unbox-channel"]!;
   assert.equal(launch.command, "npx");
-  assert.deepEqual(launch.args, ["-y", "github:nhule9279/unbox-channel", "mcp"]);
+  assert.deepEqual(launch.args, ["-y", "github:udify-hq/unbox-channel", "mcp"]);
   assert.ok(!launch.args.includes(`unbox-channel@${pkg.version}`));
 
   assert.equal(marketplace.name, "unbox");

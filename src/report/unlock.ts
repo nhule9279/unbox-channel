@@ -5,7 +5,7 @@ import type { ChannelTeardown } from "../teardown.ts";
  * or "Nothing for you to do" (spec: design/specs/2026-12-07-html-report.md, section 4).
  */
 
-export const README_API_KEY = "https://github.com/nhule9279/unbox-channel#try-it";
+export const README_API_KEY = "https://github.com/udify-hq/unbox-channel#try-it";
 
 export const UNLOCK = {
   "no-dates": () => `Set YOUTUBE_API_KEY (free) to read exact dates: ${README_API_KEY}`,

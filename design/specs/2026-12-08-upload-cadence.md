@@ -67,8 +67,8 @@ Ten long-form videos with an exact date (`REPORT.minDatedForCadence`, already 10
 
 Below that, videos per month, the median gap, the day of week and the per-quarter table are replaced by one sentence, with the count and the existing unlock hint:
 
-- Some dates: `Not measured: 6 videos with an exact date, 10 needed. Set YOUTUBE_API_KEY (free) to read exact dates: https://github.com/nhule9279/unbox-channel#try-it`
-- None: `Not measured: no long-form video has an exact date. Set YOUTUBE_API_KEY (free) to read exact dates: https://github.com/nhule9279/unbox-channel#try-it`
+- Some dates: `Not measured: 6 videos with an exact date, 10 needed. Set YOUTUBE_API_KEY (free) to read exact dates: https://github.com/udify-hq/unbox-channel#try-it`
+- None: `Not measured: no long-form video has an exact date. Set YOUTUBE_API_KEY (free) to read exact dates: https://github.com/udify-hq/unbox-channel#try-it`
 
 The hint is the `few-dated` / `no-dates` text already in `src/report/unlock.ts`. No rate, gap, weekday or quarter is printed. First upload and channel age stay, under their own rules.
 
