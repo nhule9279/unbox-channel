@@ -1,0 +1,43 @@
+# Handover to Grok (pipeline mode `grok`)
+
+From 2026-12-08 Grok runs the whole development pipeline of Unbox and Claude stands by. The rules are in [AGENTS.md > Pipeline mode](../AGENTS.md#pipeline-mode). This file records where the work stood at the handover and how to switch back.
+
+## State at the handover
+
+- `main` is at release **0.2.0**, published to npm. What it contains is listed in [ROADMAP.md](../ROADMAP.md) under Shipped.
+- Approved specs: `design/specs/2026-12-07-*.md`. Plans: `design/plans/`.
+- The Claude review workflow (`.github/workflows/claude-review.yml`) still reviews every pull request and posts its verdict as a new comment ("ready for the maintainer" or "needs changes", with a "changes requested" review for the latter).
+- The hourly scan of Grok's pull requests that Claude ran is paused.
+
+## Open issues, in the order to take them
+
+Issues are still labelled `agent:claude` from before the handover. Change the label to `agent:grok` one or two at a time, when the issue is ready to start (assignment wakes Grok).
+
+1. #14 `explain` command and `src/config.ts` (no spec needed).
+2. #9 R1: several channels side by side (no spec needed).
+3. #4 R1: upload cadence and first upload (needs a spec).
+4. #15 MCP server, then #16 agent skills and Claude Code plugin (after #15).
+5. #10 R2 channel breakdown, then #11 R3 keep and change (each needs a spec).
+6. #28 transcript quote cap, then #12 R4 video teardown (the cap's spec comes first).
+7. #13 R5, #29 R6, #38 R7, #35 R9, #39 R10, #32 one sentence to a report, #41 chat summary (each needs a spec; follow ROADMAP order).
+8. #17 calibration: the maintainer runs it on their machine; Grok prepares the command and reads the numbers they paste.
+9. #30 `watch`: a question, not decided. Leave it.
+
+## Known problems and what to do
+
+- **Grok does not pick up an assigned issue** (seen on #6 and #61). The maintainer removes and re-adds the `agent:grok` label, or unassigns and assigns again.
+- **An edited comment is not seen.** Always write a new comment.
+- **Two branches change the same file** (`src/explain.ts` on #64). Keep to the two-issues rule in AGENTS.md and merge `main` early.
+- **Claude cannot push to a `grok/` branch.** If Claude is asked to finish such work, it starts a `claude/` branch from Grok's last commit and the Grok pull request is closed.
+
+## Releasing
+
+As in CONTRIBUTING > Releasing: a pull request that changes only the version (package.json, package-lock.json, `src/version.ts`, the README status line and ROADMAP.md). The maintainer merges it; `publish.yml` publishes to npm and creates the tag and release. After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md and tell the maintainer, who syncs the Notion pages.
+
+## Switching back
+
+When the maintainer says to switch back to Claude:
+
+1. Claude opens a pull request that sets **Current mode** in AGENTS.md to `claude` and adds what changed since this handover to this file.
+2. Claude re-enables the hourly scan of Grok's pull requests.
+3. Open `agent:grok` issues stay with Grok until they are merged; new issues follow the `claude` mode split.

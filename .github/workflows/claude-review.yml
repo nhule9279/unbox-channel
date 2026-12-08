@@ -107,7 +107,7 @@ jobs:
             dismiss_old "Superseded by the review of ${SHA:0:7}."
             gh api -X POST "repos/$REPO/pulls/$PR/reviews" -f commit_id="$SHA" -f event=REQUEST_CHANGES -f body="$body" --silent
           else
-            body="Claude review: **ready for the maintainer** for ${SHA:0:7}. Merging waits for the maintainer's approval in the project chat. Run: $RUN_URL"
+            body="Claude review: **ready for the maintainer** for ${SHA:0:7}. Only the maintainer merges (see AGENTS.md > Pipeline mode). Run: $RUN_URL"
             gh api -X POST "repos/$REPO/issues/$PR/comments" -f body="$body" --silent
             dismiss_old "Superseded: Claude review is ready for ${SHA:0:7}."
           fi
