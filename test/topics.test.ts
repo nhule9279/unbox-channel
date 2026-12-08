@@ -26,7 +26,7 @@ const channel = (videos: Array<{ title: string; desc?: string; views?: number; r
 });
 
 test("the thresholds are the ones in the approved spec", () => {
-  assert.deepEqual(TOPICS, { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10 });
+  assert.deepEqual(TOPICS, { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10, minKeywordLetters: 3 });
   assert.ok(EXPLAIN["topic-groups"], "explain entry exists");
   assert.match(EXPLAIN["topic-groups"]!, /group/);
   assert.match(EXPLAIN["topic-groups"]!, /return to the pool/);

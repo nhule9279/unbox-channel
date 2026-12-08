@@ -30,16 +30,109 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
 
 /** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
-export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3, titleCaseShare: 0.5 } as const;
+export const TITLE_FRAMES = {
+  minTitles: 3,
+  minShare: 0.15,
+  keepWordMinTitles: 3,
+  keepWordMaxShare: 0.6,
+  changeLineMinShare: 0.3,
+  titleCaseShare: 0.5,
+  /** words-short: this many words or fewer. */
+  shortWords: 6,
+  /** words-long: this many words or more. */
+  longWords: 11,
+  /** A trait is listed only when it is seen in at least this many titles. */
+  minSeen: 2,
+  /** A title looks English when at least this share of its words are function words. */
+  englishStopwordShare: 0.15,
+  /** The channel is treated as English when at least this share of titles look English. */
+  englishTitleShare: 0.5,
+  /** caps-word: an all-capitals word of at least this many letters, and not a known acronym. */
+  capsMinLetters: 3,
+  /** A word is a proper noun when it is capitalized mid-title in at least this many titles. */
+  properNounMinTitles: 2,
+  /** An -ing word becomes a slot at this many letters. */
+  ingMinLetters: 5,
+  /** A frame needs at least this many tokens. */
+  frameMinTokens: 3,
+  /** Title Case looks at words of at least this many letters after the first word. */
+  titleCaseWordLetters: 4,
+  /** Title Case needs at least this many of those words, each starting with a capital. */
+  titleCaseMinWords: 2,
+} as const;
 
 /** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). minLongForm is the channel teardown minimum; minRatios is how many ratios a group needs before a median or an outperformer count is shown. */
-export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10 } as const;
+export const TOPICS = {
+  minVideos: 3,
+  maxShare: 0.4,
+  mergeJaccard: 0.6,
+  descriptionMaxShare: 0.3,
+  descriptionChars: 300,
+  maxGroups: 12,
+  minRatios: 3,
+  minLongForm: 10,
+  /** Words shorter than this are not keywords (words of 2 letters or fewer). */
+  minKeywordLetters: 3,
+} as const;
 
 /** Thumbnail patterns (spec: design/specs/2026-12-07-thumbnail-patterns.md). */
-export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSize: 3, familyChangeShare: 0.5, textLarge: 0.15, bigShape: 0.35, cacheDays: 7, textEdgeDiff: 50, textEdgeMin: 8 } as const;
+export const THUMBNAILS = {
+  minMeasured: 10,
+  familyMaxDistance: 10,
+  familyMinSize: 3,
+  familyChangeShare: 0.5,
+  textLarge: 0.15,
+  bigShape: 0.35,
+  cacheDays: 7,
+  textEdgeDiff: 50,
+  textEdgeMin: 8,
+  /** Brighter or darker than the channel's median brightness by more than this. */
+  brightnessMargin: 0.1,
+  /** High contrast: above this quantile of the channel's thumbnails. */
+  contrastQuantile: 0.75,
+  /** A colour bucket is a trait only when it is one of the dominant hues in at least this many thumbnails. */
+  hueMinCount: 3,
+  /** Large-text estimate: two luma clusters at least this far apart (0–255). */
+  textClusterGap: 100,
+  /** A text region is kept when it is at least this many blocks wide. */
+  textRegionMinBlocks: 3,
+  /** Large-text estimate: square blocks of this many pixels. */
+  textBlockSize: 8,
+} as const;
 
 /** Inflection point (spec: design/specs/2026-12-07-inflection-point.md). Provisional until calibration (#17). */
 export const INFLECTION = { provisional: true, minEligible: 30, minRise: 2, heldFor: 8, before: 10, minBefore: 10, rolling: 5, minLevel: 100, compareWindow: 20, minChangePoints: 20, minChangeVideos: 3, maxChanges: 5, datedShareForCadence: 0.8 } as const;
 
-/** Report key figures. Cadence needs this many dated long-form videos and this share of them dated. */
-export const REPORT = { minDatedForCadence: 10, datedShareForCadence: 0.8, maxEvidence: 10 } as const;
+/**
+ * Report key figures and wording.
+ * Cadence needs minDatedForCadence dated long-form videos and datedShareForCadence of them dated.
+ * The wording bands are on the median gap in days; the first matching band is used.
+ */
+export const REPORT = {
+  minDatedForCadence: 10,
+  datedShareForCadence: 0.8,
+  maxEvidence: 10,
+  /** Median gap at or below this many days: "Daily". */
+  cadenceDailyMax: 1.5,
+  /** Then, at or below this: "2–3 a week". */
+  cadenceFewPerWeekMax: 3.5,
+  /** Then, inside this range: "Weekly". */
+  cadenceWeeklyMin: 6,
+  cadenceWeeklyMax: 8,
+  /** Then, inside this range: "Every 2 weeks". */
+  cadenceBiweeklyMin: 12,
+  cadenceBiweeklyMax: 16,
+  /** Then, inside this range: "Monthly". Anything else: "Every N days". */
+  cadenceMonthlyMin: 27,
+  cadenceMonthlyMax: 33,
+  /** A weekday is named when it holds at least this share of dated uploads. */
+  weekdayShare: 0.5,
+  /** Usual-level figure: median of this many newest measured videos. */
+  usualLevelNewest: 10,
+  /** Keep, Change and Do this next: at most this many lines. The share card uses the same cap. */
+  maxLines: 3,
+  /** The timeline uses dates when at least this share of plotted videos is dated. */
+  datedShareForAxis: 0.8,
+  /** Log scale when the highest views exceed this multiple of the median usual level. */
+  logScaleRatio: 10,
+} as const;

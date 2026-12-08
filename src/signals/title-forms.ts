@@ -51,7 +51,7 @@ export function titleForms(snapshot: ChannelSnapshot): TitleFormsResult {
     return {
       measured: true,
       titles: titles.length,
-      traits: allTraits.filter((t) => t.seen >= 2 && ["number", "brackets", "colon-or-dash", "words-short", "words-long"].includes(t.id)),
+      traits: allTraits.filter((t) => t.seen >= TITLE_FRAMES.minSeen && ["number", "brackets", "colon-or-dash", "words-short", "words-long"].includes(t.id)),
       frames,
       notMeasured: "Titles are not in English (language-dependent traits not measured)",
       allTraitsForTopVsRest: allTraits,
@@ -61,7 +61,7 @@ export function titleForms(snapshot: ChannelSnapshot): TitleFormsResult {
   return {
     measured: true,
     titles: titles.length,
-    traits: allTraits.filter((t) => t.seen >= 2),
+    traits: allTraits.filter((t) => t.seen >= TITLE_FRAMES.minSeen),
     frames,
     allTraitsForTopVsRest: allTraits,
   };
@@ -78,8 +78,8 @@ interface TraitDefinition {
 }
 
 const TRAIT_DEFINITIONS: TraitDefinition[] = [
-  { id: "words-short", has: (t) => words(t).length <= 6, languageDependent: false },
-  { id: "words-long", has: (t) => words(t).length >= 11, languageDependent: false },
+  { id: "words-short", has: (t) => words(t).length <= TITLE_FRAMES.shortWords, languageDependent: false },
+  { id: "words-long", has: (t) => words(t).length >= TITLE_FRAMES.longWords, languageDependent: false },
   { id: "number", has: (t) => words(t).some((w) => /^\d/.test(w)), languageDependent: false },
   { id: "question", has: (t) => t.endsWith("?") || /^(how|why|what|when|where|which|who|can|is|are|do|does|should)\b/i.test(t), languageDependent: true },
   { id: "you", has: (t) => /\b(you|your|you're|yourself)\b/i.test(t), languageDependent: true },
@@ -124,7 +124,7 @@ function computeTitleTraits(videos: Video[], measureLanguageTraits: boolean): Ar
 function hasCapitalizedWord(title: string): boolean {
   const titleWords = words(title);
   for (const word of titleWords) {
-    if (word.length >= 3 && word === word.toUpperCase() && /[A-Z]/.test(word)) {
+    if (word.length >= TITLE_FRAMES.capsMinLetters && word === word.toUpperCase() && /[A-Z]/.test(word)) {
       if (!ACRONYMS.has(word)) {
         return true;
       }
@@ -138,8 +138,8 @@ function hasCapitalizedWord(title: string): boolean {
  */
 function traitIdToLabel(id: string): string {
   const labels: Record<string, string> = {
-    "words-short": "6 words or fewer",
-    "words-long": "11 words or more",
+    "words-short": `${TITLE_FRAMES.shortWords} words or fewer`,
+    "words-long": `${TITLE_FRAMES.longWords} words or more`,
     "number": "Contains a number",
     "question": "Question",
     "you": 'Addresses the viewer ("you")',
@@ -239,7 +239,7 @@ function maskTitle(mainPart: string, wordFreqs: Map<string, number>, totalTitles
       if (masked.length === 0 || masked[masked.length - 1] !== "[name]") {
         masked.push("[name]");
       }
-    } else if (word.length >= 5 && word.endsWith("ing") && !STOPWORDS.has(lower)) {
+    } else if (word.length >= TITLE_FRAMES.ingMinLetters && word.endsWith("ing") && !STOPWORDS.has(lower)) {
       masked.push("[-ing word]");
     } else if (STOPWORDS.has(lower)) {
       masked.push(lower);
@@ -266,14 +266,14 @@ function maskTitle(mainPart: string, wordFreqs: Map<string, number>, totalTitles
   return collapsed.join(" ");
 }
 
-/** A title whose words of 4+ letters after the first, function words aside, all start with a capital (at least 2 of them). */
+/** A title whose longer words after the first, function words aside, all start with a capital. */
 function isTitleCase(title: string): boolean {
-  const mid = words(title).slice(1).filter((w) => w.length >= 4 && /^\p{L}/u.test(w) && !STOPWORDS.has(w.toLowerCase()));
-  return mid.length >= 2 && mid.every((w) => /^\p{Lu}/u.test(w));
+  const mid = words(title).slice(1).filter((w) => w.length >= TITLE_FRAMES.titleCaseWordLetters && /^\p{L}/u.test(w) && !STOPWORDS.has(w.toLowerCase()));
+  return mid.length >= TITLE_FRAMES.titleCaseMinWords && mid.every((w) => /^\p{Lu}/u.test(w));
 }
 
 /**
- * Find proper nouns: words that appear capitalized mid-title in at least 2 of the channel's titles.
+ * Find proper nouns: words that appear capitalized mid-title in at least TITLE_FRAMES.properNounMinTitles of the channel's titles.
  * Excludes words in NOT_PROPER (like "I" and "I'm") and stopwords. On a Title Case channel (at least
  * TITLE_FRAMES.titleCaseShare of titles), no word is a proper noun.
  */
@@ -299,7 +299,7 @@ function findProperNouns(titles: string[]): Set<string> {
   }
   
   for (const [word, count] of capitalizedMidTitle.entries()) {
-    if (count >= 2) {
+    if (count >= TITLE_FRAMES.properNounMinTitles) {
       properNouns.add(word);
     }
   }
@@ -309,11 +309,11 @@ function findProperNouns(titles: string[]): Set<string> {
 
 /**
  * Check if a frame pattern is valid according to the spec.
- * A frame must have at least 3 tokens and contain at least one kept content word or one slot.
+ * A frame must have at least TITLE_FRAMES.frameMinTokens tokens and contain at least one kept content word or one slot.
  */
 function isValidFrame(pattern: string): boolean {
   const tokens = pattern.split(/\s+/);
-  if (tokens.length < 3) {
+  if (tokens.length < TITLE_FRAMES.frameMinTokens) {
     return false;
   }
   
@@ -360,8 +360,8 @@ export function titleTraits(result: TitleFormsResult): Trait[] {
  */
 function traitIdToPhrase(id: string): string {
   const phrases: Record<string, string> = {
-    "words-short": "have 6 words or fewer in the title",
-    "words-long": "have 11 words or more in the title",
+    "words-short": `have ${TITLE_FRAMES.shortWords} words or fewer in the title`,
+    "words-long": `have ${TITLE_FRAMES.longWords} words or more in the title`,
     "number": "have a number in the title",
     "question": "have a question in the title",
     "you": 'address the viewer ("you") in the title',

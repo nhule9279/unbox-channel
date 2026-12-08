@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { explainResult } from "./explain.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { fetchChannel } from "./ingest/youtube.ts";
 import { loadSnapshot } from "./ingest/files.ts";
@@ -19,6 +20,7 @@ Usage:
   unbox-channel channel <@handle | channel URL | channel ID> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel channel --from <snapshot.json> [--json] [--top <n>] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
+  unbox-channel explain [signal]
   unbox-channel --version
 
 Options:
@@ -31,6 +33,8 @@ Options:
 share makes a 1200×630 card (PNG) and a text version about what you learned, from the last report
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
 ratios or labels about the reference channel. Nothing is uploaded.
+
+explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
 
 The HTML report is saved on this machine, in Unbox's cache folder, and its path is printed.
 
@@ -62,6 +66,7 @@ async function main(argv: string[]): Promise<number> {
   }
   const [command, input] = positionals;
   if (command === "share") return share(values.from, values.angle, values["show-name"], values.out);
+  if (command === "explain" && !values.help) return explain(input, positionals);
   if (values.help || command !== "channel" || (!input && !values.from)) {
     process.stdout.write(HELP);
     return values.help ? 0 : 2;
@@ -101,6 +106,17 @@ async function main(argv: string[]): Promise<number> {
   const saved = saveReport(report, renderHtml(report, { markdown }), values.html ? { copyTo: values.html } : {});
   process.stderr.write(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   return 0;
+}
+
+function explain(signal: string | undefined, positionals: string[]): number {
+  if (positionals.length > 2) {
+    process.stderr.write("explain takes at most one signal.\n");
+    return 2;
+  }
+  const result = explainResult(signal);
+  if (result.stderr) process.stderr.write(result.stderr);
+  if (result.stdout) process.stdout.write(result.stdout);
+  return result.status;
 }
 
 async function share(from: string | undefined, angle: string | undefined, showName: boolean, out: string | undefined): Promise<number> {
