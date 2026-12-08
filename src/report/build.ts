@@ -26,6 +26,8 @@ export interface ReportLine {
   note?: string;
   kind: "measured" | "judgment";
   evidence: Evidence[];
+  /** Videos behind the count that are not listed (evidence is capped at REPORT.maxEvidence). */
+  more?: number;
 }
 
 export interface Figure {
@@ -116,6 +118,9 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
   return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
 }
 
+/** At most REPORT.maxEvidence videos, and how many more there are. */
+const capped = (e: Evidence[]) => ({ evidence: e.slice(0, REPORT.maxEvidence), ...(e.length > REPORT.maxEvidence ? { more: e.length - REPORT.maxEvidence } : {}) });
+
 /** The channel's most used title frame, as the report and the headline take it. */
 function mostUsedFrame(t: ChannelTeardown): ReportExtras["frame"] {
   const tf = t.titleForms;
@@ -143,11 +148,11 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const change: ReportLine[] = [...(extras.change ?? [])];
   const f = extras.frame ?? mostUsedFrame(t);
   if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
-    change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", evidence: f.titles.map(ev) });
+    change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", ...capped(f.titles.map(ev)) });
   const th = t.thumbnails;
   const fam = th.measured ? th.families[0] : undefined;
   if (fam && fam.videos.length >= THUMBNAILS.familyChangeShare * th.read)
-    change.push({ id: "thumb-family", text: "Thumbnail family (same layout by perceptual hash)", count: [fam.videos.length, th.read], note: "thumbnails", kind: "measured", evidence: fam.videos.map(ev) });
+    change.push({ id: "thumb-family", text: "Thumbnail family (same layout by perceptual hash)", count: [fam.videos.length, th.read], note: "thumbnails", kind: "measured", ...capped(fam.videos.map(ev)) });
 
   // Not measured, each with its code and unlock action.
   const notMeasured: NotMeasuredLine[] = [];

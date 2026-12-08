@@ -1,4 +1,4 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
 import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
@@ -198,6 +198,10 @@ function lengthSection(t: ChannelTeardown): string[] {
   return out;
 }
 
+/** Up to REPORT.maxEvidence titles, then "and N more". */
+export const evidenceList = (titles: string[]) =>
+  titles.slice(0, REPORT.maxEvidence).join("; ") + (titles.length > REPORT.maxEvidence ? ` and ${titles.length - REPORT.maxEvidence} more` : "");
+
 function titleFormsSection(t: ChannelTeardown): string[] {
   const f = t.titleForms;
   const out = ["## Title forms", ""];
@@ -211,7 +215,7 @@ function titleFormsSection(t: ChannelTeardown): string[] {
   if (!f.frames.length) return [...out, `No repeated title frame (${f.titles} titles).`];
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
   out.push("Repeated title frames:", "");
-  for (const fr of f.frames) out.push(`- "${fr.pattern}": ${fr.titles.length} of ${f.titles} titles. Evidence: ${fr.titles.map((id) => titleOf.get(id) ?? id).join("; ")}`);
+  for (const fr of f.frames) out.push(`- "${fr.pattern}": ${fr.titles.length} of ${f.titles} titles. Evidence: ${evidenceList(fr.titles.map((id) => titleOf.get(id) ?? id))}`);
   return out;
 }
 

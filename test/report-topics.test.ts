@@ -49,3 +49,18 @@ test("a small channel: topic groups Not measured", () => {
   assert.equal(t.topics.measured, false);
   assert.match(renderMarkdown(t), /## Topic groups\n\nNot measured: 8 long-form videos, 10 needed\./);
 });
+
+test("a group with no public view count shows n/a, not 0", () => {
+  const hidden: ChannelSnapshot = { ...grouped, videos: grouped.videos.map((v) => (v.title.startsWith("Crystal") ? { ...v, views: undefined } : v)) };
+  delete (hidden.videos.find((v) => v.title.startsWith("Crystal")) as { views?: number }).views;
+  const t = teardownChannel(hidden, { now: NOW });
+  const g = t.topics.groups.find((x) => x.keywords.includes("crystal"))!;
+  assert.equal(g.medianViews, undefined);
+  assert.match(renderMarkdown(t), /\| build · crystal · radio \| 6 \| n\/a \| /);
+});
+
+test("generic words (make, get, work) never form a group", () => {
+  const generic = channel(30, (j) => Math.round(5_000 * wob(j)), (j) => `${["Make", "Get", "Work", "Use", "Know"][j % 5]} ${OTHER[j % 20]} ${OTHER[(j * 3 + 7) % 20]}${String.fromCharCode(97 + j)}`);
+  const t = teardownChannel(generic, { now: NOW });
+  for (const g of t.topics.groups) for (const k of ["make", "get", "work", "use", "know"]) assert.equal(g.keywords.includes(k), false, g.keywords.join(" "));
+});

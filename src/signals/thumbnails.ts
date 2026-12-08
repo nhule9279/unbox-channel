@@ -1,4 +1,4 @@
-import { SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
+import { REPORT, SHORTS_MAX_SECONDS, THUMBNAILS } from "../config.ts";
 import { hashDistance, isHash } from "../phash.ts";
 import { median, quantile } from "../stats.ts";
 import type { ChannelSnapshot, Video } from "../types.ts";
@@ -112,7 +112,7 @@ export function thumbnailLines(p: ThumbnailPart, titleOf: (id: string) => string
   if (!p.measured) return [`Not measured: ${p.notMeasured}.`];
   const largest = p.families[0];
   const out = [`Thumbnails measured: ${p.read} of ${p.of}. Largest family: ${largest ? `${largest.videos.length} of ${p.read} thumbnails` : "none"}. Large text (estimated): ${p.largeText} of ${p.read}.`];
-  for (const f of p.families) out.push(`- Family ${f.id} (same layout by perceptual hash): ${f.videos.length} of ${p.read}. Evidence: ${f.videos.map(titleOf).join("; ")}`);
+  for (const f of p.families) out.push(`- Family ${f.id} (same layout by perceptual hash): ${f.videos.length} of ${p.read}. Evidence: ${f.videos.slice(0, REPORT.maxEvidence).map(titleOf).join("; ")}${f.videos.length > REPORT.maxEvidence ? ` and ${f.videos.length - REPORT.maxEvidence} more` : ""}`);
   if (!p.labelled) out.push("", "What thumbnails show: Not measured, needs an agent to label them.");
   out.push("", `${p.traits.length} thumbnail traits sent to the top-vs-rest comparison.`);
   return out;

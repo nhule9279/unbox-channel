@@ -84,3 +84,29 @@ test("titles not in English: a Not measured line with the not-english code", () 
   assert.ok(nm, "not-english line");
   assert.equal(nm.part, "Title traits that depend on language");
 });
+
+// Live-run finding: a channel that writes every title in Title Case had every word taken as a name, and one
+// "[name] […] [name]" frame took most titles.
+const CAP = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+const titleCase = channel(60, (j) => Math.round(5_000 * wob(j)), (j) => `The ${CAP(unique(j))} Of The ${CAP(OBJECTS[(j * 3) % 10]!)}${SUFFIX[(j + 2) % 6]}`);
+
+test("Title Case titles: capitals do not make names, stopwords never become [name]", () => {
+  const t = teardownChannel(titleCase, { now: NOW });
+  assert.equal(t.titleForms.frames.some((f) => f.pattern.includes("[name]")), false, JSON.stringify(t.titleForms.frames.map((f) => f.pattern)));
+  assert.equal(buildReport(t).change.some((l) => l.id === "frame" && l.text.includes("[name]")), false);
+});
+
+test("names still count on a sentence-case channel", () => {
+  const names = channel(30, (j) => Math.round(5_000 * wob(j)), (j) => (j % 3 === 0 ? `Meeting ${["Ada", "Lin", "Omar", "Rui", "Zoe"][j % 5]} at the old ${unique(j)}` : `${OBJECTS[j % 10]} notes from the bench, part ${String.fromCharCode(97 + j)}`));
+  const t = teardownChannel(names, { now: NOW });
+  assert.ok(t.titleForms.frames.some((f) => f.pattern.startsWith("[-ing word] [name] at the")), JSON.stringify(t.titleForms.frames.map((f) => f.pattern)));
+});
+
+test("frame evidence is capped: Markdown and the Change line list at most 10 titles and say how many more", () => {
+  const t = teardownChannel(numbered, { now: NOW });
+  assert.match(renderMarkdown(t), /- "\[-ing word\] the \[…\]": 54 of 60 titles\. Evidence: (?:[^;\n]+; ){9}[^;\n]+ and 44 more/);
+  const frame = buildReport(t).change.find((l) => l.id === "frame")!;
+  assert.equal(frame.evidence.length, 10);
+  assert.equal(frame.more, 44);
+  assert.match(renderHtml(buildReport(t)), /and 44 more/);
+});

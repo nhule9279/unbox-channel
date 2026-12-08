@@ -266,12 +266,21 @@ function maskTitle(mainPart: string, wordFreqs: Map<string, number>, totalTitles
   return collapsed.join(" ");
 }
 
+/** A title whose words of 4+ letters after the first, function words aside, all start with a capital (at least 2 of them). */
+function isTitleCase(title: string): boolean {
+  const mid = words(title).slice(1).filter((w) => w.length >= 4 && /^\p{L}/u.test(w) && !STOPWORDS.has(w.toLowerCase()));
+  return mid.length >= 2 && mid.every((w) => /^\p{Lu}/u.test(w));
+}
+
 /**
  * Find proper nouns: words that appear capitalized mid-title in at least 2 of the channel's titles.
- * Excludes words in NOT_PROPER (like "I" and "I'm").
+ * Excludes words in NOT_PROPER (like "I" and "I'm") and stopwords. On a Title Case channel (at least
+ * TITLE_FRAMES.titleCaseShare of titles), no word is a proper noun.
  */
 function findProperNouns(titles: string[]): Set<string> {
   const properNouns = new Set<string>();
+  // On a channel that writes titles in Title Case, a capital says nothing about a name: no word is taken as one.
+  if (titles.filter(isTitleCase).length >= TITLE_FRAMES.titleCaseShare * titles.length) return properNouns;
   
   const capitalizedMidTitle = new Map<string, number>();
   
@@ -281,7 +290,8 @@ function findProperNouns(titles: string[]): Set<string> {
       const word = titleWords[i]!;
       if (/^[A-Z]/.test(word)) {
         const lower = word.toLowerCase();
-        if (!NOT_PROPER.has(lower)) {
+        // A function word ("The", "Of") is never a name, however it is written.
+        if (!NOT_PROPER.has(lower) && !STOPWORDS.has(lower)) {
           capitalizedMidTitle.set(lower, (capitalizedMidTitle.get(lower) ?? 0) + 1);
         }
       }

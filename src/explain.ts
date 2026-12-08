@@ -33,6 +33,7 @@ export const EXPLAIN: Record<string, string> = {
     "Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least 30% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.",
     `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
+    `Evidence lists at most ${REPORT.maxEvidence} videos per line and says how many more.`,
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
   "topic-groups": [
@@ -44,6 +45,7 @@ export const EXPLAIN: Record<string, string> = {
     `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
     `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
     `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
+    "Common verbs and filler words (make, get, work, use, know, way, thing, video and a few more) are never keywords, like function words. A group with no public view count shows n/a for median views.",
     "Every group is also tried in the top-vs-rest comparison as 'in this group'; that is the only way a group is called more common among top videos.",
   ].join("\n"),
   "title-forms": [
@@ -52,6 +54,7 @@ export const EXPLAIN: Record<string, string> = {
     `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least 3 tokens and at least one kept content word or one slot.`,
     `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least 2 titles) become [name]; -ing words (5+ letters, not function words) become [-ing word]; numbers become [number].`,
     `Language detection: English when at least 15% of a title's words are function words. On non-English channels, only word count, number, brackets and separators are measured; frames still work.`,
+    `Function words are never names. On a channel where at least ${(TF.titleCaseShare * 100).toFixed(0)}% of titles are written in Title Case, a capital says nothing, so no word becomes [name].`,
     `Every title trait and every frame is also tried in the top-vs-rest comparison. The most used frame is a Change line in the report when it is in at least ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles.`,
   ].join("\n"),
   thumbnails: [
