@@ -192,7 +192,7 @@ A title trait, `words-short`, with the digits the English sentence would print a
 
 A length trait, `length-below-q25`, with those same digits:
 
-"Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video ngắn hơn khoảng ba phần tư số video của kênh, so với 1 trên 8 video còn lại (provisional)"
+"Trong 5 video đứng xa nhất so với mức thường ngày của kênh, 3 video nằm trong một phần tư video ngắn nhất của kênh, so với 1 trên 8 video còn lại (provisional)"
 
 ### Cadence and key figures
 
@@ -297,7 +297,7 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 | brackets | Có ngoặc | có ngoặc trong tiêu đề |
 | colon-or-dash | Có dấu hai chấm hoặc gạch ngang | có dấu hai chấm hoặc gạch ngang trong tiêu đề |
 | length-above-median | Dài hơn độ dài đứng giữa của kênh | dài hơn độ dài đứng giữa của kênh |
-| length-below-q25 | Ngắn hơn khoảng ba phần tư số video của kênh | ngắn hơn khoảng ba phần tư số video của kênh |
+| length-below-q25 | Nằm trong một phần tư video ngắn nhất của kênh | nằm trong một phần tư video ngắn nhất của kênh |
 | thumb-bright | Thumbnail sáng hơn mức thường của kênh | có thumbnail sáng hơn mức thường của kênh |
 | thumb-dark | Thumbnail tối hơn mức thường của kênh | có thumbnail tối hơn mức thường của kênh |
 | thumb-contrast | Thumbnail tương phản cao so với kênh này | có thumbnail tương phản cao so với kênh này |
@@ -311,7 +311,9 @@ These are Unbox's phrases. The report prints them as Keep or Change text. The id
 
 `{name}` on a hue is `tối` for `dark`, `xám nhạt` for `light grey`, and the degree range unchanged. `{token}` is the English agent label. `{name}` on a topic and `{pattern}` on a frame stay as published or as computed. A family id stays the id.
 
-The Keep or Change label keeps the capital: "Dài hơn độ dài đứng giữa của kênh" and "Ngắn hơn khoảng ba phần tư số video của kênh". The H3 phrase is those same words with a lowercase first letter, so it continues "{a} video {phrase}". "Độ dài đứng giữa" means the median: the middle length when the lengths are lined up. "Ngắn hơn khoảng ba phần tư số video của kênh" means shorter than the channel's 25th percentile length.
+The Keep or Change label for `length-below-q25` is "Nằm trong một phần tư video ngắn nhất của kênh". The H3 phrase is "nằm trong một phần tư video ngắn nhất của kênh", so it continues "{a} video {phrase}". That means the video is shorter than the channel's 25th percentile length, so it is among the shortest quarter of the channel's videos.
+
+`length-above-median` stays "Dài hơn độ dài đứng giữa của kênh" as the label and "dài hơn độ dài đứng giữa của kênh" as the H3 phrase. "Độ dài đứng giữa" means the median, the middle length when the lengths are lined up, so the phrase means longer than the channel's median length.
 
 The share card's own strings ("What I learned from a channel in my niche", "My angle", "Run a breakdown first", "Nothing found yet", "Change to stand apart", the card footer) are not given Vietnamese here, because the card stays English.
 
@@ -436,7 +438,7 @@ Usual-level reasons that this block prints when the part is not measured, with t
 | Not measured: {top} top videos and {rest} others, {needTop} and {needRest} needed. | Not measured: {top} video đứng đầu và {rest} video còn lại, cần {needTop} và {needRest}. |
 | No long-form videos | Không có video dài |
 
-"Đứng giữa" in this section is the median (the middle value), not the average. The 25th percentile length is the length about a quarter of the videos are shorter than. The 75th percentile length is the length about three quarters of the videos are shorter than. Those two sentences name the lengths. They are not the Keep-line phrase "Ngắn hơn khoảng ba phần tư số video của kênh", which names a video that falls below the 25th percentile.
+"Đứng giữa" in this section is the median (the middle value), not the average. The 25th percentile length is the length about a quarter of the videos are shorter than. The 75th percentile length is the length about three quarters of the videos are shorter than. Those two sentences name the lengths. They are not the Keep-line phrase "Nằm trong một phần tư video ngắn nhất của kênh", which names a video shorter than the 25th percentile length.
 
 ## Wording rules
 
@@ -475,6 +477,7 @@ On fictional fixtures, not in this pull request:
 10. Weekday names. A fictional fixture dates uploads on a known UTC weekday. The English name and the Vietnamese name both come from that date's `getUTCDay()` index (0 Sunday through 6 Saturday), and the Vietnamese name is the glossary row for that index. The machine locale is not used.
 11. Size. The HTML spec writes the target as under 1 MB for 5 channels of 500 videos. This check is stricter than that sentence, and it does not loosen it. It measures one bilingual HTML file, and that file must stay under 1 MB. The fixtures are the fictional ones that spec's tests name, `examples/channels/flat-channel.json` and `examples/channels/small-channel.json`, and a fictional channel of 500 long-form videos built in the test the same way `test/report.test.ts` builds a channel. No 500-video file is committed. One HTML file is one channel, so the measured file is one bilingual file for that 500-video channel. If a file is over 1 MB, the implementation pull request states the size in bytes. It does not add a script and does not drop a language.
 12. Evidence. In the Vietnamese block, a line's `<details>` uses "và còn {n} nữa" when the English list says "and {n} more", and the same title and the same ratio digits. The Vietnamese block contains the heading "Bằng chứng" and "Nhiều lượt xem nhất", and does not contain the English heading "Most viewed". The English block still contains "Most viewed".
+13. Every H3 phrase in the glossary starts with a lowercase letter, so it continues "{a} video {phrase}". A phrase that starts with a capital fails.
 
 ## Open questions
 
