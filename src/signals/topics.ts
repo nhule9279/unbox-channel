@@ -315,7 +315,7 @@ export function topicTraits(r: TopicGroups): Trait[] {
 /** Markdown lines for the Topic groups section. */
 export function topicLines(r: TopicGroups, longForm: number): string[] {
   if (!r.measured) return [`Not measured: ${(r.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, "")}.`];
-  if (!r.groups.length) return ["No clear group: titles share no keyword in 3 or more videos."];
+  if (!r.groups.length) return [`No clear group: titles share no keyword in ${TOPICS.minVideos} or more videos.`];
   const inGroups = longForm - r.other;
   const prov = r.provisional ? " (provisional)" : "";
   return [
