@@ -1,4 +1,4 @@
-import { OUTPERFORMER, REPORT, TITLE_FRAMES } from "../config.ts";
+import { OUTPERFORMER, REPORT, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
 import { median, ratioShown, uploadGapsDays } from "../stats.ts";
 import type { ChannelTeardown } from "../teardown.ts";
 import { headline, type Headline } from "./headline.ts";
@@ -26,6 +26,8 @@ export interface ReportLine {
   note?: string;
   kind: "measured" | "judgment";
   evidence: Evidence[];
+  /** Videos behind the count that are not listed (evidence is capped at REPORT.maxEvidence). */
+  more?: number;
 }
 
 export interface Figure {
@@ -116,6 +118,16 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
   return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
 }
 
+/** At most REPORT.maxEvidence videos, and how many more there are. */
+const capped = (e: Evidence[]) => ({ evidence: e.slice(0, REPORT.maxEvidence), ...(e.length > REPORT.maxEvidence ? { more: e.length - REPORT.maxEvidence } : {}) });
+
+/** The channel's most used title frame, as the report and the headline take it. */
+function mostUsedFrame(t: ChannelTeardown): ReportExtras["frame"] {
+  const tf = t.titleForms;
+  const top = tf.measured ? tf.frames[0] : undefined;
+  return top ? { pattern: top.pattern, titles: top.titles, of: tf.titles } : undefined;
+}
+
 export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Report {
   const u = t.usualLevel;
   const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
@@ -130,13 +142,17 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const keep: ReportLine[] = (extras.keep ?? []).slice(0, 3);
   if (keep.length === 0)
     for (const x of reported.slice(0, 3))
-      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", evidence: x.evidence.map(ev) });
+      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
 
   // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
   const change: ReportLine[] = [...(extras.change ?? [])];
-  const f = extras.frame;
+  const f = extras.frame ?? mostUsedFrame(t);
   if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
-    change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", evidence: f.titles.map(ev) });
+    change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", ...capped(f.titles.map(ev)) });
+  const th = t.thumbnails;
+  const fam = th.measured ? th.families[0] : undefined;
+  if (fam && fam.videos.length >= THUMBNAILS.familyChangeShare * th.read)
+    change.push({ id: "thumb-family", text: "Thumbnail family (same layout by perceptual hash)", count: [fam.videos.length, th.read], note: "thumbnails", kind: "measured", ...capped(fam.videos.map(ev)) });
 
   // Not measured, each with its code and unlock action.
   const notMeasured: NotMeasuredLine[] = [];
@@ -144,6 +160,10 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   if (!u.measured) nm("Views relative to the usual level", /no video has a known date/.test(u.notMeasured ?? "") ? "no-dates" : /no reference time/.test(u.notMeasured ?? "") ? "no-reference-time" : "channel-small", (u.notMeasured ?? "").replace(/^Not measured: /, ""));
   else if (u.excluded.tooRecentOrAgeUnknown) nm("Recent videos", "too-recent", `${u.excluded.tooRecentOrAgeUnknown} videos under 28 days old or of unknown age are not compared yet`);
   if (u.measured && !t.topVsRest.measured) nm("Top videos vs the rest", "few-top", (t.topVsRest.notMeasured ?? "").replace(/^Not measured: /, ""));
+  if (t.titleForms.measured && t.titleForms.notMeasured) nm("Title traits that depend on language", "not-english", "titles are not in English, so questions, \"you\" and capitalized words are not measured");
+  if (!t.topics.measured) nm("Topic groups", "channel-small", (t.topics.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, ""));
+  if (!t.thumbnails.measured) nm("Thumbnails", "few-thumbnails", t.thumbnails.notMeasured!);
+  else if (!t.thumbnails.labelled) nm("What thumbnails show", "needs-agent", "needs an agent to label them");
   if (t.length.notMeasured) nm("Length per period", "channel-small", t.length.notMeasured.replace(/^Not measured: /, ""));
   const cad = cadence(t);
   if ("notMeasured" in cad) nm("Cadence", "few-dated", cad.notMeasured);

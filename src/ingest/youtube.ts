@@ -252,6 +252,7 @@ export async function fetchChannel(input: string, opts: FetchOptions = {}): Prom
       mostViewedVideos: opts.mostViewedVideos ?? 10,
       onProgress: (done, total) => opts.onProgress?.(`Read video ${done} of ${total}`),
     });
-  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher) : snapshot;
+  if (imageFetcher) opts.onProgress?.("Reading thumbnails");
+  const withThumbnails = imageFetcher ? await attachThumbnailHashes(snapshot, imageFetcher, { cache: wants(opts.cache), ...(opts.now !== undefined ? { now: opts.now } : {}) }) : snapshot;
   return { ...withThumbnails, fetchedAt: new Date().toISOString() };
 }

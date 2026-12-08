@@ -1,6 +1,9 @@
-import { OUTPERFORMER, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
+import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
+import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
+import { topicGroups, topicLines, topicTraits, type TopicGroups } from "./signals/topics.ts";
+import { titleForms, titleTraits, type TitleFormsResult } from "./signals/title-forms.ts";
 import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
 import { median, ratioShown } from "./stats.ts";
@@ -45,6 +48,12 @@ export interface ChannelTeardown {
   usualLevel: UsualLevel;
   /** Length distribution, per period, top vs rest (src/signals/length.ts). */
   length: LengthPart;
+  /** Title traits and repeated title frames (src/signals/title-forms.ts). */
+  titleForms: TitleFormsResult;
+  /** Topic groups by shared title keywords (src/signals/topics.ts). */
+  topics: TopicGroups;
+  /** Thumbnail families and measures (src/signals/thumbnails.ts). Numbers only, never a picture. */
+  thumbnails: ThumbnailPart;
   /** Traits more common among top videos (src/signals/top-vs-rest.ts). */
   topVsRest: TopVsRest;
   /** Where the usual level rose and stayed (src/signals/inflection.ts). */
@@ -93,7 +102,7 @@ const line = (v: Video): VideoLine => ({
  * `now` is the reference time for the minimum-age rule. Without it, the snapshot's fetchedAt is used;
  * with neither, views relative to the usual level are not measured. This function never reads the clock.
  */
-export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number } = {}): ChannelTeardown {
+export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
   const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
@@ -112,7 +121,10 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
       ? usualLevel(snapshot, now)
       : notMeasuredUsualLevel("Not measured: no reference time was given, so video ages are unknown.");
   const length = lengthPart(snapshot, ratio);
-  const traits = [...lengthTraits(length)];
+  const titles = titleForms(snapshot);
+  const thumbs = thumbnailPart(snapshot, opts.thumbnailLabels);
+  const topics = topicGroups(snapshot, { ratios: new Map(ratio.videos.map((v) => [v.id, v.ratio] as const)) });
+  const traits = [...lengthTraits(length), ...titleTraits(titles), ...topicTraits(topics), ...thumbs.traits];
   const comparison = topVsRest(snapshot, ratio, traits);
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
@@ -131,6 +143,9 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     mostViewed: mostViewed.map(line),
     usualLevel: ratio,
     length,
+    titleForms: titles,
+    topics,
+    thumbnails: thumbs.part,
     topVsRest: comparison,
     inflection: point,
     top,
@@ -183,6 +198,27 @@ function lengthSection(t: ChannelTeardown): string[] {
   return out;
 }
 
+/** Up to REPORT.maxEvidence titles, then "and N more". */
+export const evidenceList = (titles: string[]) =>
+  titles.slice(0, REPORT.maxEvidence).join("; ") + (titles.length > REPORT.maxEvidence ? ` and ${titles.length - REPORT.maxEvidence} more` : "");
+
+function titleFormsSection(t: ChannelTeardown): string[] {
+  const f = t.titleForms;
+  const out = ["## Title forms", ""];
+  if (!f.measured) return [...out, `Not measured: ${(f.notMeasured ?? "no long-form titles").replace(/\.$/, "")}.`];
+  out.push(`Measured on ${f.titles} long-form titles.`);
+  if (f.notMeasured) out.push("", `${f.notMeasured.replace(/\.$/, "")}: only word count, numbers, brackets and separators are measured.`);
+  out.push("");
+  if (f.traits.length) out.push("| Trait | Seen in |", "|---|---|", ...f.traits.map((x) => `| ${x.label} | ${x.seen} of ${f.titles} |`));
+  else out.push("No clear pattern.");
+  out.push("");
+  if (!f.frames.length) return [...out, `No repeated title frame (${f.titles} titles).`];
+  const titleOf = new Map(t.longVideos.map((v) => [v.id, v.title] as const));
+  out.push("Repeated title frames:", "");
+  for (const fr of f.frames) out.push(`- "${fr.pattern}": ${fr.titles.length} of ${f.titles} titles. Evidence: ${evidenceList(fr.titles.map((id) => titleOf.get(id) ?? id))}`);
+  return out;
+}
+
 function topVsRestSection(t: ChannelTeardown): string[] {
   const titles = new Map([...t.usualLevel.videos].map((v) => [v.id, v.title] as const));
   return ["## Top videos vs the rest", "", `Top videos: ${outperformerLabel()}. Correlation, not cause. Unbox estimate · not YouTube data.`, "", ...topVsRestLines(t.topVsRest, (id) => titles.get(id) ?? id)];
@@ -209,11 +245,21 @@ export function renderMarkdown(t: ChannelTeardown): string {
     "",
     ...usualLevelSection(t),
     "",
+    ...titleFormsSection(t),
+    "",
+    "## Topic groups",
+    "",
+    ...topicLines(t.topics, t.videos),
+    "",
     "## Inflection point (provisional)",
     "",
     ...inflectionLines(t.inflection),
     "",
     ...lengthSection(t),
+    "",
+    "## Thumbnails",
+    "",
+    ...thumbnailLines(t.thumbnails, (id) => t.longVideos.find((v) => v.id === id)?.title ?? id),
     "",
     ...topVsRestSection(t),
   ];

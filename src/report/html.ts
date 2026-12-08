@@ -28,7 +28,7 @@ function line(l: ReportLine, cls: string): string {
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} of ${l.count[1]}</b>${l.note ? ` <span class="note">${esc(l.note)}</span>` : ""}` : "";
   const evidence = l.evidence
     .map((e) => `<li>${link(e.url, esc(e.title))}${e.ratio !== undefined ? ` · ${e.ratio.toFixed(1)}×${e.outperformer ? ` · ${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}` : ""}` : ""}</li>`)
-    .join("");
+    .join("") + (l.more ? `<li>and ${l.more} more</li>` : "");
   return `<details class="line"><summary><span class="text">${esc(l.text)}</span>${l.kind === "judgment" ? ' <span class="tag">judgment</span>' : ""}<br>${count}</summary><ul class="evidence">${evidence}</ul></details>`;
 }
 

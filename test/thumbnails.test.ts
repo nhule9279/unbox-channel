@@ -76,11 +76,13 @@ test("thumbnails are read once per video and a failed download is skipped", asyn
     if (url.includes("v0000000002")) throw new Error("offline");
     return bytes;
   });
-  assert.deepEqual(asked.sort(), [0, 1, 2].map((i) => thumbnailUrl(`v000000000${i}`)));
+  // A video with a hash from an older run but no measures is read again, so it gets measured.
+  assert.deepEqual(asked.sort(), [0, 1, 2, 3].map((i) => thumbnailUrl(`v000000000${i}`)));
   assert.equal(out.videos[0]!.thumbnailHash, hashJpeg(bytes));
   assert.equal(out.videos[1]!.thumbnailHash, undefined);
   assert.equal(out.videos[2]!.thumbnailHash, undefined);
-  assert.equal(out.videos[3]!.thumbnailHash, "00000000000000ff");
+  assert.equal(out.videos[3]!.thumbnailHash, hashJpeg(bytes));
+  assert.ok(out.videos[3]!.thumbnail);
   assert.equal(snapshot.videos[0]!.thumbnailHash, undefined, "the input snapshot is not changed");
 });
 

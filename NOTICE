@@ -27,6 +27,9 @@ Changes made for Unbox:
 - Requests identify themselves with the user agent "unbox-channel".
 - youtube.ts reads category names from src/categories.ts instead of src/genre.ts.
 - sample.ts takes its two sample sizes directly instead of Unslop's Config.
+- thumbnails.ts also measures each thumbnail (src/signals/thumbnail-measure.ts) and, when the cache is on,
+  keeps the picture in the local cache for 7 days (src/ingest/thumbnail-cache.ts). A video is skipped only when
+  it already has measures; test/thumbnails.test.ts checks that a hash-only video is read again.
 - Tests that used Unslop's scoring (auditChannel, checkThumbnails, DEFAULT_CONFIG) were removed or
   rewritten to check the snapshot only. The thumbnail distance threshold of 10 is written out in the test.
 - transcripts.ts keeps each line's start time (TranscriptSegment: startSeconds and text) from caption

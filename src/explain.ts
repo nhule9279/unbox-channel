@@ -1,4 +1,4 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as TVR, USUAL_LEVEL as U } from "./config.ts";
+import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** How each number is computed, in plain words, with its thresholds. Printed by `explain` (issue #14). */
 export const EXPLAIN: Record<string, string> = {
@@ -11,8 +11,8 @@ export const EXPLAIN: Record<string, string> = {
   ].join("\n"),
   "top-vs-rest": [
     "Top videos vs the rest. Unbox estimate · not YouTube data. Correlation, not cause.",
-    `Top videos: measured videos labelled 'outperformer (provisional)' (ratio ${OUTPERFORMER.ratio.toFixed(1)}× or more as printed). The rest: the other measured videos. Videos with no ratio are in neither group. At least ${TVR.minTop} top videos and ${TVR.minRest} others are needed.`,
-    `A trait is 'more common among top videos (provisional)' when at least ${TVR.minTopWithTrait} top videos have it, its share among top videos is at least ${TVR.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${TVR.minShuffles} times (or ${TVR.shufflesPerTrait} times the number of traits tried, whichever is more) with a fixed seed, and Holm's correction at ${TVR.alpha} is applied across all traits tried.`,
+    `Top videos: measured videos labelled 'outperformer (provisional)' (ratio ${OUTPERFORMER.ratio.toFixed(1)}× or more as printed). The rest: the other measured videos. Videos with no ratio are in neither group. At least ${T.minTop} top videos and ${T.minRest} others are needed.`,
+    `A trait is 'more common among top videos (provisional)' when at least ${T.minTopWithTrait} top videos have it, its share among top videos is at least ${T.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${T.minShuffles} times (or ${T.shufflesPerTrait} times the number of traits tried, whichever is more) with a fixed seed, and Holm's correction at ${T.alpha} is applied across all traits tried.`,
     "The report prints how many traits were tried. A trait answered the same for every video is not tried.",
   ].join("\n"),
   length: [
@@ -33,6 +33,7 @@ export const EXPLAIN: Record<string, string> = {
     "Headline: the first fixed template whose condition holds: several channels share a pattern; an inflection point; a trait more common among top videos (lowest p first); a Keep line with high recurrence; a title frame in at least 30% of titles; otherwise 'No clear pattern'. Templates fill in only numbers and fixed phrases.",
     `Key figures: cadence from the median gap between uploads (${REPORT.minDatedForCadence} dated needed, and at least ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos dated; a gap that spans undated uploads is divided by the uploads it spans); the usual level of the 10 newest measured videos; the highest ratio. Figures that rest on the usual level carry 'Unbox estimate · not YouTube data'.`,
     "Keep: traits more common among top videos (provisional) until the transcript breakdown exists. Change: the title frame (30% or more of titles) and other parts as they land. Do this next: only commands this version has, an unlock action first.",
+    `Evidence lists at most ${REPORT.maxEvidence} videos per line and says how many more.`,
     "Every Not measured line has a reason and how to unlock it, or 'Nothing for you to do'.",
   ].join("\n"),
   "topic-groups": [
@@ -44,6 +45,8 @@ export const EXPLAIN: Record<string, string> = {
     `Groups: each video belongs to at most one group. Topics are sorted by video count descending, then by the first keyword alphabetically. Each topic takes videos not yet assigned. A topic left with fewer than ${TOPICS.minVideos} videos is dropped, and its videos return to the pool for a later topic. At most ${TOPICS.maxGroups} groups are shown; further groups are folded into 'other'.`,
     `Per group: video count, median views, newest and oldest upload. The median ratio and the outperformer count are shown when at least ${TOPICS.minRatios} videos have a ratio. An outperformer is a video at ${OUTPERFORMER.ratio.toFixed(1)}× or more${OUTPERFORMER.provisional ? ", labelled provisional until calibration" : ""}.`,
     `Minimum: ${TOPICS.minLongForm} long-form videos needed to measure.`,
+    "Common verbs and filler words (make, get, work, use, know, way, thing, video and a few more) are never keywords, like function words. A group with no public view count shows n/a for median views.",
+    "Every group is also tried in the top-vs-rest comparison as 'in this group'; that is the only way a group is called more common among top videos.",
   ].join("\n"),
   "title-forms": [
     "Title traits and repeated title frames.",
@@ -51,5 +54,14 @@ export const EXPLAIN: Record<string, string> = {
     `Repeated title frames: the main part of a title (before the first separator) is masked by replacing topic words with slots ([number], [name], [-ing word], [...]) while keeping function words and words the channel reuses. A frame is a masked pattern shared by at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of the channel's long-form titles. It must have at least 3 tokens and at least one kept content word or one slot.`,
     `Reused words: words that appear in at least ${TF.keepWordMinTitles} titles but in at most ${(TF.keepWordMaxShare * 100).toFixed(0)}% of them. Proper nouns (capitalized mid-title in at least 2 titles) become [name]; -ing words (5+ letters, not function words) become [-ing word]; numbers become [number].`,
     `Language detection: English when at least 15% of a title's words are function words. On non-English channels, only word count, number, brackets and separators are measured; frames still work.`,
+    `Function words are never names. On a channel where at least ${(TF.titleCaseShare * 100).toFixed(0)}% of titles are written in Title Case, a capital says nothing, so no word becomes [name].`,
+    `Every title trait and every frame is also tried in the top-vs-rest comparison. The most used frame is a Change line in the report when it is in at least ${(TF.changeLineMinShare * 100).toFixed(0)}% of titles.`,
+  ].join("\n"),
+  thumbnails: [
+    "Thumbnails: numbers measured from each long-form video's public thumbnail (320×180). The picture is kept only in this machine's cache, for 7 days; no report, JSON file or share card contains it.",
+    "Per thumbnail: brightness (mean luma), contrast (spread of luma), the up to 2 dominant colour buckets, the share covered by large text (estimated from edges and contrast, not read), and the share taken by the largest region of one colour.",
+    `Families: thumbnails whose perceptual hashes differ in at most ${TH.familyMaxDistance} of 64 bits, joined in groups (single linkage); a family needs at least ${TH.familyMinSize}. When the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails, it is a Change line in the report.`,
+    `Traits for the top-vs-rest comparison, relative to the channel: brighter or darker than its median brightness by more than 0.1; contrast above its 75th percentile; each colour bucket seen in at least 3 thumbnails; large text (${TH.textLarge * 100}% of the image or more); one big shape (${TH.bigShape * 100}% or more); each family. At least ${TH.minMeasured} measured thumbnails are needed. A video without a measured thumbnail is left out of these counts.`,
+    "What a thumbnail shows (face, product or object, before/after split, map, arrow or circle, text only, other) is labelled by an agent and given with --thumbnail-labels; lines built from those labels are marked judgment.",
   ].join("\n"),
 };

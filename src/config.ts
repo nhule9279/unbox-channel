@@ -30,7 +30,7 @@ export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDiff
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
 
 /** Title forms and repeated title frames (spec: design/specs/2026-12-07-title-forms.md). */
-export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3 } as const;
+export const TITLE_FRAMES = { minTitles: 3, minShare: 0.15, keepWordMinTitles: 3, keepWordMaxShare: 0.6, changeLineMinShare: 0.3, titleCaseShare: 0.5 } as const;
 
 /** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). minLongForm is the channel teardown minimum; minRatios is how many ratios a group needs before a median or an outperformer count is shown. */
 export const TOPICS = { minVideos: 3, maxShare: 0.4, mergeJaccard: 0.6, descriptionMaxShare: 0.3, descriptionChars: 300, maxGroups: 12, minRatios: 3, minLongForm: 10 } as const;
@@ -42,4 +42,4 @@ export const THUMBNAILS = { minMeasured: 10, familyMaxDistance: 10, familyMinSiz
 export const INFLECTION = { provisional: true, minEligible: 30, minRise: 2, heldFor: 8, before: 10, minBefore: 10, rolling: 5, minLevel: 100, compareWindow: 20, minChangePoints: 20, minChangeVideos: 3, maxChanges: 5, datedShareForCadence: 0.8 } as const;
 
 /** Report key figures. Cadence needs this many dated long-form videos and this share of them dated. */
-export const REPORT = { minDatedForCadence: 10, datedShareForCadence: 0.8 } as const;
+export const REPORT = { minDatedForCadence: 10, datedShareForCadence: 0.8, maxEvidence: 10 } as const;

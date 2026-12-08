@@ -1,7 +1,8 @@
 import { OUTPERFORMER, SHORTS_MAX_SECONDS, TOPICS } from "../config.ts";
-import { median } from "../stats.ts";
+import { median, ratioShown } from "../stats.ts";
 import { STOPWORDS, words } from "../text.ts";
 import type { ChannelSnapshot } from "../types.ts";
+import type { Trait } from "./traits.ts";
 
 /**
  * Topic groups by shared title keywords (PRD R1, R7, R8).
@@ -12,7 +13,8 @@ export interface TopicGroup {
   id: string;
   keywords: string[];
   videos: string[];
-  medianViews: number;
+  /** Undefined when no video in the group has a public view count. */
+  medianViews?: number;
   medianRatio?: number;
   withRatio: number;
   outperformers?: number;
@@ -29,9 +31,24 @@ export interface TopicGroups {
   notMeasured?: string;
 }
 
-/** Words kept as keywords: no stopwords, no numbers, no words of 2 letters or fewer. */
+/**
+ * Common verbs and filler words that say nothing about a topic ("How to make…", "Why it works"). Like stopwords,
+ * they are never keywords. Added after a live run where "work", "make" and "get" formed groups.
+ */
+export const GENERIC_WORDS = new Set(
+  `make makes made making get gets got getting work works worked working use uses used using know knows knew known
+  go goes going went gone see sees saw seen look looks looking way ways thing things new best good better great real
+  need needs want wants find finds found try tries tried take takes took taken give gives gave come comes came
+  keep keeps let lets put say says said tell tells think thinks thought feel feels show shows start starts stop stops
+  happen happens happened time times day days year years people everything something nothing anything one two first last
+  big little right wrong part video videos watch like`
+    .split(/\s+/)
+    .filter(Boolean),
+);
+
+/** Words kept as keywords: no stopwords, no generic words, no numbers, no words of 2 letters or fewer. */
 function contentWords(text: string): string[] {
-  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !/^\d+$/.test(w) && w.length > 2);
+  return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w) && w.length > 2);
 }
 
 /** Extract keywords from title and description according to spec rules. */
@@ -259,7 +276,7 @@ export function topicGroups(
     // Compute group statistics
     const groupVideoObjs = longFormVideos.filter((v) => topicVideos.includes(v.id));
     const views = groupVideoObjs.map((v) => v.views).filter((v): v is number => v !== undefined);
-    const medianViews = median(views) ?? 0;
+    const medianViews = median(views);
 
     const groupRatios = topicVideos.map((id) => ratios.get(id)).filter((r): r is number => r !== undefined);
     const withRatio = groupRatios.length;
@@ -299,4 +316,33 @@ export function topicGroups(
     other,
     provisional: OUTPERFORMER.provisional,
   };
+}
+
+/** One `topic:<id>` trait per group for the top-vs-rest comparison (spec section "Traits sent to top vs rest"). */
+export function topicTraits(r: TopicGroups): Trait[] {
+  if (!r.measured) return [];
+  return r.groups.map((g) => {
+    const ids = new Set(g.videos);
+    const name = g.keywords.join(" · ");
+    return { id: `topic:${g.id}`, label: `Group '${name}'`, phrase: `are in the group '${name}'`, has: (v) => ids.has(v.id) };
+  });
+}
+
+/** Markdown lines for the Topic groups section. */
+export function topicLines(r: TopicGroups, longForm: number): string[] {
+  if (!r.measured) return [`Not measured: ${(r.notMeasured ?? "").replace(/^Not measured: /, "").replace(/\.$/, "")}.`];
+  if (!r.groups.length) return [`No clear group: titles share no keyword in ${TOPICS.minVideos} or more videos.`];
+  const inGroups = longForm - r.other;
+  const prov = r.provisional ? " (provisional)" : "";
+  return [
+    `Groups by shared title keywords. ${longForm} long-form videos: ${inGroups} in ${r.groups.length} ${r.groups.length === 1 ? "group" : "groups"}, ${r.other} other.`,
+    "Median ratio: Unbox estimate · not YouTube data.",
+    "",
+    `| Group (keywords) | Videos | Median views | Median ratio | Outperformers${prov} |`,
+    "|---|---|---|---|---|",
+    ...r.groups.map(
+      (g) =>
+        `| ${g.keywords.join(" · ")} | ${g.videos.length} | ${g.medianViews !== undefined ? Math.round(g.medianViews).toLocaleString("en-US") : "n/a"} | ${g.medianRatio !== undefined ? `${ratioShown(g.medianRatio).toFixed(1)}×` : `n/a (${g.withRatio} with a ratio)`} | ${g.outperformers !== undefined ? `${g.outperformers} of ${g.withRatio}` : "n/a"} |`,
+    ),
+  ];
 }
