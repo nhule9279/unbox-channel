@@ -1,7 +1,7 @@
-import { INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "inflection", "report", "topic-groups", "title-forms", "thumbnails"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -71,6 +71,12 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Families: thumbnails whose perceptual hashes differ in at most ${TH.familyMaxDistance} of 64 bits, joined in groups (single linkage); a family needs at least ${TH.familyMinSize}. When the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails, it is a Change line in the report.`,
     `Traits for the top-vs-rest comparison, relative to the channel: brighter or darker than its median brightness by more than ${TH.brightnessMargin}; contrast above its ${TH.contrastQuantile * 100}th percentile; each colour bucket seen in at least ${TH.hueMinCount} thumbnails; large text (${TH.textLarge * 100}% of the image or more); one big shape (${TH.bigShape * 100}% or more); each family. At least ${TH.minMeasured} measured thumbnails are needed. A video without a measured thumbnail is left out of these counts.`,
     "What a thumbnail shows (face, product or object, before/after split, map, arrow or circle, text only, other) is labelled by an agent and given with --thumbnail-labels; lines built from those labels are marked judgment.",
+  ].join("\n"),
+  "several-channels": [
+    "Several channels, side by side.",
+    `Up to ${CHANNELS.maxPerRun} reference channels in one run. Each channel is analysed on its own, against its own videos, and only then put next to the others. The same channel given more than once is rejected.`,
+    `One column per channel. A pattern is listed when it passes that signal's own rule in at least ${CHANNELS.minShared} channels. The summary row says "seen in N of M channels". A pattern that passes in fewer channels stays on that channel's own teardown and is not listed here.`,
+    `Title traits pass when they are listed (seen in at least ${TF.minSeen} titles). The same masked title frame passes when it meets the frame rule on a channel. A topic group passes when it is shown, and the same keywords are the same group. A top-vs-rest trait passes when it is reported. A thumbnail family passes when the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails. An inflection point passes when one is found.`,
   ].join("\n"),
 };
 
