@@ -277,7 +277,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 
 | Surface | What it is |
 | --- | --- |
-| CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1 only), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain`, `setup` (optional: the first run checks the machine by itself) |
+| CLI | `npx unbox-channel <channel...>` (the default: breakdown, R2, R3, R8; `--mine <channel>` for R9), `channel <channel...>` (R1 only), `video <video>` (R4), `diff --title "..." [--against <breakdown.json>]` (R5; the last breakdown by default), `share` (R8), `explain [signal]` (prints how each signal is computed and the thresholds it uses), `setup` (optional: the first run checks the machine by itself) |
 | MCP server | `npx -y unbox-channel mcp`. Read-only tools: `teardown_channel`, `break_down_channel`, `teardown_video`, `check_differentiation`, `explain_signal` |
 | Agent skills | `channel-breakdown` and `video-teardown`, with `references/` (judgment rubric, allowed and banned wording) |
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server |

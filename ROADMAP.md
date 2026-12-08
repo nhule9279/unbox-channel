@@ -14,6 +14,10 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
   - **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
   - **R8 (part):** the HTML report (summary screen, timeline, evidence in one click, Not measured with how to unlock it) and the share card (`share`), which shows no performance numbers and hides the reference channel's name by default.
 
+## On main, not yet released
+
+- **`explain`:** `unbox-channel explain` prints how each signal is computed and the thresholds it uses, which live in `src/config.ts`. `unbox-channel explain <signal>` prints one. An unknown name is refused and the names are listed.
+
 ## Now
 
 1. **PRD v0.1.** Approved; English copy in [docs/PRD.md](docs/PRD.md).
@@ -33,7 +37,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 - **R9 Your channel next to the reference** (`--mine`).
 - **R7 Next video ideas:** up to 3 directions (topic, title angle, hook type) from measured evidence.
 - **R10 Viewer comment themes** and **R11 thumbnail patterns**, top videos vs the rest.
-- **Surfaces:** `explain`, MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
+- **Surfaces:** MCP server, `channel-breakdown` and `video-teardown` skills, Claude Code plugin.
 - **Calibration** on more channels and niches on the maintainer's machine (removes the "provisional" marks it supports), then the 0.3 release.
 
 ## Later
