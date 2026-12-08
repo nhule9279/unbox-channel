@@ -110,3 +110,9 @@ test("frame evidence is capped: Markdown and the Change line list at most 10 tit
   assert.equal(frame.more, 44);
   assert.match(renderHtml(buildReport(t)), /and 44 more/);
 });
+
+test("Title Case needs 2 or more longer words after the first: short titles keep the capital rule", () => {
+  const short = channel(30, (j) => Math.round(5_000 * wob(j)), (j) => (j % 3 === 0 ? `Meeting ${["Ada", "Lin", "Omar", "Rui", "Zoe"][j % 5]} Today` : `${OBJECTS[j % 10]} bench notes ${String.fromCharCode(97 + j)}`));
+  const t = teardownChannel(short, { now: NOW });
+  assert.ok(t.titleForms.frames.some((f) => f.pattern.includes("[name]")), JSON.stringify(t.titleForms.frames.map((f) => f.pattern)));
+});

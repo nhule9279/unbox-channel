@@ -31,7 +31,6 @@ export interface TopicGroups {
   notMeasured?: string;
 }
 
-/** Words kept as keywords: no stopwords, no numbers, no words of 2 letters or fewer. */
 /**
  * Common verbs and filler words that say nothing about a topic ("How to make…", "Why it works"). Like stopwords,
  * they are never keywords. Added after a live run where "work", "make" and "get" formed groups.
@@ -47,6 +46,7 @@ export const GENERIC_WORDS = new Set(
     .filter(Boolean),
 );
 
+/** Words kept as keywords: no stopwords, no generic words, no numbers, no words of 2 letters or fewer. */
 function contentWords(text: string): string[] {
   return words(text.toLowerCase()).filter((w) => !STOPWORDS.has(w) && !GENERIC_WORDS.has(w) && !/^\d+$/.test(w) && w.length > 2);
 }

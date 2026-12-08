@@ -142,7 +142,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const keep: ReportLine[] = (extras.keep ?? []).slice(0, 3);
   if (keep.length === 0)
     for (const x of reported.slice(0, 3))
-      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", evidence: x.evidence.map(ev) });
+      keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
 
   // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
   const change: ReportLine[] = [...(extras.change ?? [])];
