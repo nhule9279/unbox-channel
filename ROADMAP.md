@@ -8,7 +8,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 
 - **0.1.0** (early release on npm): the `channel` command, which lists the most viewed and newest long-form videos and views relative to the channel's usual level (sorted, not labelled). Not yet run on the calibration sample.
 - **0.2.0** (early release on npm): what was on main after 0.1.0. A first calibration run on 5 real channels kept the thresholds and lost no finding; the outperformer share was 12 to 17%, a little above the 5 to 15% target (#17), so the "provisional" marks stay.
-  - **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, title forms and repeated title frames, topic groups, and the inflection point (provisional). Not yet: several channels side by side.
+  - **R1 (part):** the "outperformer (provisional)" label at 3×, top videos vs the rest (permutation test with Holm correction), length, title forms and repeated title frames, topic groups, and the inflection point (provisional). Several channels side by side was not in this release.
   - **R11 (part):** thumbnail measures (brightness, contrast, colours, large text, largest shape) and families by perceptual hash, compared between top videos and the rest; agent labels from `--thumbnail-labels`, marked judgment. Thumbnails stay in the local cache for 7 days.
   - **R3 (part, before the breakdown):** the channel's own title frame (30% or more of titles) and thumbnail family (50% or more) as "Change" lines.
   - **Reading without a key:** view counts are read for the whole upload history, not only the first 100 videos (#66).
@@ -17,6 +17,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 ## On main, not yet released
 
 - **`explain`:** `unbox-channel explain` prints how each signal is computed and the thresholds it uses, which live in `src/config.ts`. `unbox-channel explain <signal>` prints one. An unknown name is refused and the names are listed.
+- **Several channels:** `unbox-channel channel` takes up to 5 channels (repeat `--from <snapshot.json>`, or several channel arguments). Each channel is torn down on its own. With two or more, Markdown and JSON lead with one column per channel and a summary row "seen in N of M channels". A pattern is listed in that summary only when it passes that signal's own rule in at least 2 channels. A pattern on only one channel stays on that channel's own teardown. The same channel id given more than once is rejected after the inputs resolve, before comparison or any report is written: stderr says `The same channel was given more than once (<id>). Give each channel once.` and the command exits 2. Two channels that only share a display title still compare, and the column header names the channel id. One channel's Markdown, JSON and HTML are unchanged. Saved HTML is still one channel per file; `--html <file>` writes one copy per channel, with the channel id before the extension.
 
 ## Now
 
@@ -26,7 +27,7 @@ Last updated: 2026-12-08. There are no dates here on purpose: items ship when th
 
 ## Next (0.3)
 
-- **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, with an "outperformer (provisional)" label at 3× until calibration), inflection point; several channels side by side.
+- **R1 Channel teardown:** cadence, title forms, top and newest, topic groups, length, ratio to the channel's usual level (sorted, with an "outperformer (provisional)" label at 3× until calibration), inflection point.
 - **Transcript reader for Unbox:** keeps segment timestamps; transcripts read from YouTube are cached on the user's machine for 7 days.
 - **R2 Channel breakdown:** 10 videos (5 most viewed in 12 months, 5 newest), `--drop`, `--add`, `--more 10`.
 - **R3 Keep / change to stand apart / what not to copy:** every line "seen in N of M" with a recurrence level (high, medium, low, provisional until calibration), policy and evidence level.
