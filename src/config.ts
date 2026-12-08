@@ -6,6 +6,18 @@
 /** Videos this long or shorter are treated as Shorts and left out. YouTube Shorts can be up to 3 minutes. */
 export const SHORTS_MAX_SECONDS = 180;
 
+/**
+ * Channel breakdown selection (spec: design/specs/2026-12-08-channel-breakdown-selection.md).
+ * The counts are the ones R2 states. The window is the definition of "the last 12 months":
+ * this many days of `dayMs`, and the start instant is inside. Neither is a calibrated threshold.
+ */
+export const BREAKDOWN = {
+  mostViewed: 5,
+  newest: 5,
+  windowDays: 365,
+  dayMs: 86_400_000,
+} as const;
+
 /** Views relative to the channel's usual level (spec: design/specs/2026-12-07-usual-level-ratio.md). */
 export const USUAL_LEVEL = {
   /** Most neighbours taken on each side of a video, by upload order. */

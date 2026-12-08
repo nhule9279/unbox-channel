@@ -1,7 +1,7 @@
-import { CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
+import { BREAKDOWN, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -86,6 +86,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Up to ${CHANNELS.maxPerRun} reference channels in one run. Each channel is analysed on its own, against its own videos, and only then put next to the others. The same channel given more than once is rejected.`,
     `One column per channel. A pattern is listed when it passes that signal's own rule in at least ${CHANNELS.minShared} channels. The summary row says "seen in N of M channels". A pattern that passes in fewer channels stays on that channel's own teardown and is not listed here.`,
     `Title traits pass when they are listed (seen in at least ${TF.minSeen} titles). The same masked title frame passes when it meets the frame rule on a channel. A topic group passes when it is shown, and the same keywords are the same group. A top-vs-rest trait passes when it is reported. A thumbnail family passes when the largest family holds at least ${TH.familyChangeShare * 100}% of measured thumbnails. An inflection point passes when one is found.`,
+  ].join("\n"),
+  "breakdown-selection": [
+    `Choosing the videos for a channel breakdown. Up to ${BREAKDOWN.mostViewed} most viewed long-form videos in the last 12 months, then up to ${BREAKDOWN.newest} newest, with no repeated video id. On a duplicate, the most-viewed group keeps the video and the newest group takes the next one. The function does not read pages, the cache, the clock or a model.`,
+    `Long-form means a known length over ${SHORTS_MAX_SECONDS} seconds. A known length of ${SHORTS_MAX_SECONDS} seconds or less is a Short and is left out. A video with no known length is left out and counted. Livestreams and premieres are not told apart.`,
+    `Most viewed: public view count, highest first, then video id ascending. A video with no numeric view count is not ranked. A view count of 0 can rank. The window is ${BREAKDOWN.windowDays} days of ${BREAKDOWN.dayMs.toLocaleString("en-US")} ms, ending at the reference time. The start instant is inside. A video dated after the reference time is outside. The reference time is the caller's now, or the snapshot's fetchedAt when that parses. With neither, this group is not selected.`,
+    "Newest: snapshot order among long-form videos, newest first. A missing date does not move a video. This group is not limited to the window.",
+    "When no long-form video has an exact date, the most-viewed group is not selected. An undated video is not placed in the window. The function does not write a date the snapshot did not have.",
+    `The ${BREAKDOWN.mostViewed} and the ${BREAKDOWN.newest} are the counts R2 states, and the window length is the definition of the filter, not a threshold waiting on calibration.`,
   ].join("\n"),
 };
 

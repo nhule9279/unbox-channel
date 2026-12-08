@@ -2,6 +2,7 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
+import { runBreakdownCommand } from "./breakdown-run.ts";
 import { runChannelCommand } from "./channel-run.ts";
 import { CHANNELS } from "./config.ts";
 import { explainResult } from "./explain.ts";
@@ -19,6 +20,7 @@ const HELP = `Unbox: Channel Teardown ${VERSION}
 Usage:
   unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel mcp
@@ -39,6 +41,10 @@ share makes a 1200×630 card (PNG) and a text version about what you learned, fr
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
 ratios or labels about the reference channel. Nothing is uploaded.
 
+breakdown prints the videos for a channel breakdown and the transcript sources. It does not read transcripts, and it is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm is accepted; this command does not read transcripts, so it does not pause.
+
+When the snapshot was not read with an API key and some long-form videos have no exact date, breakdown names those public video pages, reads them, and then prints the list. If YouTube refuses, it stops and does not retry.
+
 explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
 
 mcp runs a read-only MCP server on stdin and stdout. teardown_channel returns the same JSON as channel --json (one channel, or several, from arguments or --from snapshots) and does not write the HTML report. explain_signal returns the same text as explain.
@@ -50,8 +56,16 @@ when YOUTUBE_API_KEY is set), and each video's public thumbnail, which is kept i
 7 days and never written anywhere else. No video or audio is downloaded. Nothing is sent anywhere else.
 `;
 
-async function main(argv: string[]): Promise<number> {
-  const { values, positionals } = parseArgs({
+function parseFailure(err: unknown): string {
+  const message = err instanceof Error ? err.message : String(err);
+  if (message.includes("--more") && message.includes("argument missing")) return "--more needs a whole number of 1 or more, for example --more 10.\n";
+  if (message.includes("--drop") && message.includes("argument missing")) return "--drop needs a whole number of 1 or more.\n";
+  if (message.includes("--add") && message.includes("argument missing")) return "--add needs an 11-character video id or a watch URL.\n";
+  return `Could not read the command. ${message}\n`;
+}
+
+function parseArgv(argv: string[]) {
+  return parseArgs({
     args: argv,
     allowPositionals: true,
     options: {
@@ -64,10 +78,25 @@ async function main(argv: string[]): Promise<number> {
       "show-name": { type: "boolean", default: false },
       out: { type: "string" },
       "thumbnail-labels": { type: "string" },
+      drop: { type: "string", multiple: true },
+      add: { type: "string", multiple: true },
+      more: { type: "string" },
+      confirm: { type: "boolean", default: false },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
   });
+}
+
+async function main(argv: string[]): Promise<number> {
+  let parsed: ReturnType<typeof parseArgv>;
+  try {
+    parsed = parseArgv(argv);
+  } catch (err) {
+    process.stderr.write(parseFailure(err));
+    return 2;
+  }
+  const { values, positionals } = parsed;
   if (values.version) {
     process.stdout.write(`${VERSION}\n`);
     return 0;
@@ -78,6 +107,34 @@ async function main(argv: string[]): Promise<number> {
     return -1;
   }
   const files = values.from ?? [];
+  if (values.help) {
+    process.stdout.write(HELP);
+    return 0;
+  }
+  const breakdownFlags = (values.drop?.length ?? 0) > 0 || (values.add?.length ?? 0) > 0 || values.more !== undefined || values.confirm;
+  if (breakdownFlags && command !== "breakdown") {
+    process.stderr.write("--drop, --add, --more and --confirm belong to the breakdown command.\n");
+    return 2;
+  }
+  if (command === "breakdown") {
+    if (values.json || values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
+      process.stderr.write("breakdown takes --from, --drop, --add, --more and --confirm.\n");
+      return 2;
+    }
+    const run = await runBreakdownCommand({
+      files,
+      refs: positionals.slice(1),
+      drop: values.drop ?? [],
+      add: values.add ?? [],
+      ...(values.more !== undefined ? { more: values.more } : {}),
+      confirm: values.confirm,
+      write: (text) => {
+        process.stdout.write(text);
+      },
+    });
+    if (run.stderr) process.stderr.write(run.stderr);
+    return run.status;
+  }
   if (command === "share") {
     if (files.length > 1) {
       process.stderr.write("share takes one --from.\n");
@@ -85,11 +142,11 @@ async function main(argv: string[]): Promise<number> {
     }
     return share(files[0], values.angle, values["show-name"], values.out);
   }
-  if (command === "explain" && !values.help) return explain(input, positionals);
+  if (command === "explain") return explain(input, positionals);
   const refs = positionals.slice(1);
-  if (values.help || command !== "channel" || (files.length === 0 && refs.length === 0)) {
+  if (command !== "channel" || (files.length === 0 && refs.length === 0)) {
     process.stdout.write(HELP);
-    return values.help ? 0 : 2;
+    return 2;
   }
   const prepared = await runChannelCommand({
     files,
