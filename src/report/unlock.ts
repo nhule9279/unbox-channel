@@ -28,3 +28,24 @@ export type NotMeasuredCode = keyof typeof UNLOCK;
 export function unlock(code: NotMeasuredCode, t?: ChannelTeardown): string {
   return UNLOCK[code](t);
 }
+
+/** The same codes, in Vietnamese. The URL, the command and YOUTUBE_API_KEY stay as in English. */
+export const UNLOCK_VI = {
+  "no-dates": () => `Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác: ${README_API_KEY}`,
+  "few-dated": () => `Đặt YOUTUBE_API_KEY (miễn phí) để đọc ngày chính xác: ${README_API_KEY}`,
+  "too-recent": (t?: ChannelTeardown) => `Chạy lại sau, khi thêm ${t?.usualLevel.excluded.tooRecentOrAgeUnknown ?? "more"} video đủ 28 ngày.`,
+  "channel-small": () => "Không có việc gì bạn cần làm: kênh không đủ video cho phần này.",
+  "few-top": () => "Không có việc gì bạn cần làm: chưa đủ video đứng trên mức thường ngày để so.",
+  "no-transcript": () => "Đưa một file transcript: unbox video <id> --transcript file.srt",
+  "captions-locked": () => "Cài Chrome hoặc Chromium; Unbox đọc bảng transcript bằng trình duyệt đó.",
+  "could-not-fetch": () => "Thử lại sau; Unbox không thử lại sau khi bị từ chối.",
+  "few-thumbnails": () => "Không có việc gì bạn cần làm: không đọc được đủ thumbnail.",
+  "needs-agent": () => "Chạy từ Claude Code hoặc một agent khác có skill của Unbox.",
+  "not-english": () => "Chưa có việc gì bạn cần làm: đo các ngôn ngữ khác của tiêu đề sẽ có sau.",
+  "no-reference-time": () => "Không có việc gì bạn làm từ dòng lệnh; bên gọi thư viện truyền thời điểm dữ liệu được đọc.",
+  calibration: () => "Không có việc gì bạn cần làm: phần này đổi sau khi hiệu chỉnh.",
+} as const;
+
+export function unlockVi(code: NotMeasuredCode, t?: ChannelTeardown): string {
+  return UNLOCK_VI[code](t);
+}

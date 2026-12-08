@@ -30,12 +30,26 @@ export interface ReportLine {
   more?: number;
 }
 
+/** The cadence figure's already chosen numbers. The renderer does not compute the median again. */
+export interface CadenceDetail {
+  /** Median gap in days, already rounded the way the English sentence prints it. */
+  gapDays: number;
+  /** Gaps equal to that rounded gap. */
+  sameGaps: number;
+  /** How many gaps were counted. */
+  gaps: number;
+  /** UTC weekday 0 Sunday … 6 Saturday, when one day holds at least REPORT.weekdayShare of dated uploads. */
+  weekday?: number;
+}
+
 export interface Figure {
   id: "cadence" | "usual-level" | "highest-ratio";
   big: string;
   small: string;
   /** Rests on the usual level: carries "Unbox estimate · not YouTube data". */
   estimate: boolean;
+  /** Set on a measured cadence figure. English keys only. */
+  cadence?: CadenceDetail;
 }
 
 export interface NextStep {
@@ -118,14 +132,16 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
     return { id: "cadence", notMeasured: `fewer than ${Math.round(REPORT.datedShareForCadence * 100)}% of long-form videos have an exact date (${dated.length} of ${inOrder.length})` };
   const gaps = uploadGapsDays(inOrder).map((x) => Math.round(x));
   const g = median(gaps)!;
+  const gapDays = Math.round(g);
   const big = cadenceWording(g);
   const days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
   const byDay = new Map<number, number>();
   for (const d of dated) byDay.set(new Date(d).getUTCDay(), (byDay.get(new Date(d).getUTCDay()) ?? 0) + 1);
   const [topDay, topCount] = [...byDay].sort((a, b) => b[1] - a[1] || a[0] - b[0])[0]!;
-  const same = gaps.filter((x) => x === Math.round(g)).length;
-  const dayPart = topCount >= dated.length * REPORT.weekdayShare ? `${days[topDay]}s, ` : "";
-  return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${Math.round(g)} days`, estimate: false };
+  const same = gaps.filter((x) => x === gapDays).length;
+  const named = topCount >= dated.length * REPORT.weekdayShare;
+  const dayPart = named ? `${days[topDay]}s, ` : "";
+  return { id: "cadence", big, small: `${dayPart}${same} of ${gaps.length} gaps are ${gapDays} days`, estimate: false, cadence: { gapDays, sameGaps: same, gaps: gaps.length, ...(named ? { weekday: topDay } : {}) } };
 }
 
 /** At most REPORT.maxEvidence videos, and how many more there are. */
