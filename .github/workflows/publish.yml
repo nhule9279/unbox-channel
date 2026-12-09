@@ -3,7 +3,6 @@ name: Publish
 # then creates the matching tag (v<version>) and GitHub release with notes generated from
 # the pull requests merged since the previous release.
 # Nothing is published while package.json is marked private, or when the version is already on npm.
-# The MCP Registry step (mcpName in package.json) is left out until the package has an MCP server.
 on:
   push:
     branches: [main]
@@ -81,3 +80,45 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "v${{ steps.check.outputs.version }}" --target "$GITHUB_SHA" --title "v${{ steps.check.outputs.version }}" --generate-notes
+
+  # Lists the released version on the official MCP Registry (registry.modelcontextprotocol.io).
+  # The registry stores only server.json; it checks that the npm package of the same version
+  # carries the matching "mcpName". Signs in with GitHub OIDC, so no token is stored.
+  mcp-registry:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # MCP Registry sign-in
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is this version already on the MCP Registry?
+        id: check
+        run: |
+          name=$(jq -r .name server.json)
+          version=$(jq -r .version server.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          listed=$(curl -fsS --get "https://registry.modelcontextprotocol.io/v0.1/servers" --data-urlencode "search=$name" \
+            | jq --arg n "$name" --arg v "$version" '[.servers[]?.server | select(.name == $n and .version == $v)] | length')
+          if [ "$listed" != "0" ]; then
+            echo "publish=false" >> "$GITHUB_OUTPUT"
+            echo "$name $version is already on the MCP Registry. Nothing to do."
+          else
+            echo "publish=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Wait until npm serves this version
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          # npm can take several minutes to serve a version it has just accepted.
+          for i in $(seq 1 40); do
+            if curl -fsS "https://registry.npmjs.org/unbox-channel/${{ steps.check.outputs.version }}" >/dev/null 2>&1; then exit 0; fi
+            sleep 30
+          done
+          echo "unbox-channel@${{ steps.check.outputs.version }} is not on npm after 20 minutes." >&2
+          exit 1
+      - name: Publish server.json to the MCP Registry
+        if: steps.check.outputs.publish == 'true'
+        run: |
+          curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar xz mcp-publisher
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
