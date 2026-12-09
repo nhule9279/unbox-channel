@@ -4,7 +4,7 @@
 - PRD: [R9](../../docs/PRD.md); section 9 (your channel: 5 long-form videos); the R3 row that assigns channel name and handle to `--mine`; principles 1, 2, 3, 4, 5 and 6. R9 also names cadence, length, title traits and frames, and, when the user's transcripts are read, openings, beat order and late turn.
 - Already on main, and not redefined here: `channel` as the command a channel teardown runs under, and `breakdown` as a separate command that is not the default (`src/cli.ts`). The selection (`selectBreakdown`). Keep, change and what not to copy (`buildBreakdown`), including recurrence on keep lines only. Title traits and frames (`titleForms`, `TITLE_FRAMES`). Length distribution, shortest through longest, with the 25th percentile, the median and the 75th percentile (`lengthPart`, `quantile` in `src/stats.ts`). Upload cadence (`cadencePart`): the median gap is of the unrounded gaps, rounded only for display, and the HTML figure is a different list. The video teardown's late-turn sentence, `Not measured: late turn. No share is defined.` Next video ideas, printed after What not to copy. The duplicate-channel sentence `The same channel was given more than once (<id>). Give each channel once.`
 - Not this spec: making `breakdown` the default command, a live fetch of either channel, several reference snapshots in one `breakdown` run, viewer comment themes (R10), thumbnail families, emotional premise, reading-out, and visual keep or change lines as rows of this column, the HTML report, the chat summary, Vietnamese wording, `skills/channel-breakdown/`, `break_down_channel`, an edit to next video ideas, and any edit to `README.md`, `ROADMAP.md`, `docs/PRD.md` or Notion.
-- Status: waiting for the maintainer. The items under Decisions are proposals. This file does not approve them. The maintainer approves this spec in the project chat. A comment on the pull request does not approve it. No code until then.
+- Status: waiting for the maintainer. The items under Decisions are proposals. This file does not approve them. The maintainer approves this spec in the project chat, the project-chat route the maintainer uses for this pipeline. A comment on the pull request does not approve it. No code until then.
 
 ## Conflict with the current CLI
 
@@ -91,7 +91,7 @@ The printed verdict is one of these words, in the user's cell, after the user's 
 | --- | --- |
 | `looks alike` | The row is a change pattern, and the user's measurement is inside the range above |
 | `shares the system` | The row is a keep pattern, and the user's measurement is inside the range above |
-| `differs` | The row was compared, and the user's measurement is outside that range |
+| `differs` | The row was compared, and the user's measurement is outside that range. On the name row, the two channel names are not the same. A name row is not a keep or change pattern |
 | `inside the reference range` | Length, cadence, or a listed title trait that is not a keep line, and the user's measurement is inside |
 | `same name` | Decision 7. The channel titles match |
 
@@ -107,7 +107,7 @@ Titles are trimmed, then compared case-insensitively. Internal spaces are kept. 
 
 A match: verdict `same name`. The reference cell is the title. The user's cell is `Same channel name "<title>". If your channel copies this, it will look like this name.` Policy is Impersonation (Community Guidelines), evidence level official example, the R3 row. The row does not say the user is impersonating, and it does not say the reference channel breaks a rule. The word "copies" appears only in that sentence.
 
-A difference: verdict `differs`. Both titles are printed. No policy section, because nothing matched.
+A difference: verdict `differs`. Both titles are printed. `differs` here means the two channel names are not the same. The name row is not a keep or change pattern, and `part` is `neither`. No policy section, because nothing matched.
 
 Handle, on every run of this section: `Not measured: the snapshot has no handle.`
 
@@ -119,7 +119,7 @@ Decision 5. Under the recommendation, the command does not fetch the user's tran
 
 Segments already on the user's snapshot are passed into the function. Labels are not on the snapshot. The command passes no labels, and this issue adds no flag for them. A command run with no usable transcript on the user's file gets `Not measured: beat order. The user's transcripts were not read.` A command run whose file already has a usable transcript gets `Not measured: beat order. No beat order was named.` Tests that expect `looks alike` for beat order call the function with fictional segments and a `beatOrder` label. The command does not.
 
-`--confirm` still exits before the reference transcript read and the storyboard read. A bad `--mine` exits 2 before those reads as well. Parsing both snapshots comes first. The same channel id exits 2 with the existing duplicate sentence, and nothing is read. The id is the one the snapshot reader stores, including `local` when the file has none. Two files with no id are the same id.
+`--confirm` still exits before the reference transcript read and the storyboard read. A bad `--mine` exits 2 before those reads as well. Parsing both snapshots comes first. The same real channel id exits 2 with the existing duplicate sentence, and nothing is read. The duplicate check uses a real `channel.id` only. The reader's fallback `local`, stored when a file has no id, is not a channel id for this check. If either snapshot has no channel id, the two are not treated as the same channel, and the command does not exit 2 for that reason. The comparison runs.
 
 ## Command
 
@@ -176,7 +176,7 @@ Markdown, after the fixed lines:
 
 `## Your channel`
 
-`Your channel is a column next to this reference. Looks alike means the row matches a pattern listed under Change, inside the reference range. Shares the system means the row matches a pattern listed under Keep, inside the range. Differs means it does not. Inside the reference range, on a row that is not a keep or change line, is not either of those. This is not a score and it does not predict views.`
+`Your channel is a column next to this reference. Looks alike means the row matches a pattern listed under Change, inside the reference range. Shares the system means the row matches a pattern listed under Keep, inside the range. Differs means the user's measurement is outside that range. On the name row, differs means the two channel names are not the same, and a name row is not a keep or change pattern. Inside the reference range, on a row that is not a keep or change line, is not either of those. This is not a score and it does not predict views.`
 
 `Fictional Mine (UCfictionalMine000000001).`
 
@@ -200,7 +200,7 @@ Reference gaps, in days, the unrounded series: 5, 6, 6, 7, 7, 8, 8, 9, 14. The 2
 
 **Beat order, differs.** The reference line is `Script skeleton "opening then turn", seen in 6 of 10 videos.` The user's readable videos carry that label on 2 of 6. Verdict `differs`. 4 of 6 meets the floor. Verdict `looks alike`.
 
-**Names differ.** The name row's verdict is `differs`. The handle sentence is present.
+**Names differ.** The name row's verdict is `differs`, which means the two channel names are not the same. The name row is not a keep or change pattern. The handle sentence is present.
 
 **Below 5.** Four videos with a known length over 180 seconds, and no Shorts. `notMeasured` is `Not measured: 4 long-form videos, 5 needed.` `rows` is empty. The word `differs` is absent.
 
@@ -231,7 +231,7 @@ This pull request does not add those files. It does not change `src/`. It does n
 Each one is a test on a fictional fixture. Where the expected value depends on a decision, the test asserts the maintainer's choice. Until that choice is made, that test is not written.
 
 1. **Below 5.** Four known long-form videos. `rows` is empty. The sentence is `Not measured: 4 long-form videos, 5 needed.` No verdict word is printed. Four videos of unknown length are 0 long-form videos, not 4. Two Shorts are named in the left-out clause and are not counted toward the 5.
-2. **Differs on every compared row.** At least 10 dated long-form videos, so cadence is measured. The user's median gap is outside the reference interval. The user's median length is outside the reference interval. Each listed title trait is absent on the user. The title-frame pattern is absent. The script-skeleton label is absent. The titles differ. Every compared row says `differs`. Openings and late turn stay not measured and do not say `differs`.
+2. **Differs on every compared row.** At least 10 dated long-form videos, so cadence is measured. The user's median gap is outside the reference interval. The user's median length is outside the reference interval. Each listed title trait is absent on the user. The title-frame pattern is absent. The script-skeleton label is absent. The titles differ. Every compared row says `differs`. The name row's `differs` means the two channel names are not the same, its `part` is `neither`, and the name row is not a keep or change pattern. Openings and late turn stay not measured and do not say `differs`.
 3. **Looks alike prints the range.** The frame row's reference cell contains `seen in 14 of 27 titles` and `[-ing word] a […]`. The user's cell contains `seen in 6 of 10 titles · looks alike`. A band such as `40% to 60%` is absent. The JSON has no score, no percentage of rows, and no view count.
 4. **One use of the frame is not the change floor.** The pattern on 2 of 10 user titles is `differs`. The pattern on 3 of 20, which meets the 15% listing rule and not the 30% change line, is `differs`. The pattern on 6 of 10 is `looks alike` even when the user has a second frame on 7 of 10.
 5. **A listed trait is not a keep line.** The trait `you` is listed on the reference channel and `title-you` is not shown. The user lists it. The verdict is `inside the reference range`, not `shares the system`. When `title-you` is shown at 7 of 10 and the user has it on 2 of 5, the verdict is `differs`. 4 of 5 is `shares the system`. The user's cell has no recurrence word.
@@ -240,15 +240,16 @@ Each one is a test on a fictional fixture. Where the expected value depends on a
 8. **Late turn and openings stay quiet.** The tokens `77` and `84` do not appear as cuts. A keep flag whose text is `Late turn at 77–84% of runtime` does not remove the late-turn sentence and does not create a verdict. A flag marked `hook` does not create an opening verdict. The five tokens `blue kettle whistles at noon` are absent from the Markdown and the JSON.
 9. **No score and no prediction.** The section does not contain `outperformer`, `viral score`, a view count, a ratio, or a count of how many rows matched. The fixed line is the one place that says it does not predict views. A usual-level label is absent. The two channel ids are not ordered as a ranking.
 10. **Same channel.** Both files carry `UCfictionalRef0000000001`. Stderr is `The same channel was given more than once (UCfictionalRef0000000001). Give each channel once.` The command exits 2. A recording fetcher is not called.
-11. **No live fetch.** `--mine @Fictional` and `--mine https://www.youtube.com/@Fictional` exit 2 with `breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.` A recording fetcher is not called. `--mine` on `channel` exits 2 with `--mine belongs to the breakdown command.`
-12. **The old sentence.** With no `--mine`, the breakdown still contains `Not measured: channel name and handle. This command does not take --mine.` With `--mine`, that sentence is absent from the Markdown, the JSON and the saved file, and the handle sentence `Not measured: the snapshot has no handle.` is present.
-13. **Beat order without a read.** The command is given a user snapshot with no transcripts and no labels. The skeleton row's reference cell keeps `seen in 6 of 10 videos`. The user's cell is `Not measured: beat order. The user's transcripts were not read.` The function, given fictional segments and the label on 4 of 6 readable videos, returns `looks alike`.
-14. **Wording.** Shown rows do not predict views or revenue, do not contain the banned words, and do not say the reference channel will be penalised. The word "copies" appears only on a `same name` row.
-15. **Determinism.** The same snapshots, breakdown and input give the same JSON, including row ids and order.
+11. **No channel id.** Two fictional snapshots have no `channel.id` and different titles, `Fictional Reference` and `Fictional Mine`. The fallback `local` is not a match. The command does not exit 2 for that reason. The comparison runs.
+12. **No live fetch.** `--mine @Fictional` and `--mine https://www.youtube.com/@Fictional` exit 2 with `breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.` A recording fetcher is not called. `--mine` on `channel` exits 2 with `--mine belongs to the breakdown command.`
+13. **The old sentence.** With no `--mine`, the breakdown still contains `Not measured: channel name and handle. This command does not take --mine.` With `--mine`, that sentence is absent from the Markdown, the JSON and the saved file, and the handle sentence `Not measured: the snapshot has no handle.` is present.
+14. **Beat order without a read.** The command is given a user snapshot with no transcripts and no labels. The skeleton row's reference cell keeps `seen in 6 of 10 videos`. The user's cell is `Not measured: beat order. The user's transcripts were not read.` The function, given fictional segments and the label on 4 of 6 readable videos, returns `looks alike`.
+15. **Wording.** Shown rows do not predict views or revenue, do not contain the banned words, and do not say the reference channel will be penalised. The word "copies" appears only on a `same name` row.
+16. **Determinism.** The same snapshots, breakdown and input give the same JSON, including row ids and order.
 
 ## Decisions
 
-These are open. The docs state the requirement and leave the choice. Each recommendation is what the illustration uses. None of them is approved until the maintainer decides it in the project chat. A note on the pull request that does not pick one of these leaves that item open, and the implementation waits on it.
+These are open. The docs state the requirement and leave the choice. Each recommendation is what the illustration uses. None of them is approved until the maintainer decides it in the project chat, the project-chat route the maintainer uses for this pipeline. A comment on the pull request does not approve a decision. The implementation waits until the maintainer decides in the project chat.
 
 The conflict with the CLI default is stated above. Decision 1 does not remove it.
 
