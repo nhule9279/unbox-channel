@@ -86,6 +86,13 @@ export const OUTPERFORMER = { ratio: 3, provisional: true } as const;
 /** Top videos vs the rest (spec: design/specs/2026-12-07-top-vs-rest-and-length.md). Shuffles: max(minShuffles, shufflesPerTrait × traits tried). */
 export const TOP_VS_REST = { minTop: 3, minRest: 10, minTopWithTrait: 3, minDifferencePoints: 20, minShuffles: 1000, shufflesPerTrait: 40, alpha: 0.05, seed: 20261207, correction: "holm" } as const;
 
+/**
+ * Viewer comment themes (spec: design/specs/2026-12-09-comment-themes.md).
+ * The comparison thresholds stay in TOP_VS_REST. This call passes minRest below.
+ * The keyword share stays TOPICS.maxShare. A name is not a threshold.
+ */
+export const COMMENT_THEMES = { minComments: 20, minTop: 3, minRest: 5, minSharedComments: 2, minVideos: 2, maxExcerptWords: 10, maxExcerpts: 2 } as const;
+
 /** Length (same spec, Part 2): periods are quarters when at least 80% of videos are dated, else blocks of 10 by upload order. */
 export const LENGTH = { minVideos: 10, datedShareForQuarters: 0.8, blockSize: 10, minPerPeriod: 3 } as const;
 

@@ -1,5 +1,6 @@
 import { OUTPERFORMER, REPORT, SHORTS_MAX_SECONDS, USUAL_LEVEL } from "./config.ts";
 import { cadenceLines, cadencePart, type Cadence } from "./signals/cadence.ts";
+import { commentThemeLines, commentThemes, type CommentThemes } from "./signals/comment-themes.ts";
 import { inflection, inflectionLines, type Inflection } from "./signals/inflection.ts";
 import { lengthPart, lengthTraits, type LengthPart } from "./signals/length.ts";
 import { thumbnailLines, thumbnailPart, type ThumbnailLabels, type ThumbnailPart } from "./signals/thumbnails.ts";
@@ -59,6 +60,8 @@ export interface ChannelTeardown {
   thumbnails: ThumbnailPart;
   /** Traits more common among top videos (src/signals/top-vs-rest.ts). */
   topVsRest: TopVsRest;
+  /** Viewer comment themes (src/signals/comment-themes.ts). Comment text beyond the excerpts is not stored. */
+  commentThemes: CommentThemes;
   /** Where the usual level rose and stayed (src/signals/inflection.ts). */
   inflection: Inflection;
   /** How many rows of each list are shown. */
@@ -105,7 +108,7 @@ const line = (v: Video): VideoLine => ({
  * `now` is the reference time for the minimum-age rule. Without it, the snapshot's fetchedAt is used;
  * with neither, views relative to the usual level are not measured. This function never reads the clock.
  */
-export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels } = {}): ChannelTeardown {
+export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number; now?: number; thumbnailLabels?: ThumbnailLabels; commentThemeNames?: Readonly<Record<string, string>> } = {}): ChannelTeardown {
   const top = opts.top ?? 5;
   const shorts = snapshot.videos.filter((v) => v.durationSeconds !== undefined && v.durationSeconds <= SHORTS_MAX_SECONDS);
   const long = snapshot.videos.filter((v) => !shorts.includes(v));
@@ -134,6 +137,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const topics = topicGroups(snapshot, { ratios: new Map(ratio.videos.map((v) => [v.id, v.ratio] as const)) });
   const traits = [...lengthTraits(length), ...titleTraits(titles), ...topicTraits(topics), ...thumbs.traits];
   const comparison = topVsRest(snapshot, ratio, traits);
+  const themes = commentThemes(snapshot, ratio, opts.commentThemeNames);
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
@@ -156,6 +160,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     topics,
     thumbnails: thumbs.part,
     topVsRest: comparison,
+    commentThemes: themes,
     inflection: point,
     top,
     limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
@@ -273,6 +278,8 @@ export function renderMarkdown(t: ChannelTeardown): string {
     ...thumbnailLines(t.thumbnails, (id) => t.longVideos.find((v) => v.id === id)?.title ?? id),
     "",
     ...topVsRestSection(t),
+    "",
+    ...commentThemeLines(t.commentThemes),
   ];
   if (t.limits.length) out.push("", "## Limits", "", ...t.limits.map((n) => `- ${n}`));
   out.push("", "Counts from public data. Unbox estimate · not YouTube data.");

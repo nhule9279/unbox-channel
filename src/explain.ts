@@ -1,7 +1,7 @@
-import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VISUAL_STYLE } from "./config.ts";
+import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, COMMENT_THEMES, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "comment-themes", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -19,6 +19,16 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Top videos: measured videos labelled 'outperformer (provisional)' (ratio ${OUTPERFORMER.ratio.toFixed(1)}× or more as printed). The rest: the other measured videos. Videos with no ratio are in neither group. At least ${T.minTop} top videos and ${T.minRest} others are needed.`,
     `A trait is 'more common among top videos (provisional)' when at least ${T.minTopWithTrait} top videos have it, its share among top videos is at least ${T.minDifferencePoints} points higher than among the others, and it passes a permutation test: the labels are shuffled ${T.minShuffles} times (or ${T.shufflesPerTrait} times the number of traits tried, whichever is more) with fixed seed ${T.seed}, and Holm's correction (${T.correction}) at ${T.alpha} is applied across all traits tried.`,
     "The report prints how many traits were tried. A trait answered the same for every video is not tried.",
+  ].join("\n"),
+  "comment-themes": [
+    "Viewer comment themes. Comments are what some viewers wrote, not the audience. Correlation, not cause.",
+    `Public comments grouped by one shared keyword. A keyword is a words() token of the lowercased comment, minus stopwords, minus generic words, minus a digit-only token, minus a token shorter than ${TOPICS.minKeywordLetters} letters. The title and the description are not read. Themes are not merged.`,
+    `A keyword is a theme when it is in at least ${COMMENT_THEMES.minSharedComments} kept comments from at least ${COMMENT_THEMES.minVideos} videos in the top and rest groups, and on at most ${(TOPICS.maxShare * 100).toFixed(0)}% of the videos in those groups whose comments were read. The same <= test topic groups use.`,
+    `Minimum: ${COMMENT_THEMES.minComments} comments on each of at least ${COMMENT_THEMES.minTop} top videos and ${COMMENT_THEMES.minRest} others. Below that, Not measured, and no excerpt is printed. A shorter list does not count toward that minimum. Once the part is measured, a shorter list still answers the theme. A missing list and turned-off comments are left out of the shares.`,
+    `The comparison is the top-vs-rest test with minRest ${COMMENT_THEMES.minRest} for this call only. The main comparison still needs ${T.minRest} others, and its tried count does not change. Holm's correction is across the themes tried in this part only.`,
+    `A theme is more common among top videos (provisional) when at least ${T.minTopWithTrait} top videos have it, its share is at least ${T.minDifferencePoints} points higher, and it passes the permutation test: the labels are shuffled ${T.minShuffles} times (or ${T.shufflesPerTrait} times the themes tried, whichever is more) with fixed seed ${T.seed}, and Holm's correction (${T.correction}) at ${T.alpha} is applied. The provisional mark stays until calibration (#17).`,
+    "The name is judgment. The command does not write a name and does not call a model. A name is given with --comment-theme-names, or with the commentThemeNames map on teardown_channel. It is printed only when, after trim, it has no line break, it is 1 to 10 words, and no 4 consecutive words of it match 4 consecutive words of a kept comment. The keyword stays. The counts stay.",
+    `Up to ${COMMENT_THEMES.maxExcerpts} excerpts of a reported theme, each at most ${COMMENT_THEMES.maxExcerptWords} words, starting at the keyword. No author name. The JSON stores those excerpts and not the rest of the comment.`,
   ].join("\n"),
   length: [
     "Length of long-form videos: shortest, 25th percentile, median, 75th percentile, longest.",

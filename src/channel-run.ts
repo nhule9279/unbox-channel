@@ -1,9 +1,13 @@
 import { readFileSync } from "node:fs";
 import { compareChannels, renderChannelsMarkdown } from "./channels.ts";
 import { CHANNELS } from "./config.ts";
+import { readMeasuredComments } from "./ingest/enrich.ts";
 import { loadSnapshot } from "./ingest/files.ts";
-import { fetchChannel } from "./ingest/youtube.ts";
+import type { PageFetcher } from "./ingest/pages.ts";
+import { defaultPages, fetchChannel } from "./ingest/youtube.ts";
+import { measuredCommentVideoIds } from "./signals/comment-themes.ts";
 import { THUMBNAIL_LABELS, type ThumbnailLabels } from "./signals/thumbnails.ts";
+import { usualLevel } from "./signals/usual-level.ts";
 import { renderMarkdown, teardownChannel, type ChannelTeardown } from "./teardown.ts";
 import type { ChannelSnapshot } from "./types.ts";
 
@@ -18,6 +22,11 @@ export type ChannelRunInput = {
   thumbnailLabelsPath: string | undefined;
   /** Already-parsed labels, as the MCP tool receives them. Skips the labels file. */
   thumbnailLabelsRaw?: unknown;
+  commentThemeNamesPath?: string;
+  /** Already-parsed names, as the MCP tool receives them. Skips the names file. */
+  commentThemeNamesRaw?: unknown;
+  /** Stand-in page reader for the comment walk. A file snapshot never calls it. */
+  fetcher?: PageFetcher;
   json: boolean;
 };
 
@@ -38,6 +47,20 @@ export function thumbnailLabelsOrError(raw: unknown, subject: string): Thumbnail
   return out;
 }
 
+const namesError = (subject: string) => `${subject} is not a comment theme names file: give {"<keyword>": "<name>"}.`;
+
+/** A names map: keyword to a name. Returns an error message when it is not one. The command does not write a name. */
+export function commentThemeNamesOrError(raw: unknown, subject: string): Record<string, string> | string {
+  const bad = namesError(subject);
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad;
+  const out: Record<string, string> = {};
+  for (const [keyword, name] of Object.entries(raw)) {
+    if (typeof name !== "string") return bad;
+    out[keyword] = name;
+  }
+  return out;
+}
+
 /** A labels file: video id to a list of labels from the fixed list. Returns an error message when it is not one. */
 function readLabels(file: string): ThumbnailLabels | string {
   let raw: unknown;
@@ -47,6 +70,16 @@ function readLabels(file: string): ThumbnailLabels | string {
     return labelsError(file);
   }
   return thumbnailLabelsOrError(raw, file);
+}
+
+function readNames(file: string): Record<string, string> | string {
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return namesError(file);
+  }
+  return commentThemeNamesOrError(raw, file);
 }
 
 /** The first channel id that appears twice, after every input has been resolved. */
@@ -60,10 +93,38 @@ function repeatedChannel(snapshots: ChannelSnapshot[]): string | undefined {
 }
 
 /** The reference time for the 28-day rule: when the snapshot was read, or now for a file without one. */
-function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnailLabels: ThumbnailLabels | undefined): ChannelTeardown {
+function referenceNow(snapshot: ChannelSnapshot): number {
   const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
-  const now = Number.isNaN(fetched) ? Date.now() : fetched;
-  return teardownChannel(snapshot, { now, ...(top !== undefined ? { top } : {}), ...(thumbnailLabels ? { thumbnailLabels } : {}) });
+  return Number.isNaN(fetched) ? Date.now() : fetched;
+}
+
+function teardownOf(snapshot: ChannelSnapshot, top: number | undefined, thumbnailLabels: ThumbnailLabels | undefined, commentThemeNames: Record<string, string> | undefined): ChannelTeardown {
+  return teardownChannel(snapshot, {
+    now: referenceNow(snapshot),
+    ...(top !== undefined ? { top } : {}),
+    ...(thumbnailLabels ? { thumbnailLabels } : {}),
+    ...(commentThemeNames ? { commentThemeNames } : {}),
+  });
+}
+
+/** After a live snapshot is fetched, read comments for every measured video. A file snapshot is not passed here. */
+async function withMeasuredComments(snapshots: ChannelSnapshot[], fetcher: PageFetcher | undefined): Promise<ChannelSnapshot[]> {
+  const reader = fetcher ?? defaultPages();
+  const out: ChannelSnapshot[] = [];
+  for (const snapshot of snapshots) {
+    const now = referenceNow(snapshot);
+    const ids = measuredCommentVideoIds(usualLevel(snapshot, now));
+    out.push(
+      ids.length === 0
+        ? snapshot
+        : await readMeasuredComments(snapshot, reader, ids, {
+            cache: true,
+            now,
+            onProgress: (message) => process.stderr.write(`${message}\n`),
+          }),
+    );
+  }
+  return out;
 }
 
 /**
@@ -101,6 +162,16 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
     if (typeof parsed === "string") return { status: 2, stderr: `${parsed}\n` };
     thumbnailLabels = parsed;
   }
+  let commentThemeNames: Record<string, string> | undefined;
+  if (input.commentThemeNamesRaw !== undefined) {
+    const parsed = commentThemeNamesOrError(input.commentThemeNamesRaw, "commentThemeNames");
+    if (typeof parsed === "string") return { status: 2, stderr: `${parsed}\n` };
+    commentThemeNames = parsed;
+  } else if (input.commentThemeNamesPath !== undefined) {
+    const parsed = readNames(input.commentThemeNamesPath);
+    if (typeof parsed === "string") return { status: 2, stderr: `${parsed}\n` };
+    commentThemeNames = parsed;
+  }
   const snapshots: ChannelSnapshot[] = input.files.map((file) => loadSnapshot(file));
   for (const ref of input.refs) {
     snapshots.push(
@@ -116,7 +187,8 @@ export async function runChannelCommand(input: ChannelRunInput): Promise<Channel
   if (duplicate) {
     return { status: 2, stderr: `The same channel was given more than once (${duplicate}). Give each channel once.\n` };
   }
-  const teardowns = snapshots.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels));
+  const read = input.refs.length > 0 ? await withMeasuredComments(snapshots, input.fetcher) : snapshots;
+  const teardowns = read.map((snapshot) => teardownOf(snapshot, top, thumbnailLabels, commentThemeNames));
   const items = teardowns.map((teardown) => ({ teardown, markdown: renderMarkdown(teardown) }));
   const first = items[0];
   if (items.length === 1 && first) {
