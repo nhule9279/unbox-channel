@@ -53,7 +53,7 @@ const namesError = (subject: string) => `${subject} is not a comment theme names
 export function commentThemeNamesOrError(raw: unknown, subject: string): Record<string, string> | string {
   const bad = namesError(subject);
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return bad;
-  const out: Record<string, string> = {};
+  const out: Record<string, string> = Object.create(null);
   for (const [keyword, name] of Object.entries(raw)) {
     if (typeof name !== "string") return bad;
     out[keyword] = name;

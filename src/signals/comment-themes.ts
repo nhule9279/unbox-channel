@@ -170,7 +170,8 @@ export function commentThemes(snapshot: ChannelSnapshot, usual: UsualLevel, name
   const byKeyword = new Map(sorted);
   const themes: CommentTheme[] = comparison.traits.map((trait) => {
     const stat = byKeyword.get(trait.label);
-    const name = acceptedName(names?.[trait.label], kept);
+    const supplied = names !== undefined && Object.hasOwn(names, trait.label) ? names[trait.label] : undefined;
+    const name = acceptedName(typeof supplied === "string" ? supplied : undefined, kept);
     return {
       id: trait.id,
       keyword: trait.label,

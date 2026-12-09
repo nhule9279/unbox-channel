@@ -220,6 +220,6 @@ export async function readMeasuredComments(
     done += 1;
     opts.onProgress?.(`Read comments ${done} of ${videoIds.length}`);
   }
-  if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days); run with --no-cache to read them again.`);
+  if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days).`);
   return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
 }

@@ -288,6 +288,30 @@ test("a name is judgment, and a long name or a quoted comment is left off", () =
   assert.doesNotMatch(quotedLine, /judgment|alpha bravo charlie delta/);
 });
 
+test("a names map does not treat constructor as a supplied name", () => {
+  const base = channel(20, [5, 6, 7]);
+  const measured = new Set(usualLevel(base, NOW).videos.map((line) => line.id));
+  const withWord = new Set(["fict0000005", "fict0000006", "fict0000007", "fict0000008"]);
+  const snapshot: ChannelSnapshot = {
+    ...base,
+    videos: base.videos.map((video) => {
+      if (!measured.has(video.id)) return video;
+      return { ...video, comments: withWord.has(video.id) ? rows(20, "constructor", 2) : rows(20) };
+    }),
+  };
+  const plain = teardownChannel(snapshot, { now: NOW, commentThemeNames: { kettle: "shares a fault" } });
+  const theme = plain.commentThemes.themes.find((item) => item.keyword === "constructor");
+  assert.ok(theme);
+  assert.equal(theme.reported, true);
+  assert.equal(theme.name, undefined);
+  const line = section(renderMarkdown(plain)).split("\n").find((row) => row.startsWith("- constructor"));
+  assert.ok(line);
+  assert.doesNotMatch(line, /judgment/);
+  const named = teardownChannel(snapshot, { now: NOW, commentThemeNames: { constructor: "red blue green" } });
+  assert.equal(named.commentThemes.themes.find((item) => item.keyword === "constructor")?.name, "red blue green");
+  assert.match(section(renderMarkdown(named)), /- constructor — "red blue green" \(judgment\):/);
+});
+
 test("themes are not merged, and a keyword on more than 40% of the read videos is not tried", () => {
   const base = channel(20, [5, 6, 7]);
   const measured = new Set(usualLevel(base, NOW).videos.map((line) => line.id));
@@ -466,7 +490,9 @@ test("a cached comment list skips the comment request and the watch page is stil
     assert.equal(second.calls.filter((call) => call === "watch").length, 2);
     assert.equal(second.calls.filter((call) => call === "next").length, 0);
     assert.equal(again.videos.find((video) => video.id === "fict0000005")!.comments?.[0], `${FILL} kettle`);
-    assert.match(again.notes!.join(" "), /Comments of 2 videos came from this machine's cache/);
+    const note = again.notes!.join(" ");
+    assert.match(note, /Comments of 2 videos came from this machine's cache \(read within the last 3 days\)\./);
+    assert.doesNotMatch(note, /--no-cache/);
   } finally {
     if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
     else process.env.UNBOX_CACHE_DIR = previous;
