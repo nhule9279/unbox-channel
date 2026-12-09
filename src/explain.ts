@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -137,6 +137,15 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Against the channel: the median of other videos of the same channel, when at least ${VIDEO_TEARDOWN.minCompared} of them already have analysis results. This video is not part of its own median. A field fewer than ${VIDEO_TEARDOWN.minCompared} priors have is printed without a median. The median is a median of these numbers.`,
     `Breakdown lines need at least ${VISUAL_STYLE.minMeasured} videos with a measured visual style, whatever the selection size. A footage, framing or text-role label on at least half of those videos is a keep line, kind judgment, with recurrence marked provisional until calibration. A framing label, or one dominant hue name, on at least half is a change line. The change line names Generic or Repetitive Content and creators' reports. It does not carry a recurrence level. Pace, brightness and contrast are not keep or change lines.`,
     "The function does not read pages, the cache or the clock, and it does not call a model. The command reads the videos it already handles, one at a time, and stops when YouTube refuses. Nothing is retried. A report holds numbers and labels, not the picture.",
+  ].join("\n"),
+  "next-video-ideas": [
+    "Next video ideas. Up to 3 directions from lines the report already measured. Correlation, not cause. A direction is not a title or a script.",
+    "It reads reported traits on the teardown comparison and keep lines. It does not read the breakdown file's titleTraitsMoreCommon, and it does not run the comparison again.",
+    "A topic is a reported topic group whose group still has enough videos. A title angle is words-short, words-long, number, question, you, caps-word, brackets or colon-or-dash. A frame, a length trait and a thumbnail trait are not title angles.",
+    "A hook is a keep line the caller marked. The code does not name the opening technique. The mark does not change the keep count.",
+    `The minimum is the one in section 9. One reported topic or title trait is enough. When no topic, title angle or marked hook remains, one keep line at recurrence medium or high can be the idea, and a second keep line does not fill another slot. Recurrence medium is ${BREAKDOWN_LINES.recurrenceMedium}, the same unrounded cut the breakdown uses. A stored level that disagrees with seen and of is not used. Below that minimum the line is: No idea with enough evidence. The marks stay provisional until calibration (#17).`,
+    "The sentence is judgment. The function does not write it and does not call a model. A sentence that fails the check is left off. The evidence stays. The command passes no sentence.",
+    "A usual-level figure carries Unbox estimate · not YouTube data. A video count does not. No new threshold is added.",
   ].join("\n"),
 };
 
