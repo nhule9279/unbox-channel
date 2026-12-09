@@ -40,7 +40,7 @@ test("mcp-server keyword, glama.json and the Glama badge", () => {
   assert.equal(pkg.files.includes("skills"), true);
   const glama = JSON.parse(readFileSync(join(root, "glama.json"), "utf8")) as { $schema: string; maintainers: string[] };
   assert.deepEqual(glama, { $schema: "https://glama.ai/mcp/schemas/server.json", maintainers: ["nhule9279"] });
-  assert.match(readFileSync(join(root, "README.md"), "utf8"), /https:\/\/glama\.ai\/mcp\/servers\/nhule9279\/unbox-channel/);
+  assert.match(readFileSync(join(root, "README.md"), "utf8"), /https:\/\/glama\.ai\/mcp\/servers\/udify-hq\/unbox-channel/);
 });
 
 test("unbox-channel mcp returns the same channel JSON and explain text as the CLI", async () => {
