@@ -1,0 +1,13 @@
+# Plan: viewer comment themes
+
+Spec: design/specs/2026-12-09-comment-themes.md, approved in the project chat on 9 Dec 2026. The spec file is PR #115 at `842a6ac`. It is not on this branch. Decisions are 1 A, 2 A, 3 A, 4 A, 5 A. Issue: #39.
+
+Each step is test first, on fictional comments built in memory. No comment text in a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. `TOP_VS_REST` gains no key. This call passes `minRest: 5` into the comparison that already exists.
+
+The printed "1 of 6 others" line in the spec is the shape of the sentence. A keyword on 4 videos is within `TOPICS.maxShare` only when at least 10 videos' comments were read, and those videos are the comparison's known answers. The reported fixture therefore has 20 measured videos, all with comments read, and the line says 1 of 17 others.
+
+1. **Explain and config.** `COMMENT_THEMES` in `src/config.ts`. `comment-themes` in `src/explain.ts`, immediately after `top-vs-rest`. It names the floors, the 40% share, the minRest override for this call only, Holm across this part only, the name rules, and the excerpt cap. Test: the entry, the order, and that `TOP_VS_REST.minRest` stays 10.
+2. **Pure function.** `commentThemes` in `src/signals/comment-themes.ts`. Snapshot, usual level, and an optional names map in. No network and no model. Tests: below the minimum (19 comments and turned-off comments do not count), usual level not measured, quiet, one reported theme, the 10-word cap, the author name left out by `parseComments`, names accepted and rejected, themes not merged, a keyword over 40% left out, a shorter list still answering, the main comparison's tried count unchanged, and the same JSON twice.
+3. **Markdown and report.** Heading `## Viewer comment themes` after `## Top videos vs the rest` and before `## Limits`. `commentThemes` on the teardown. The English Evidence block is that Markdown. No new Vietnamese sentence, no new Not measured row, no side-by-side pattern. Test: the section order, the lines, the HTML evidence, and the summary table.
+4. **Command.** `channel --comment-theme-names` and the same map on `teardown_channel`. On a live run, after the snapshot, read comments for every measured video, top by ratio descending then the rest, through the existing reader, paced, cached 3 days, stopping at the first refusal. `--from` does not fetch. `breakdown` does not gain the heading and is not the default. A run with no command still prints help and exits 2. Test: the flag, the read order, the refusal, the cache, and `--from`.
+5. **Verify.** `npm run typecheck`, `npm test`, `npm run build`, and `node dist/cli.js channel --from examples/channels/outliers-channel.json`.

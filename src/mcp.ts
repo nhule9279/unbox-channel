@@ -35,6 +35,10 @@ export function createMcpServer(): McpServer {
           .record(z.string(), z.array(z.string()))
           .optional()
           .describe(`What each thumbnail shows, by video id. Labels: ${THUMBNAIL_LABELS.join(", ")}. Lines built from them are marked "judgment".`),
+        commentThemeNames: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe('A name for a comment keyword: {"<keyword>": "<name>"}. The name is marked "judgment". The tool does not write a name.'),
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
@@ -47,6 +51,7 @@ export function createMcpServer(): McpServer {
           lang: undefined,
           thumbnailLabelsPath: undefined,
           ...(args.thumbnailLabels !== undefined ? { thumbnailLabelsRaw: args.thumbnailLabels } : {}),
+          ...(args.commentThemeNames !== undefined ? { commentThemeNamesRaw: args.commentThemeNames } : {}),
           json: true,
         });
         if (prepared.status === 2) return textResult(prepared.stderr, true);

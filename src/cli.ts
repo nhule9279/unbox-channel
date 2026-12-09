@@ -20,8 +20,8 @@ import { VERSION } from "./version.ts";
 const HELP = `Unbox: Channel Teardown ${VERSION}
 
 Usage:
-  unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
-  unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
+  unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>] [--comment-theme-names <file.json>]
+  unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>] [--comment-theme-names <file.json>]
   unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json] [--mine <snapshot.json>]
   unbox-channel video [<id or watch URL>] [--transcript <file|->] [--from <snapshot.json>] [--beats <file.json>] [--confirm] [--json]
   unbox-channel diff --title "..." [--against <breakdown.json>] [--json]
@@ -38,6 +38,8 @@ Options:
               With several channels, one copy per channel: the channel id is added before the extension.
   --thumbnail-labels <file.json>  What each thumbnail shows, labelled by an agent: {"<video id>": ["face", ...]}.
               Labels: ${THUMBNAIL_LABELS.join(", ")}. Lines built from them are marked "judgment".
+  --comment-theme-names <file.json>  A name for a comment keyword: {"<keyword>": "<name>"}. The name is marked "judgment".
+              The command does not write a name.
 
 Up to ${CHANNELS.maxPerRun} channels. With ${CHANNELS.minShared} or more, one column per channel and a summary row: "seen in N of M channels". One channel prints as before.
 
@@ -90,6 +92,7 @@ function parseArgv(argv: string[]) {
       "show-name": { type: "boolean", default: false },
       out: { type: "string" },
       "thumbnail-labels": { type: "string" },
+      "comment-theme-names": { type: "string" },
       drop: { type: "string", multiple: true },
       add: { type: "string", multiple: true },
       more: { type: "string" },
@@ -121,6 +124,10 @@ async function main(argv: string[]): Promise<number> {
   const [command, input] = positionals;
   if ((values.mine?.length ?? 0) > 0 && command !== "breakdown") {
     process.stderr.write("--mine belongs to the breakdown command.\n");
+    return 2;
+  }
+  if (values["comment-theme-names"] !== undefined && command !== "channel") {
+    process.stderr.write("--comment-theme-names belongs to the channel command.\n");
     return 2;
   }
   if (command === "mcp" && !values.help) {
@@ -245,6 +252,7 @@ async function main(argv: string[]): Promise<number> {
     top: values.top,
     lang: values.lang,
     thumbnailLabelsPath: values["thumbnail-labels"],
+    commentThemeNamesPath: values["comment-theme-names"],
     json: values.json,
   });
   if (prepared.status === 2) {

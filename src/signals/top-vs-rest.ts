@@ -40,7 +40,8 @@ export interface TopVsRest {
   traits: TraitResult[];
 }
 
-type Cfg = typeof TOP_VS_REST;
+/** Numeric floors are `number` so comment themes can pass minRest 5. The default stays TOP_VS_REST, whose minRest is 10. */
+type Cfg = { [K in keyof typeof TOP_VS_REST]: (typeof TOP_VS_REST)[K] extends number ? number : (typeof TOP_VS_REST)[K] };
 
 export function topVsRest(snapshot: ChannelSnapshot, usual: UsualLevel, traits: Trait[], cfg: Cfg = TOP_VS_REST): TopVsRest {
   const byId = new Map(snapshot.videos.map((v) => [v.id, v] as const));

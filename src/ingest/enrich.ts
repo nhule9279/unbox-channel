@@ -5,7 +5,7 @@ import type { ChannelSnapshot, Video } from "../types.ts";
 import { Refused, type PageFetcher } from "./pages.ts";
 import { framesInSheet, hashSheet, parseStoryboardSpec, pickLevel, sheetsToRead } from "./storyboard.ts";
 import type { ImageFetcher } from "./thumbnails.ts";
-import { fetchComments, fetchWatchPage } from "./watch.ts";
+import { fetchComments, fetchWatchPage, type WatchPage } from "./watch.ts";
 
 export interface EnrichOptions {
   frames: boolean;
@@ -73,6 +73,22 @@ function cachedFrames(id: string, maxSheets: number): Video["frames"] | undefine
   } catch {
     return undefined;
   }
+}
+
+interface TakenComments {
+  comments?: string[];
+  commentsOff?: true;
+  fromCache: boolean;
+}
+
+/** The first comment page, or the cached list. Turned-off comments are read from the watch page and are not cached. */
+async function takeComments(pages: PageFetcher, page: WatchPage, id: string, publishedAt: string | undefined, opts: { cache?: boolean; now: number }): Promise<TakenComments> {
+  if (page.commentsOff) return { commentsOff: true, fromCache: false };
+  const kept = opts.cache ? cachedComments(id, publishedAt, opts.now) : undefined;
+  if (kept) return { comments: kept, fromCache: true };
+  const comments = await fetchComments(pages, page);
+  if (opts.cache && comments) cachePut("comments", id, JSON.stringify({ version: COMMENTS_CACHE_VERSION, readAt: new Date(opts.now).toISOString(), comments } satisfies CachedComments));
+  return { ...(comments ? { comments } : {}), fromCache: false };
 }
 
 /** The frames of one video, and whether every sheet asked for was read in full (only a complete read is cached). */
@@ -143,14 +159,11 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
       }
       if (opts.comments && !v.comments) {
         // Turned-off comments come from the watch page, read every run, so they are never cached.
-        const kept = page.commentsOff || !opts.cache ? undefined : cachedComments(v.id, v.publishedAt, now);
-        if (page.commentsOff) v.commentsOff = true;
-        else if (kept) {
-          v.comments = kept;
-          commentsFromCache++;
-        } else {
-          v.comments = await fetchComments(pages, page);
-          if (opts.cache && v.comments) cachePut("comments", v.id, JSON.stringify({ version: COMMENTS_CACHE_VERSION, readAt: new Date(now).toISOString(), comments: v.comments } satisfies CachedComments));
+        const taken = await takeComments(pages, page, v.id, v.publishedAt, { cache: opts.cache, now });
+        if (taken.commentsOff) v.commentsOff = true;
+        else if (taken.comments) {
+          v.comments = taken.comments;
+          if (taken.fromCache) commentsFromCache++;
         }
       }
     } catch (err) {
@@ -162,5 +175,51 @@ export async function enrichSample(snapshot: ChannelSnapshot, pages: PageFetcher
   }
   if (fromCache) notes.push(`Preview frames of ${fromCache} ${fromCache === 1 ? "video" : "videos"} came from this machine's cache; run with --no-cache to read them again.`);
   if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days); run with --no-cache to read them again.`);
+  return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
+}
+
+/**
+ * The first comment page of each given video, in that order. Uses the same reader as a sampled read.
+ * Does not copy the watch page's title, views or date back onto the snapshot. Stops at the first refusal.
+ */
+export async function readMeasuredComments(
+  snapshot: ChannelSnapshot,
+  pages: PageFetcher,
+  videoIds: string[],
+  opts: { cache?: boolean; now?: number; onProgress?: (message: string) => void } = {},
+): Promise<ChannelSnapshot> {
+  if (videoIds.length === 0) return snapshot;
+  const byId = new Map(snapshot.videos.map((v) => [v.id, { ...v }]));
+  const notes = [...(snapshot.notes ?? [])];
+  const now = opts.now ?? Date.now();
+  let done = 0;
+  let commentsFromCache = 0;
+  opts.onProgress?.(`Reading comments of ${videoIds.length} measured videos`);
+  for (const id of videoIds) {
+    const v = byId.get(id);
+    if (!v || v.comments || v.commentsOff) {
+      done += 1;
+      opts.onProgress?.(`Read comments ${done} of ${videoIds.length}`);
+      continue;
+    }
+    try {
+      const page = await fetchWatchPage(pages, v.id);
+      if (page) {
+        const taken = await takeComments(pages, page, v.id, v.publishedAt, { cache: opts.cache, now });
+        if (taken.commentsOff) v.commentsOff = true;
+        else if (taken.comments) {
+          v.comments = taken.comments;
+          if (taken.fromCache) commentsFromCache++;
+        }
+      }
+    } catch (err) {
+      if (!(err instanceof Refused)) throw err;
+      notes.push(`YouTube stopped answering after ${done} of ${videoIds.length} measured videos (${err.message}) Nothing was retried. The checks ran on what had been read; run again later for the rest.`);
+      break;
+    }
+    done += 1;
+    opts.onProgress?.(`Read comments ${done} of ${videoIds.length}`);
+  }
+  if (commentsFromCache) notes.push(`Comments of ${commentsFromCache} ${commentsFromCache === 1 ? "video" : "videos"} came from this machine's cache (read within the last ${COMMENTS_CACHE_DAYS} days).`);
   return { ...snapshot, notes, videos: snapshot.videos.map((v) => byId.get(v.id)!) };
 }

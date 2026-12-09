@@ -152,6 +152,7 @@ function teardown(over: {
       ...(!measured ? { notMeasured: over.notMeasured ?? "Not measured: 2 top videos and 8 others, 3 and 10 needed." } : {}),
     },
     inflection: { found: false, of: 0, otherRises: [], changes: [] },
+    commentThemes: { measured: false, notMeasured: "Not measured: views relative to the usual level are not measured, so top videos are not known.", topWithComments: 0, restWithComments: 0, tried: 0, shuffles: 0, themes: [] },
     top: 5,
     limits: over.limits ?? [],
   };
