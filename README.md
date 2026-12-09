@@ -8,7 +8,7 @@
 
 ![Sample Unbox report for a fictional channel, Volt Bench Repairs: a one-line finding, four key figures, every video's views against the channel's usual level with three standouts in magenta, and three columns: Keep, Change to stand apart, Do this next, each line with "N of 9"](.github/assets/report.png)
 
-<sub>Sample of the planned HTML report's first screen (after 0.2.0), on a fictional channel. Not real output yet.</sub>
+<sub>Sample of the HTML report, on a fictional channel.</sub>
 
 - **What repeats, and what to change.** Each line says how often it was seen ("seen in 7 of 10 videos"), and what you would change so your channel stands apart.
 - **Against that channel's usual level.** Views relative to the usual level are labelled "Unbox estimate · not YouTube data". At 3.0× or more the label is "outperformer (provisional)".
