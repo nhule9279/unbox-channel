@@ -421,6 +421,26 @@ test("14. beat order on the function, and a command run names no beat order", ()
   const unnamed = compare(reference, mine, breakdown, { videos: userVideos });
   assert.equal(row(unnamed.result, "mine:beat:script-skeleton-1").notMeasured, "Not measured: beat order. No beat order was named.");
   assert.equal(row(unnamed.result, "mine:beat:script-skeleton-1").verdict, undefined);
+
+  const tenIds = Array.from({ length: 10 }, (_, index) => idOf("half", index + 1));
+  const ten = snap(
+    "Fictional Mine",
+    MINE_ID,
+    tenIds.map((id, index) => video("half", index + 1, longTitle(index + 1))),
+  );
+  const tenVideos = tenIds.map((id) => ({ videoId: id, text: spoken(id) }));
+  const three = Object.fromEntries(tenIds.map((id, index) => [id, index < 3 ? "opening then turn" : "closed ending"]));
+  const five = Object.fromEntries(tenIds.map((id, index) => [id, index < 5 ? "opening then turn" : "closed ending"]));
+  const threeRow = row(compare(reference, ten, breakdown, { videos: tenVideos, labels: { beatOrder: three } }).result, "mine:beat:script-skeleton-1");
+  const fiveRow = row(compare(reference, ten, breakdown, { videos: tenVideos, labels: { beatOrder: five } }).result, "mine:beat:script-skeleton-1");
+  assert.equal(threeRow.userSeen, 3);
+  assert.equal(threeRow.userOf, 10);
+  assert.equal(threeRow.verdict, "differs");
+  assert.equal(threeRow.userText, "seen in 3 of 10 videos · differs");
+  assert.equal(fiveRow.userSeen, 5);
+  assert.equal(fiveRow.userOf, 10);
+  assert.equal(fiveRow.verdict, "looks alike");
+  assert.equal(fiveRow.userText, "seen in 5 of 10 videos · looks alike");
 });
 
 test("14. the command prints the skeleton range and does not fetch the user's transcripts", async () => {
