@@ -1,4 +1,9 @@
 // Issue #16: skills only word results. Channels and videos named here are fictional.
+// Fictional case the skills must handle: channel "North Glass Notes", video
+// fictional01a "How a kiln shelf cracks", transcript path fixtures/kiln-shelf.vtt,
+// draft title "Why kiln shelves crack at the edge". An agent following either skill
+// calls teardown_video for that video and check_differentiation for that title, and
+// copies only fields those tools return. `--transcript -` is not a teardown_video argument.
 // The plugin version, server.json and package.json agree. The launcher is not the
 // published npm release: 0.2.0 has no mcp command.
 import assert from "node:assert/strict";
@@ -14,7 +19,22 @@ const SKILLS = ["channel-breakdown", "video-teardown"] as const;
 /** Banned by CONTRIBUTING.md rule 3 and PRD principle 3. Listed, never recommended. */
 const BANNED = ["clone", "copy what works", "viral score", "safe", "guaranteed", "secret", "formula", "what works", "makes"] as const;
 
-const MISSING = ["break_down_channel", "teardown_video", "check_differentiation"] as const;
+const SKILL_FILES = (name: (typeof SKILLS)[number]) =>
+  [`skills/${name}/SKILL.md`, `skills/${name}/references/judgment-rubric.md`, `skills/${name}/references/wording.md`] as const;
+
+/** A line that still tells the agent a tool or command on main is missing. */
+const UNAVAILABLE = [
+  /not available/i,
+  /does not exist/i,
+  /do not exist/i,
+  /There is no `unbox-channel video`/,
+  /There is no `unbox-channel diff`/,
+  /no `unbox-channel video` command/,
+  /no `unbox-channel diff` command/,
+  /Do not call `teardown_video`/,
+  /Do not call `check_differentiation`/,
+  /Do not call `break_down_channel`/,
+] as const;
 
 test("banned words are listed, and the skills do not tell an agent to invent a number", () => {
   for (const name of SKILLS) {
@@ -42,14 +62,29 @@ test("banned words are listed, and the skills do not tell an agent to invent a n
     assert.match(rubric, /judgment/);
     assert.match(rubric, /measured/);
 
-    for (const line of skill.split("\n")) {
-      if (name === "channel-breakdown" && line.includes("break_down_channel") && !/teardown_video|check_differentiation/.test(line)) {
-        assert.match(line, /call `break_down_channel`/, `${name}: ${line}`);
-        continue;
-      }
-      if (!MISSING.some((tool) => line.includes(tool)) && !/unbox-channel (?:video|diff)\b/.test(line)) continue;
-      assert.match(line, /not available yet|Do not call|There is no/, `${name}: ${line}`);
+    assert.match(skill, /(?<!Do not )call `teardown_video`/);
+    assert.match(skill, /(?<!Do not )call `check_differentiation`/);
+    assert.match(skill, /--transcript -` is not a `teardown_video` argument/);
+    assert.match(skill, /\.srt/);
+    assert.match(skill, /\.vtt/);
+    assert.match(skill, /\.txt/);
+    assert.match(skill, /`title`/);
+    assert.match(skill, /`against`/);
+    assert.match(rubric, /(?<!Do not )call `teardown_video`/);
+    assert.match(rubric, /(?<!Do not )call `check_differentiation`/);
+    if (name === "channel-breakdown") assert.match(skill, /(?<!Do not )call `break_down_channel`/);
+    if (name === "video-teardown") {
+      assert.match(skill, /`break_down_channel` is on the server/);
+      assert.match(skill, /This skill does not call it\./);
+      assert.doesNotMatch(wording, /Do not write a hook/);
+      assert.match(wording, /hook\.words/);
     }
+
+    for (const path of SKILL_FILES(name)) {
+      const text = read(path);
+      for (const pattern of UNAVAILABLE) assert.doesNotMatch(text, pattern, `${path} ${pattern}`);
+    }
+
     assert.match(skill, /teardown_channel/);
     assert.match(skill, /explain_signal/);
     assert.doesNotMatch(skill, /unbox-channel@0\.2\.0/);

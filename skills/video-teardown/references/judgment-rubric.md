@@ -2,7 +2,9 @@
 
 Never produce a number. Never change a number. Code counts. This skill names. Every line is measured or judgment. A judgment line is never presented as a measurement.
 
-## What a channel result can say about one video
+## One video already in a channel result
+
+These fields are on a `teardown_channel` video object. They are not a video teardown. For the teardown, call `teardown_video`.
 
 | Part | Who | Mark |
 | --- | --- | --- |
@@ -12,18 +14,22 @@ Never produce a number. Never change a number. Code counts. This skill names. Ev
 
 If no thumbnail labels were passed, do not describe what the thumbnail shows.
 
-## Video teardown, not available yet
+## Video teardown
 
-Do not call `teardown_video`: it is not available yet. There is no `unbox-channel video` command.
+For one video's teardown, call `teardown_video`. It is the same JSON as `unbox-channel video ... --json`. Pass `video`, `transcript` (a `.srt`, `.vtt` or `.txt` path), `from`, `beats` and `confirm`. `--transcript -` is not a `teardown_video` argument, because the MCP server stdin is the protocol. Word only fields in that result.
 
 | Part | Who | Mark |
 | --- | --- | --- |
-| Hook words, questions, the second of the main question, words per minute | Code, once a video teardown result exists | measured |
-| Opening technique | Agent | judgment |
-| Beat labels | Agent names them. Code counts how often a label was seen | judgment |
-| Footage type, framing, what on-screen text does | Agent. "AI-generated" is a look, never a claim about how the video was made | judgment |
-| Picture changes per minute, colour, brightness, share of frames with large text | Code | measured |
+| Hook words, questions, the second of the main question, words per minute | Code, in the `teardown_video` result | measured |
+| Opening technique | Agent, only when `openingTechnique` is in the result | judgment |
+| Beat labels | Agent names them. Code counts how often a label was seen. Copy a beat only when it is in `beats` | judgment |
+| Footage type, framing, what on-screen text does | Agent. "AI-generated" is a look, never a claim about how the video was made. Copy a count only from `visual` | judgment |
+| Picture changes per minute, colour, brightness, share of frames with large text | Code, in `visual` | measured |
 
-Until that result exists, leave this table unused. Do not label an opening, a beat or a footage type from a title.
+Copy a label only when the result names it. Do not label an opening, a beat or a footage type from a title, or from a field the result does not have. When `notMeasured` names a part, repeat that text and write no count.
 
-A transcript quote is not in the current tool result. Do not quote one. When a later result includes a quote, it is the hook line or a named section's opening line, with its timestamp, one sentence of at most 25 words, at most 5 quotes per video, at most 10% of that video's words, never two consecutive sections and never a full script.
+A quote is copied from `quotes` only. It is the hook line or a named section's opening line, with its timestamp, one sentence of at most 25 words, at most 5 quotes per video, at most 10% of that video's words, never two consecutive sections and never a full script. Do not add a quote the tool did not return.
+
+## Draft titles
+
+For a draft-title differentiation check, call `check_differentiation`. It is the same JSON as `unbox-channel diff ... --json`. Pass `title` and `against`. Word only fields in that result. Copy `percent`, `threshold`, `seen`, `of`, `top` and `rest` from the result. When `provisional` is true, write `(provisional)`. A trait line carries `more common among top videos (provisional)` and `Unbox estimate · not YouTube data`. When `overlap` is false, write that no overlap was found. When `directionsNotMeasured` is present, repeat that text. Do not write a direction the result does not contain.
