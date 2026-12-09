@@ -24,6 +24,8 @@ import { compareMine, renderMine } from "./signals/mine.ts";
 import { buildNextVideoIdeas, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { buildReport, watchUrl, type ReportLine } from "./report/build.ts";
+import { buildCard, renderCardPng, renderCardSvg } from "./report/card.ts";
+import { renderChatSummary } from "./report/chat.ts";
 import { renderHtml } from "./report/html.ts";
 import { saveReport } from "./report/save.ts";
 import { renderMarkdown, teardownChannel } from "./teardown.ts";
@@ -46,6 +48,10 @@ export interface BreakdownRunInput {
   confirm: boolean;
   /** Print the breakdown JSON on stdout. The selection list goes to stderr. The HTML path does too. */
   json?: boolean;
+  /** Print the fixed chat summary on stdout. The list and the progress lines go to stderr. */
+  format?: "chat";
+  /** The two progress lines, as printed. Used by the MCP tool for progress notifications. */
+  onProgress?: (line: string) => void;
   /** en or vi. Any other value is an error and writes no report. Default en. */
   lang?: string;
   /** Also write a copy of the HTML report to this file. */
@@ -92,6 +98,8 @@ export type BreakdownRun = {
   reportPath?: string;
   /** The three lines printed after the parts: keep, change, what not to copy. */
   mainLines?: [string, string, string];
+  /** Set when this run wrote the share-card PNG. */
+  cardPath?: string;
 };
 
 const MORE_ERROR = (got: string) => `--more needs a whole number of 1 or more, for example --more 10. Got "${got}".\n`;
@@ -224,14 +232,20 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     err.push(text);
     input.writeError?.(text);
   };
+  const chat = input.format === "chat";
   const emit = (text: string) => {
-    if (input.json) emitErr(text);
+    if (input.json || (chat && !input.confirm)) emitErr(text);
     else emitOut(text);
+  };
+  const note = (line: string) => {
+    emitErr(line);
+    input.onProgress?.(line);
   };
   const fail = (error: string): BreakdownRun => {
     emitErr(error);
     return { status: 2, stdout: out.join(""), stderr: err.join("") };
   };
+  if (chat && input.json) return fail("--format chat cannot be combined with --json.\n");
   if (input.refs.length > 1) return fail("The breakdown takes one channel. A second channel was given, and nothing was read.\n");
   if (input.refs.length > 0 && (input.files.length > 0 || input.snapshot !== undefined)) {
     return fail("Give a channel, or --from <snapshot.json>, not both. Nothing was read.\n");
@@ -357,7 +371,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         } else entry = fetchedInput(id, got);
       }
       videos.push(entry);
-      emitErr(`Read transcript ${index + 1} of ${order.length}. About ${left} transcript reads left.\n`);
+      note(`Read transcript ${index + 1} of ${order.length}. About ${left} transcript reads left.\n`);
     }
   } finally {
     await browser.reader?.close();
@@ -385,7 +399,10 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const json = `${JSON.stringify(body, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
-  emitOut(input.json ? json : `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`);
+  const parts = `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`;
+  if (input.json) emitOut(json);
+  else if (chat) emitErr(parts);
+  else emitOut(parts);
   const lines = mainLines(result);
   const teardown = teardownChannel(snapshot, { now: referenceNow(snapshot) });
   const keep = reportLines(result.keep);
@@ -393,6 +410,21 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const report = buildReport(teardown, { keep, change, transcriptBreakdown: true });
   const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en" }), input.html ? { copyTo: input.html } : {});
   emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+  let cardPath: string | undefined;
+  if (chat) {
+    cardPath = saved.json.replace(/\.json$/, "") + "-card.png";
+    writeFileSync(cardPath, await renderCardPng(renderCardSvg(buildCard(report))));
+    emitOut(
+      renderChatSummary({
+        report,
+        breakdown: result,
+        ideas: nextVideoIdeas,
+        reportPath: saved.html,
+        cardPath,
+        mineCompared: mineSnapshot !== undefined,
+      }),
+    );
+  }
   if (!input.noOpen && !input.json && input.openReport) {
     try {
       await input.openReport(saved.html);
@@ -401,7 +433,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
       emitErr(`Could not open ${saved.html} (${message}). The report is saved.\n`);
     }
   }
-  return { status: 0, stdout: out.join(""), stderr: err.join(""), reportPath: saved.html, mainLines: lines };
+  return { status: 0, stdout: out.join(""), stderr: err.join(""), reportPath: saved.html, mainLines: lines, ...(cardPath ? { cardPath } : {}) };
 }
 
 function referenceNow(snapshot: ChannelSnapshot): number {
@@ -549,7 +581,11 @@ async function visualForBreakdown(args: {
     images,
     now: input.now ?? Date.now(),
     cache: input.cache !== false,
-    onProgress: (done, total) => emitErr(`Read preview frames ${done} of ${total}\n`),
+    onProgress: (done, total) => {
+      const line = `Read preview frames ${done} of ${total}\n`;
+      emitErr(line);
+      input.onProgress?.(line);
+    },
   });
   if (read.refused) emitErr(`YouTube stopped answering (${read.message ?? "the preview-frame read stopped"}). Nothing was retried.\n`);
   const byRead = new Map(read.results.map((row) => [row.id, row]));
