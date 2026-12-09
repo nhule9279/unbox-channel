@@ -474,7 +474,7 @@ test("QUOTE_CAP is the principle 8 cap and explain prints it", () => {
   assert.equal(QUOTE_CAP.maxShare, 0.1);
   assert.equal("provisional" in QUOTE_CAP, false);
   const text = EXPLAIN.breakdown;
-  assert.match(text, /Quotes stay empty until #28/);
+  assert.match(text, /Breakdown quotes stay empty until a caller attaches one/);
   assert.match(text, new RegExp(`at most ${QUOTE_CAP.maxWords} words`));
   assert.match(text, new RegExp(`at most ${QUOTE_CAP.maxQuotes} quotes`));
   assert.match(text, /0\.10/);

@@ -153,7 +153,7 @@ test("config and explain record the floor, the cuts, empty quotes, and that the 
   assert.match(text, /provisional/);
   assert.match(text, /5-word/);
   assert.match(text, /stopwords/);
-  assert.match(text, /Quotes stay empty/);
+  assert.match(text, /Breakdown quotes stay empty until a caller attaches one/);
   assert.match(text, /does not read/);
   assert.match(text, /does not call a model/);
   assert.match(text, /policy section/);
