@@ -98,7 +98,7 @@ The ordered plan is in [ROADMAP.md](ROADMAP.md), and the requirements behind it 
 - [x] 0.3.0: upload cadence and the first long-form upload (10 dated long-form videos; the HTML cadence figure is unchanged)
 - [x] 0.3.0: MCP server (`unbox-channel mcp`) with `teardown_channel` and `explain_signal`
 - [x] 0.3.0: `breakdown --from` prints the selected list (up to 5 most-viewed long-form videos from the last 365 days and up to 5 newest, no repeated video id) and the transcript sources, then reads those transcripts and prints keep, change to stand apart, and what not to copy. `--confirm` exits 0 before the read. The readable floor is 6, whatever the selection size. The shared check for short evidence quotes is on main after #94. Breakdown quotes stay empty until a caller attaches one. Recurrence level is on keep lines only and stays provisional. The default command and `break_down_channel` are the one-command item below
-- [ ] Channel teardown: title forms, topic groups, length
+- [x] 0.2.0: Channel teardown: title forms, topic groups, length
 - [ ] Quotes in a breakdown (the shared check is on main after #94; breakdown quotes stay empty until a caller attaches one), and series names
 - [x] 0.3.0: `unbox-channel video` measures one video's hook, structure and pace. Quotes come only from `selectQuotes`, within the principle 8 cap. Breakdown quotes stay empty. `teardown_video` is on the MCP server, and there is no HTML video report. Saved number files hold no transcript and no quote text
 - [x] 0.3.0: visual style from public preview frames (editing pace, footage type, framing, on-screen text, colour). Sheets from `i.ytimg.com` stay in the local frame cache for 7 days. A report holds numbers and labels, not the picture
