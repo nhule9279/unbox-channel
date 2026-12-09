@@ -9,6 +9,7 @@ import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES } from ".
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
+import type { NextVideoIdeas } from "./next-video-ideas.ts";
 import { thumbnailPart } from "./thumbnails.ts";
 import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
 import { topVsRest } from "./top-vs-rest.ts";
@@ -43,6 +44,8 @@ export interface BreakdownKeepFlag {
   text: string;
   kind: "measured" | "judgment";
   values: Readonly<Record<string, boolean>>;
+  /** Caller mark for next video ideas. The keep count ignores it, and this function does not store it. */
+  hook?: true;
 }
 
 export interface BreakdownLabels {
@@ -117,6 +120,8 @@ export interface BreakdownResult {
   titleTraitsMoreCommon?: { id: string; label: string; top: [number, number]; rest: [number, number]; pattern?: string }[];
   /** Set when those traits were not measured. The title check does not print this reason. */
   titleTraitsNotMeasured?: string;
+  /** Filled by the breakdown command after the keep and change lines. This function leaves it unset. */
+  nextVideoIdeas?: NextVideoIdeas;
 }
 
 interface ReadRow {

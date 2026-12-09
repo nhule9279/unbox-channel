@@ -17,7 +17,9 @@ import {
 } from "./ingest/transcripts.ts";
 import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
 import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownLine, type BreakdownVideoInput } from "./signals/breakdown.ts";
+import { buildNextVideoIdeas, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
+import { teardownChannel } from "./teardown.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
@@ -265,10 +267,13 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   result.change.push(...visual.change.map(asBreakdownLine));
   result.notMeasured.push(...visual.notMeasured);
   result.patternsShown = result.keep.length;
+  const hookFlags = [...new Set((input.keepFlags ?? []).filter((flag) => flag.hook === true).map((flag) => flag.name))];
+  const nextVideoIdeas = buildNextVideoIdeas(teardownChannel(snapshot), result, { hookFlags });
+  result.nextVideoIdeas = nextVideoIdeas;
   const json = `${JSON.stringify(result, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
-  emitOut(input.json ? json : renderBreakdownParts(result));
+  emitOut(input.json ? json : `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}`);
   return { status: 0, stdout: out.join(""), stderr: err.join("") };
 }
 
