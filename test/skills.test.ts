@@ -43,6 +43,10 @@ test("banned words are listed, and the skills do not tell an agent to invent a n
     assert.match(rubric, /measured/);
 
     for (const line of skill.split("\n")) {
+      if (name === "channel-breakdown" && line.includes("break_down_channel") && !/teardown_video|check_differentiation/.test(line)) {
+        assert.match(line, /call `break_down_channel`/, `${name}: ${line}`);
+        continue;
+      }
       if (!MISSING.some((tool) => line.includes(tool)) && !/unbox-channel (?:video|diff)\b/.test(line)) continue;
       assert.match(line, /not available yet|Do not call|There is no/, `${name}: ${line}`);
     }

@@ -684,8 +684,8 @@ test("a bad flag does not read, and a channel argument is refused", async () => 
     fetcher,
   });
   assert.equal(channel.status, 2);
-  assert.match(channel.stderr, /channel argument/);
-  assert.match(channel.stderr, /live fetch/);
+  assert.match(channel.stderr, /not both/);
+  assert.match(channel.stderr, /Nothing was read/);
   assert.equal(calls.length, 0);
 });
 
@@ -703,7 +703,7 @@ test("explain quotes the groups, the duplicate rule, the window and that the fun
   assert.doesNotMatch(text, /Unbox estimate/);
 });
 
-test("the breakdown command prints a fictional snapshot and is not the default", () => {
+test("the breakdown command prints a fictional snapshot", () => {
   const dir = mkdtempSync(join(tmpdir(), "unbox-breakdown-"));
   const file = join(dir, "channel.json");
   const snapshot = illustration();
@@ -736,9 +736,10 @@ test("the breakdown command prints a fictional snapshot and is not the default",
   assert.equal(help.status, 0);
   assert.match(help.stdout, /unbox-channel breakdown --from/);
 
-  const live = cli(["breakdown", "@FictionalHandle"]);
+  const live = cli(["breakdown", "@FictionalOne", "@FictionalTwo"]);
   assert.equal(live.status, 2);
-  assert.match(live.stderr, /channel argument/);
+  assert.match(live.stderr, /one channel/);
+  assert.match(live.stderr, /nothing was read/i);
   assert.equal(live.stdout, "");
 
   const missingMore = cli(["breakdown", "--from", file, "--more"]);
@@ -762,5 +763,6 @@ test("rows keep the spec's fields and a dropped position past the end does not p
   const run = cli(["breakdown", "--from", "examples/channels/outliers-channel.json", "--drop", "99"]);
   assert.equal(run.status, 2);
   assert.match(run.stderr, /No video at position 99/);
-  assert.equal(run.stdout, "");
+  assert.match(run.stdout, /# Channel teardown:/);
+  assert.doesNotMatch(run.stdout, /Selected for a breakdown/);
 });

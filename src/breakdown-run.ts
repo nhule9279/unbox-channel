@@ -1,13 +1,15 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BREAKDOWN } from "./config.ts";
+import { CHROME_MISSING, nodeLine, resolvedApiKey } from "./checks.ts";
+import { BREAKDOWN, REPORT } from "./config.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { loadSnapshot } from "./ingest/files.ts";
-import { parseChannelRef } from "./ingest/youtube.ts";
+import { fetchChannel, parseChannelRef } from "./ingest/youtube.ts";
 import { paced, Refused, type PageFetcher } from "./ingest/pages.ts";
 import { defaultImageFetcher, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { readVisualStoryboards } from "./ingest/visual-frames.ts";
 import {
+  cachedBreakdownTranscript,
   isUsableSegments,
   isUsableTranscriptText,
   openBrowser,
@@ -17,11 +19,14 @@ import {
   type BreakdownTranscriptRead,
 } from "./ingest/transcripts.ts";
 import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
-import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownLine, type BreakdownVideoInput } from "./signals/breakdown.ts";
+import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownKind, type BreakdownLabels, type BreakdownLine, type BreakdownResult, type BreakdownVideoInput } from "./signals/breakdown.ts";
 import { compareMine, renderMine } from "./signals/mine.ts";
 import { buildNextVideoIdeas, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
-import { teardownChannel } from "./teardown.ts";
+import { buildReport, watchUrl, type ReportLine } from "./report/build.ts";
+import { renderHtml } from "./report/html.ts";
+import { saveReport } from "./report/save.ts";
+import { renderMarkdown, teardownChannel } from "./teardown.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
@@ -39,10 +44,24 @@ export interface BreakdownRunInput {
   add: string[];
   more?: string;
   confirm: boolean;
-  /** Print the breakdown JSON on stdout. The selection list goes to stderr. */
+  /** Print the breakdown JSON on stdout. The selection list goes to stderr. The HTML path does too. */
   json?: boolean;
+  /** en or vi. Any other value is an error and writes no report. Default en. */
+  lang?: string;
+  /** Also write a copy of the HTML report to this file. */
+  html?: string;
+  /** Write the HTML file and do not open it. */
+  noOpen?: boolean;
   /** One snapshot JSON file. A live handle, id or URL is refused and nothing is fetched. */
   mine?: string;
+  /** Node's version string. Below 22 blocks before a read. Default is this process. */
+  nodeVersion?: string;
+  /** When set, Chrome is checked once. A miss prints one line and the run continues. */
+  probeChrome?: () => Promise<"found" | "missing">;
+  /** Opens the saved HTML file. Not called for --confirm, --json or --no-open. */
+  openReport?: (file: string) => void | Promise<void>;
+  /** A set key is sent only on a live channel read. The value is never printed. Omit to use the environment. */
+  apiKey?: string;
   snapshot?: ChannelSnapshot;
   now?: number;
   fetcher?: PageFetcher;
@@ -65,7 +84,15 @@ export interface BreakdownRunInput {
   writeError?: (text: string) => void;
 }
 
-export type BreakdownRun = { status: 0 | 2; stdout: string; stderr: string };
+export type BreakdownRun = {
+  status: 0 | 2;
+  stdout: string;
+  stderr: string;
+  /** Set once the HTML file is written. */
+  reportPath?: string;
+  /** The three lines printed after the parts: keep, change, what not to copy. */
+  mainLines?: [string, string, string];
+};
 
 const MORE_ERROR = (got: string) => `--more needs a whole number of 1 or more, for example --more 10. Got "${got}".\n`;
 const LIVE_MINE = "breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.\n";
@@ -205,17 +232,50 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     emitErr(error);
     return { status: 2, stdout: out.join(""), stderr: err.join("") };
   };
-  if (input.refs.length > 0) {
-    return fail("A channel argument is not accepted by breakdown. This command reads a snapshot with --from. A live fetch is a later command.\n");
+  if (input.refs.length > 1) return fail("The breakdown takes one channel. A second channel was given, and nothing was read.\n");
+  if (input.refs.length > 0 && (input.files.length > 0 || input.snapshot !== undefined)) {
+    return fail("Give a channel, or --from <snapshot.json>, not both. Nothing was read.\n");
   }
   if (input.mine !== undefined && mineArgumentKind(input.mine) === "live") return fail(LIVE_MINE);
   const more = parseMore(input.more);
   if (!more.ok) return fail(more.error);
   const drops = parseDrops(input.drop);
   if (!drops.ok) return fail(drops.error);
-  if (input.snapshot === undefined && input.files.length === 0) return fail("breakdown reads a snapshot with --from. Give --from <snapshot.json>.\n");
+  if (input.lang !== undefined && input.lang !== "en" && input.lang !== "vi") return fail(`--lang must be en or vi, got "${input.lang}".\n`);
+  if (input.refs.length === 1 && input.snapshot === undefined && input.files.length === 0) {
+    try {
+      parseChannelRef(input.refs[0]!);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return fail(message.endsWith("\n") ? message : `${message}\n`);
+    }
+  }
   if (input.snapshot === undefined && input.files.length > 1) return fail("breakdown takes one --from.\n");
-  let snapshot = input.snapshot ?? loadSnapshot(input.files[0]!);
+  if (input.snapshot === undefined && input.files.length === 0 && input.refs.length === 0) return fail("Give one channel, or --from <snapshot.json>.\n");
+  const node = nodeLine(input.nodeVersion ?? process.versions.node);
+  if (!node.ok) return fail(node.line);
+  if (input.probeChrome) {
+    const chrome = await input.probeChrome();
+    if (chrome === "missing") emitErr(CHROME_MISSING);
+  }
+  let snapshot: ChannelSnapshot;
+  if (input.snapshot !== undefined) snapshot = input.snapshot;
+  else if (input.files.length === 1) snapshot = loadSnapshot(input.files[0]!);
+  else {
+    const key = resolvedApiKey(input.apiKey);
+    try {
+      snapshot = await fetchChannel(input.refs[0]!, {
+        ...(key ? { apiKey: key } : {}),
+        ...(input.fetcher ? { fetcher: input.fetcher } : {}),
+        ...(input.imageFetcher !== undefined ? { imageFetcher: input.imageFetcher } : {}),
+        ...(input.now !== undefined ? { now: input.now } : {}),
+      });
+    } catch (err) {
+      if (err instanceof Refused) return fail(`YouTube stopped answering (${err.message}). Nothing was retried.\n`);
+      const message = err instanceof Error ? err.message : String(err);
+      return fail(message.endsWith("\n") ? message : `${message}\n`);
+    }
+  }
   let mineSnapshot: ChannelSnapshot | undefined;
   if (input.mine !== undefined) {
     try {
@@ -232,6 +292,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     const rejection = rejectionForAdd(snapshot, raw);
     if (rejection !== undefined) return fail(rejection);
   }
+  emit(renderMarkdown(teardownChannel(snapshot, { now: referenceNow(snapshot) })));
   snapshot = await readDates(snapshot, input.fetcher ?? livePages(), input.now, emit);
   const selected = selectBreakdown(snapshot, input.now);
   const adjusted = adjustBreakdown(selected, snapshot, { drop: drops.drop, add: input.add, ...(more.more !== undefined ? { more: more.more } : {}) }, input.now);
@@ -260,14 +321,19 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     }
     return { ok: res.ok, status: res.status, text: async () => html };
   });
+  const readNow = input.now ?? Date.now();
+  const useCache = input.cache !== false;
   try {
     for (let index = 0; index < order.length; index++) {
       const id = order[index]!;
       const video = byId.get(id);
       const filed = video ? usableFileTranscript(video) : undefined;
+      const cached = !filed && video && useCache ? cachedBreakdownTranscript(video.id, readNow) : undefined;
+      const left = readsLeft(order, index, byId, readNow, useCache);
       let entry: BreakdownVideoInput;
       if (filed?.kind === "segments") entry = { videoId: id, segments: filed.segments };
       else if (filed?.kind === "text") entry = { videoId: id, text: filed.text };
+      else if (cached) entry = { videoId: id, segments: cached };
       else if (!video || refused) entry = { videoId: id, status: "could not fetch" };
       else if (input.fetchTranscript) {
         const got = await input.fetchTranscript(video);
@@ -291,7 +357,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
         } else entry = fetchedInput(id, got);
       }
       videos.push(entry);
-      emitErr(`Read transcript ${index + 1} of ${order.length}\n`);
+      emitErr(`Read transcript ${index + 1} of ${order.length}. About ${left} transcript reads left.\n`);
     }
   } finally {
     await browser.reader?.close();
@@ -320,7 +386,98 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
   emitOut(input.json ? json : `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`);
-  return { status: 0, stdout: out.join(""), stderr: err.join("") };
+  const lines = mainLines(result);
+  const teardown = teardownChannel(snapshot, { now: referenceNow(snapshot) });
+  const keep = reportLines(result.keep);
+  const change = reportLines(result.change);
+  const report = buildReport(teardown, { keep, change, transcriptBreakdown: true });
+  const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en" }), input.html ? { copyTo: input.html } : {});
+  emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
+  if (!input.noOpen && !input.json && input.openReport) {
+    try {
+      await input.openReport(saved.html);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      emitErr(`Could not open ${saved.html} (${message}). The report is saved.\n`);
+    }
+  }
+  return { status: 0, stdout: out.join(""), stderr: err.join(""), reportPath: saved.html, mainLines: lines };
+}
+
+function referenceNow(snapshot: ChannelSnapshot): number {
+  const fetched = snapshot.fetchedAt !== undefined ? Date.parse(snapshot.fetchedAt) : Number.NaN;
+  return Number.isNaN(fetched) ? Date.now() : fetched;
+}
+
+/** Selected videos from this one through the last that a file or the 7-day cache does not already serve. */
+function readsLeft(order: readonly string[], from: number, byId: ReadonlyMap<string, Video>, now: number, cache: boolean): number {
+  let left = 0;
+  for (let index = from; index < order.length; index++) {
+    const video = byId.get(order[index]!);
+    if (!video) {
+      left += 1;
+      continue;
+    }
+    if (usableFileTranscript(video)) continue;
+    if (cache && cachedBreakdownTranscript(video.id, now)) continue;
+    left += 1;
+  }
+  return left;
+}
+
+/** The first line of each part, or that part's empty sentence. The text is the breakdown's own sentence. */
+export function mainLines(result: BreakdownResult): [string, string, string] {
+  return [result.keep[0]?.text ?? "No clear pattern.", result.change[0]?.text ?? "No change line.", result.notToCopy[0]?.text ?? "No signature element found."];
+}
+
+/** Drop `, seen in N of M <unit>` so the report shows that count once, beside the phrase. */
+export function breakdownPhrase(line: Pick<BreakdownLine, "text" | "seen" | "of" | "ofWhat">): string {
+  const marker = `, seen in ${line.seen} of ${line.of}`;
+  const at = line.text.indexOf(marker);
+  if (at < 0) return line.text;
+  let rest = line.text.slice(at + marker.length);
+  const short = line.ofWhat.replace(/^(?:selected|readable) /, "");
+  const units = short === line.ofWhat ? [line.ofWhat] : [line.ofWhat, short];
+  for (const unit of units) {
+    if (rest.startsWith(` ${unit}`)) {
+      rest = rest.slice(unit.length + 1);
+      break;
+    }
+  }
+  return `${line.text.slice(0, at)}${rest}`;
+}
+
+function reportKind(kind: BreakdownKind): "measured" | "judgment" {
+  switch (kind) {
+    case "measured":
+      return "measured";
+    case "judgment":
+    case "measured+judgment":
+      return "judgment";
+    default: {
+      const never: never = kind;
+      return never;
+    }
+  }
+}
+
+function reportLines(lines: readonly BreakdownLine[]): ReportLine[] {
+  return lines.map((line) => {
+    const evidence = line.evidence.slice(0, REPORT.maxEvidence).map((item) => ({
+      videoId: item.videoId,
+      title: item.title,
+      url: watchUrl(item.videoId, item.startSeconds),
+    }));
+    return {
+      id: line.id,
+      text: breakdownPhrase(line),
+      count: [line.seen, line.of],
+      note: line.ofWhat,
+      kind: reportKind(line.kind),
+      evidence,
+      ...(line.evidence.length > REPORT.maxEvidence ? { more: line.evidence.length - REPORT.maxEvidence } : {}),
+    };
+  });
 }
 
 function asBreakdownLine(line: VisualBreakdownLine): BreakdownLine {

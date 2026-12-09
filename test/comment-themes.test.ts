@@ -557,12 +557,14 @@ test("breakdown does not gain the heading, and a run with no command prints help
   });
   assert.equal(fetched, 0);
   assert.equal(run.status, 0);
-  assert.doesNotMatch(run.stdout, /Viewer comment themes/);
+  assert.match(run.stdout, /# Channel teardown:/);
+  assert.match(run.stdout, /## Viewer comment themes/);
+  assert.doesNotMatch(run.stdout, /## Keep/);
 
   const env = { ...process.env, UNBOX_CACHE_DIR: cacheDir };
   const help = spawnSync(process.execPath, ["src/cli.ts"], { encoding: "utf8", cwd: root, env });
   assert.equal(help.status, 2);
   assert.match(help.stdout, /Usage:/);
-  assert.match(help.stdout, /not the default command/);
+  assert.match(help.stdout, /The default command is the breakdown/);
   assert.doesNotMatch(help.stdout, /## Viewer comment themes/);
 });

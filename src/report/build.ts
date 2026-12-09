@@ -103,6 +103,12 @@ export interface ReportExtras {
   change?: ReportLine[];
   /** Keep lines from R3. */
   keep?: ReportLine[];
+  /**
+   * Keep and change were passed from the transcript breakdown.
+   * They are not capped, an empty keep list is not replaced with traits,
+   * and the footer does not say that breakdown is missing.
+   */
+  transcriptBreakdown?: boolean;
   /** Commands that exist in this version, by key. */
   commands?: { diff?: boolean; video?: boolean; channels?: boolean; mine?: boolean };
 }
@@ -147,6 +153,18 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
 /** At most REPORT.maxEvidence videos, and how many more there are. */
 const capped = (e: Evidence[]) => ({ evidence: e.slice(0, REPORT.maxEvidence), ...(e.length > REPORT.maxEvidence ? { more: e.length - REPORT.maxEvidence } : {}) });
 
+/**
+ * A breakdown lead keeps the phrase, including a recurrence mark and "(provisional)",
+ * and states that line's count once. The count is not written back into the phrase.
+ */
+export function leadWithCount(text: string, count: [number, number] | undefined): string {
+  const phrase = text.replace(/[.!?]$/, "");
+  if (count === undefined) return phrase === text ? `${text}.` : text;
+  const counted = `seen in ${count[0]} of ${count[1]}`;
+  if (new RegExp(`seen in ${count[0]} of ${count[1]}(?!\\d)`).test(phrase)) return /[.!?]$/.test(text) ? text : `${phrase}.`;
+  return `${phrase}, ${counted}.`;
+}
+
 /** The channel's most used title frame, as the report and the headline take it. */
 function mostUsedFrame(t: ChannelTeardown): ReportExtras["frame"] {
   const tf = t.titleForms;
@@ -163,21 +181,23 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     return { videoId: id, title: titleOf.get(id) ?? id, url: watchUrl(id), ...(r ? { ratio: ratioShown(r.ratio), outperformer: r.outperformer } : {}) };
   };
 
-  // Keep: R3 lines when present; before R3, the traits more common among top videos.
+  // Keep: breakdown or R3 lines when present; otherwise the traits more common among top videos.
   const reported = t.topVsRest.traits.filter((x) => x.reported).sort((a, b) => a.p - b.p || b.differencePoints - a.differencePoints || (a.id < b.id ? -1 : 1));
-  const keep: ReportLine[] = (extras.keep ?? []).slice(0, REPORT.maxLines);
-  if (keep.length === 0)
+  const fromBreakdown = extras.transcriptBreakdown === true;
+  const keep: ReportLine[] = fromBreakdown ? [...(extras.keep ?? [])] : (extras.keep ?? []).slice(0, REPORT.maxLines);
+  if (keep.length === 0 && !fromBreakdown)
     for (const x of reported.slice(0, REPORT.maxLines))
       keep.push({ id: `trait:${x.id}`, text: x.label, count: x.top, note: `of top videos vs ${x.rest[0]} of ${x.rest[1]} others · more common among top videos (provisional)`, kind: x.judgment ? "judgment" : "measured", ...capped(x.evidence.map(ev)) });
 
-  // Change: R3 and other parts, then the title frame when it is in at least 30% of titles.
+  // Change: breakdown or R3 lines, then the title frame when it is in at least 30% of titles.
   const change: ReportLine[] = [...(extras.change ?? [])];
+  const passedChange = new Set(change.map((line) => line.id));
   const f = extras.frame ?? mostUsedFrame(t);
-  if (f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
+  if (!(fromBreakdown && passedChange.has("title-frame")) && f && f.titles.length >= TITLE_FRAMES.changeLineMinShare * f.of)
     change.push({ id: "frame", text: `Title frame "${f.pattern}"`, count: [f.titles.length, f.of], note: "titles", kind: "measured", ...capped(f.titles.map(ev)) });
   const th = t.thumbnails;
   const fam = th.measured ? th.families[0] : undefined;
-  if (fam && fam.videos.length >= THUMBNAILS.familyChangeShare * th.read)
+  if (!(fromBreakdown && passedChange.has("thumbnail-family")) && fam && fam.videos.length >= THUMBNAILS.familyChangeShare * th.read)
     change.push({ id: "thumb-family", text: "Thumbnail family (same layout by perceptual hash)", count: [fam.videos.length, th.read], note: "thumbnails", kind: "measured", ...capped(fam.videos.map(ev)) });
 
   // Not measured, each with its code and unlock action.
@@ -235,8 +255,13 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const h = headline(t, { frame: f });
   const lead: string[] = [];
   if (!("notMeasured" in cad) && t.firstUpload) lead.push(`${cad.big} uploads since ${t.firstUpload.slice(0, 7)}.`);
-  if (keep[0]) lead.push(`More common among top videos (provisional): ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
-  if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
+  if (fromBreakdown) {
+    if (keep[0]) lead.push(leadWithCount(keep[0].text, keep[0].count));
+    if (change[0]) lead.push(leadWithCount(change[0].text, change[0].count));
+  } else {
+    if (keep[0]) lead.push(`More common among top videos (provisional): ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
+    if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);
+  }
 
   return {
     channel: t.channel,
@@ -247,11 +272,18 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
     figures,
     timeline: { axis, points, log, ...(t.inflection.found ? { inflectionAt: t.inflection.videoId! } : {}) },
     keep,
-    change: change.slice(0, REPORT.maxLines),
+    change: fromBreakdown ? change : change.slice(0, REPORT.maxLines),
     next: next.slice(0, REPORT.maxLines),
     oneChannel: true,
     notMeasured,
-    notInThisVersion: ["channel breakdown from transcripts (Keep, Change, What not to copy)", "video teardown", "title check", "next video ideas", "several channels side by side", "your channel next to the reference"],
+    notInThisVersion: [
+      ...(fromBreakdown ? [] : ["channel breakdown from transcripts (Keep, Change, What not to copy)"]),
+      "video teardown",
+      "title check",
+      "next video ideas",
+      "several channels side by side",
+      "your channel next to the reference",
+    ],
     teardown: t,
   };
 }

@@ -3,7 +3,7 @@ import { ratioShown } from "../stats.ts";
 import { cadenceLines } from "../signals/cadence.ts";
 import { outperformerLabel, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
-import type { Figure, Report, ReportLine } from "./build.ts";
+import { leadWithCount, type Figure, type Report, type ReportLine } from "./build.ts";
 import { reportedTrait, TEMPLATES_VI } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, type NotMeasuredCode } from "./unlock.ts";
@@ -81,10 +81,31 @@ function noteVi(l: ReportLine, t: ChannelTeardown): string | undefined {
   throw new Error(`no Vietnamese note for ${l.id}`);
 }
 
+/** A breakdown line with no Vietnamese sentence keeps its English phrase. A trait id still fails closed. */
+function englishWhenMissing(id: string, err: unknown, english: string): string {
+  const breakdownLine = !id.startsWith("trait:") && id !== "frame" && id !== "thumb-family";
+  if (breakdownLine && err instanceof Error && err.message.startsWith("no Vietnamese")) return english;
+  throw err;
+}
+
 function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown): string {
   const vi = lang === "vi";
-  const text = vi ? lineText(l.id, l.text, t) : l.text;
-  const note = vi ? noteVi(l, t) : l.note;
+  let text = l.text;
+  let note = l.note;
+  if (vi) {
+    try {
+      text = lineText(l.id, l.text, t);
+    } catch (err) {
+      text = englishWhenMissing(l.id, err, l.text);
+    }
+    if (l.note) {
+      try {
+        note = noteVi(l, t);
+      } catch (err) {
+        note = englishWhenMissing(l.id, err, l.note);
+      }
+    }
+  }
   const count = l.count ? `${dots(l.count, cls)} <b>${l.count[0]} ${vi ? "trên" : "of"} ${l.count[1]}</b>${note ? ` <span class="note">${esc(note)}</span>` : ""}` : "";
   const mark = OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer";
   const evidence =
@@ -414,14 +435,24 @@ function topVsRestVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
   return `${head}<p>Video đứng đầu: ${outperformerLabel()}. Tương quan, không phải nguyên nhân. ${ESTIMATE}.</p><ul>${items}</ul><p>${summary}</p>${quiet}`;
 }
 
+/** A known line keeps its Vietnamese lead and its count. A line with no sentence keeps the English phrase and that same count. */
+function leadPhraseVi(line: ReportLine, t: ChannelTeardown, prefix: string, ofWord: string): string {
+  try {
+    const phrase = lineText(line.id, line.text, t);
+    return `${prefix}${phrase}, ${line.count![0]}${ofWord}${line.count![1]}.`;
+  } catch (err) {
+    return englishWhenMissing(line.id, err, leadWithCount(line.text, line.count));
+  }
+}
+
 function leadVi(r: Report): string[] {
   const out: string[] = [];
   const cad = r.figures.find((f) => f.id === "cadence");
   if (cad && !("notMeasured" in cad) && cad.cadence && r.teardown.firstUpload) out.push(`Đăng ${cadenceBigVi(cad.big, cad.cadence.gapDays)} từ ${r.teardown.firstUpload.slice(0, 7)}.`);
   const keep = r.keep[0];
-  if (keep?.count) out.push(`Hay gặp hơn ở các video đứng đầu (provisional): ${lineText(keep.id, keep.text, r.teardown)}, ${keep.count[0]} trên ${keep.count[1]}.`);
+  if (keep?.count) out.push(leadPhraseVi(keep, r.teardown, `Hay gặp hơn ở các video đứng đầu (provisional): `, ` trên `));
   const change = r.change[0];
-  if (change?.count) out.push(`Điều làm kênh của bạn trông giống kênh này: ${lineText(change.id, change.text, r.teardown)}, ${change.count[0]} trên ${change.count[1]}.`);
+  if (change?.count) out.push(leadPhraseVi(change, r.teardown, `Điều làm kênh của bạn trông giống kênh này: `, ` trên `));
   return out;
 }
 
