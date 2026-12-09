@@ -4,6 +4,7 @@ import { dirname, extname, join } from "node:path";
 import { parseArgs } from "node:util";
 import { runBreakdownCommand } from "./breakdown-run.ts";
 import { runChannelCommand } from "./channel-run.ts";
+import { runDiffCommand } from "./diff-run.ts";
 import { CHANNELS } from "./config.ts";
 import { explainResult } from "./explain.ts";
 import { cacheDir } from "./ingest/cache.ts";
@@ -23,6 +24,7 @@ Usage:
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json]
   unbox-channel video [<id or watch URL>] [--transcript <file|->] [--from <snapshot.json>] [--beats <file.json>] [--confirm] [--json]
+  unbox-channel diff --title "..." [--against <breakdown.json>] [--json]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
   unbox-channel explain [signal]
   unbox-channel mcp
@@ -49,6 +51,8 @@ When the snapshot was not read with an API key and some long-form videos have no
 
 video prints one video's hook, structure and pace. Give an 11-character video id or a watch URL, or --transcript. --transcript <file> reads a .srt, a .vtt or a .txt file. --transcript - reads pasted text from stdin and has no timestamps. --from gives one snapshot: the channel id, the title, the duration and a transcript already on that video. --beats gives the beat names the caller already decided. --confirm, when a fetch would run, prints the video id and the four transcript sources and exits before the read. A file or paste is not a fetch. --json prints the teardown JSON. The number file is written under this machine's cache, and its path is printed. The file contains no transcript and no quote.
 
+diff checks one or more draft titles against saved breakdowns. --title repeats, once per draft. --against repeats, once per breakdown JSON file. With no --against, the newest breakdown JSON in the cache is used. The check reads those files and does not read YouTube. It writes no direction. --json prints the check JSON.
+
 explain prints how each number is computed and the thresholds it uses. Name a signal to print that one.
 
 mcp runs a read-only MCP server on stdin and stdout. teardown_channel returns the same JSON as channel --json (one channel, or several, from arguments or --from snapshots) and does not write the HTML report. explain_signal returns the same text as explain.
@@ -65,6 +69,8 @@ function parseFailure(err: unknown): string {
   if (message.includes("--more") && message.includes("argument missing")) return "--more needs a whole number of 1 or more, for example --more 10.\n";
   if (message.includes("--drop") && message.includes("argument missing")) return "--drop needs a whole number of 1 or more.\n";
   if (message.includes("--add") && message.includes("argument missing")) return "--add needs an 11-character video id or a watch URL.\n";
+  if (message.includes("--title") && message.includes("argument missing")) return "--title needs a title.\n";
+  if (message.includes("--against") && message.includes("argument missing")) return "--against needs a breakdown JSON file.\n";
   return `Could not read the command. ${message}\n`;
 }
 
@@ -88,6 +94,8 @@ function parseArgv(argv: string[]) {
       confirm: { type: "boolean", default: false },
       transcript: { type: "string" },
       beats: { type: "string" },
+      title: { type: "string", multiple: true },
+      against: { type: "string", multiple: true },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -128,6 +136,10 @@ async function main(argv: string[]): Promise<number> {
   }
   if ((values.transcript !== undefined || values.beats !== undefined) && command !== "video") {
     process.stderr.write("--transcript and --beats belong to the video command.\n");
+    return 2;
+  }
+  if (((values.title?.length ?? 0) > 0 || (values.against?.length ?? 0) > 0) && command !== "diff") {
+    process.stderr.write("--title and --against belong to the diff command.\n");
     return 2;
   }
   if (command === "breakdown") {
@@ -174,6 +186,24 @@ async function main(argv: string[]): Promise<number> {
       ...(files[0] !== undefined ? { from: files[0] } : {}),
       ...(values.beats !== undefined ? { beatsPath: values.beats } : {}),
       confirm: values.confirm,
+      json: values.json,
+      write: (text) => {
+        process.stdout.write(text);
+      },
+      writeError: (text) => {
+        process.stderr.write(text);
+      },
+    });
+    return run.status;
+  }
+  if (command === "diff") {
+    if (positionals.length > 1 || files.length > 0 || values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
+      process.stderr.write("diff takes --title, --against and --json.\n");
+      return 2;
+    }
+    const run = runDiffCommand({
+      titles: values.title ?? [],
+      against: values.against ?? [],
       json: values.json,
       write: (text) => {
         process.stdout.write(text);
