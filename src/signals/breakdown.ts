@@ -2,7 +2,7 @@
  * Keep, change, and what not to copy for one channel.
  * Spec: design/specs/2026-12-08-breakdown-keep-change.md.
  * Snapshot, selection, and the caller's per-video input in. No network, no clock, no model, no cache.
- * Quotes stay empty until #28. A five-token transcript window is never written out.
+ * Breakdown quotes stay empty until a caller attaches one. A five-token transcript window is never written out.
  */
 
 import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
