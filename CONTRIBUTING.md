@@ -30,7 +30,7 @@ Thresholds live in `src/config.ts`. If you change how a signal is computed, upda
 
 ## Releasing (maintainers)
 
-A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, and `VERSION` in `src/version.ts` (a test checks they match), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent: in `grok` mode the maintainer merges it on GitHub; in `claude` mode they reply "duyệt" in the project chat (see AGENTS.md > Pipeline mode).
+A release is its own pull request that changes only the version: `version` in `package.json` and `package-lock.json`, `VERSION` in `src/version.ts`, and the top-level `version` and `packages[0].version` in `server.json` (a test checks `src/version.ts` and both `server.json` versions against `package.json`), plus the README status line and ROADMAP.md. The first release also removes `"private": true` from `package.json`. A release pull request is merged only with the maintainer's explicit consent: in `grok` mode the maintainer merges it on GitHub; in `claude` mode they reply "duyệt" in the project chat (see AGENTS.md > Pipeline mode).
 
 When it lands on `main`, the Publish workflow (`.github/workflows/publish.yml`) runs the checks, installs the packed package and runs it on the example channel, then publishes to npm with provenance and creates the tag `v<version>` and its GitHub release, with notes generated from the pull requests merged since the previous release. Before any of that it checks that the version in `package-lock.json` and `src/version.ts` agrees with `package.json`. It publishes nothing while `package.json` is private or when that version is already on npm. It needs no token secret: it publishes through npm trusted publishing (OIDC), as Unslop does.
 
@@ -39,4 +39,4 @@ Trusted publishing is set on an existing package, so before the first release th
 1. Publishes a placeholder so the package exists: in an empty folder, `npm init -y`, set `"name": "unbox-channel"` and `"version": "0.0.0-stage"`, then `npm publish --tag stage`.
 2. On npmjs.com, package `unbox-channel` > Settings > Trusted publishing: GitHub Actions, owner `udify-hq`, repository `unbox-channel`, workflow `publish.yml`, no environment. npm drops a new trusted-publishing setting that has no successful publish within 2 days, so do this just before merging the release pull request.
 
-The MCP Registry step is left out until the package has an MCP server.
+The same workflow lists that version on the official MCP Registry. It signs in with GitHub OIDC and stores no token, and it skips the registry when that version is already listed. A manual run lists a version that is already on npm; the npm job then leaves the published package, the tag and the GitHub release as they are.
