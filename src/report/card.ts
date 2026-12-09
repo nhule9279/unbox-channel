@@ -68,33 +68,65 @@ function wrap(s: string, size: number, width: number): string[] {
   return lines;
 }
 
+/** Height of the wrapped lines in one column, including the gap after each item. */
+function columnBody(items: string[]): number {
+  if (!items.length) return 30;
+  let height = 0;
+  for (const it of items) {
+    const lines = wrap(it.replace(/ · (\d+) of (\d+)$/, "\u00a0·\u00a0$1\u00a0of\u00a0$2"), 22, 480).slice(0, 2);
+    height += lines.length * 30 + 12;
+  }
+  return height;
+}
+
 export function renderCardSvg(c: Card): string {
   const F = "Inter, sans-serif";
-  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`, `<rect width="${W}" height="${H}" fill="#0d1f4a"/>`];
-  let y = 90;
-  for (const l of wrap(c.title, 46, W - 120).slice(0, 2)) {
-    out.push(`<text x="60" y="${y}" font-family="${F}" font-size="46" font-weight="600" fill="#ffffff">${esc(l)}</text>`);
+  const ink = "#1c2433";
+  const muted = "#5c6578";
+  const keep = "#1b7a45";
+  const hot = "#e8175d";
+  const titleLines = wrap(c.title, 46, W - 120).slice(0, 2);
+  const angleLines = c.angle ? wrap(`My angle: ${c.angle}`, 24, W - 120).slice(0, 2) : [];
+  const cardH = 92 + Math.max(columnBody(c.keep), columnBody(c.change));
+  const contentH = titleLines.length * 56 + 28 + cardH + (angleLines.length ? 28 + angleLines.length * 32 : 0);
+  const y0 = Math.max(56, Math.round((H - 64 - contentH) / 2));
+  const out: string[] = [`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">`, `<rect width="${W}" height="${H}" fill="#f6f4ef"/>`];
+  let y = y0 + 36;
+  for (const l of titleLines) {
+    out.push(`<text x="60" y="${y}" font-family="${F}" font-size="46" font-weight="600" fill="${ink}">${esc(l)}</text>`);
     y += 56;
   }
-  const col = (x: number, head: string, color: string, items: string[], empty: string) => {
-    let yy = y + 30;
-    out.push(`<rect x="${x}" y="${yy - 34}" width="510" height="6" fill="${color}"/>`, `<text x="${x}" y="${yy + 6}" font-family="${F}" font-size="28" font-weight="600" fill="#ffffff">${esc(head)}</text>`);
-    yy += 50;
-    if (!items.length) out.push(`<text x="${x}" y="${yy}" font-family="${F}" font-size="22" fill="#a9b6dc">${esc(empty)}</text>`);
+  const top = y + 20;
+  const card = (x: number, stroke: string) => {
+    out.push(`<rect x="${x}" y="${top}" width="528" height="${cardH}" rx="18" fill="#ffffff" stroke="${stroke}" stroke-width="2"/>`);
+  };
+  card(48, keep);
+  card(624, hot);
+  const col = (x: number, head: string, items: string[], empty: string) => {
+    let yy = top + 48;
+    out.push(`<text x="${x}" y="${yy}" font-family="${F}" font-size="28" font-weight="600" fill="${ink}">${esc(head)}</text>`);
+    yy += 44;
+    if (!items.length) out.push(`<text x="${x}" y="${yy}" font-family="${F}" font-size="22" fill="${muted}">${esc(empty)}</text>`);
     for (const it of items) {
       // Keep "· N of M" together on one line.
-      for (const l of wrap(it.replace(/ · (\d+) of (\d+)$/, "\u00a0·\u00a0$1\u00a0of\u00a0$2"), 22, 500).slice(0, 2)) {
-        out.push(`<text x="${x}" y="${yy}" font-family="${F}" font-size="22" fill="#e6ebff">${esc(l)}</text>`);
+      for (const l of wrap(it.replace(/ · (\d+) of (\d+)$/, "\u00a0·\u00a0$1\u00a0of\u00a0$2"), 22, 480).slice(0, 2)) {
+        out.push(`<text x="${x}" y="${yy}" font-family="${F}" font-size="22" fill="${ink}">${esc(l)}</text>`);
         yy += 30;
       }
       yy += 12;
     }
   };
-  col(60, "Keep", "#1f8a4c", c.keep, "Run a breakdown first");
-  col(630, "Change to stand apart", "#e8175d", c.change, "Nothing found yet");
-  if (c.angle) for (const [i, l] of wrap(`My angle: ${c.angle}`, 24, W - 120).slice(0, 2).entries()) out.push(`<text x="60" y="${510 + i * 32}" font-family="${F}" font-size="24" font-weight="600" fill="#ffd166">${esc(l)}</text>`);
-  out.push(`<text x="60" y="${H - 34}" font-family="${F}" font-size="18" fill="#a9b6dc">${esc(c.footer)}</text>`);
-  out.push(`<text x="${W - 60}" y="${H - 34}" text-anchor="end" font-family="${F}" font-size="18" fill="#a9b6dc">${esc(c.mark)}</text>`);
+  col(76, "Keep", c.keep, "Run a breakdown first");
+  col(652, "Change to stand apart", c.change, "Nothing found yet");
+  if (angleLines.length) {
+    let ay = top + cardH + 44;
+    for (const l of angleLines) {
+      out.push(`<text x="60" y="${ay}" font-family="${F}" font-size="24" font-weight="600" fill="#8a5a12">${esc(l)}</text>`);
+      ay += 32;
+    }
+  }
+  out.push(`<text x="60" y="${H - 32}" font-family="${F}" font-size="18" fill="${muted}">${esc(c.footer)}</text>`);
+  out.push(`<text x="${W - 60}" y="${H - 32}" text-anchor="end" font-family="${F}" font-size="18" fill="${muted}">${esc(c.mark)}</text>`);
   out.push("</svg>");
   return out.join("");
 }
