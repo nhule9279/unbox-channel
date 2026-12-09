@@ -53,6 +53,19 @@ export const VIDEO_TEARDOWN = {
   minCompared: 5,
 } as const;
 
+/**
+ * Visual style from public preview frames (R6; spec: design/specs/2026-12-09-visual-style.md).
+ * maxIntervalSeconds is the 10 seconds section 9 proposes. minMeasured is the floor of 6, whatever the selection size.
+ * maxSheets is the cap on sheets read in full. cacheDays is principle 8.
+ * None of these is a calibrated threshold. There is no provisional mark on the 10 seconds.
+ */
+export const VISUAL_STYLE = {
+  maxIntervalSeconds: 10,
+  minMeasured: 6,
+  maxSheets: 12,
+  cacheDays: 7,
+} as const;
+
 /** Views relative to the channel's usual level (spec: design/specs/2026-12-07-usual-level-ratio.md). */
 export const USUAL_LEVEL = {
   /** Most neighbours taken on each side of a video, by upload order. */

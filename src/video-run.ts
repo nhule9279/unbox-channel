@@ -2,7 +2,9 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 
 import { extname, join } from "node:path";
 import { cacheDir } from "./ingest/cache.ts";
 import { captionsToSegments, loadSnapshot } from "./ingest/files.ts";
-import { paced, type PageFetcher } from "./ingest/pages.ts";
+import { paced, Refused, type PageFetcher } from "./ingest/pages.ts";
+import { defaultImageFetcher, type ImageFetcher } from "./ingest/thumbnails.ts";
+import { readVisualStoryboards } from "./ingest/visual-frames.ts";
 import {
   cleanTranscriptSegments,
   cleanTranscriptText,
@@ -18,6 +20,7 @@ import { parseWatchPage, type WatchPage } from "./ingest/watch.ts";
 import { unlock } from "./report/unlock.ts";
 import { resolveAdded } from "./signals/breakdown-selection.ts";
 import { buildVideoTeardown, videoTeardownNumbers, type VideoTeardown, type VideoTeardownBeatInput, type VideoTeardownPrior } from "./signals/video-teardown.ts";
+import { buildVisualStyle, renderVisualMarkdown, visualStyleFromRead, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { ratioShown } from "./stats.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "./types.ts";
 
@@ -45,8 +48,15 @@ export interface VideoRunInput {
   /** When set, used instead of the transcript reader. */
   readTranscript?: (video: Video) => Promise<BreakdownTranscriptRead>;
   openBrowser?: typeof openBrowser;
-  /** False skips the transcript cache. Saved number files are separate. */
+  /** False skips the transcript cache and the frame cache. Saved number files are separate. */
   cache?: boolean;
+  /** Preview-frame labels the caller already decided. The CLI does not take a flag for them. */
+  visualLabels?: VisualLabelInput[];
+  /**
+   * Sheet bytes. Passed: use it, including when the transcript is local.
+   * Null: do not read frames. Omitted: read frames only after a transcript fetch that found a storyboard.
+   */
+  imageFetcher?: ImageFetcher | null;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
 }
@@ -376,11 +386,83 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     ...(beats !== undefined ? { beats } : {}),
     ...(priors !== undefined ? { priors } : {}),
   });
-  const numbers = videoTeardownNumbers(result);
+  const visual = await visualForVideo({
+    input,
+    emitErr,
+    videoId,
+    title,
+    channelId,
+    duration,
+    beats,
+    priors,
+    wouldFetch,
+    watched,
+  });
+  const numbers = { ...videoTeardownNumbers(result), ...visual.numbers };
   if (channelId !== undefined && videoId !== undefined && Object.keys(numbers).length > 0) {
     const path = writeNumbers(channelId, videoId, title, numbers);
     emitErr(`Video teardown: ${path}\n`);
   }
-  emitOut(input.json ? `${JSON.stringify(result, null, 2)}\n` : renderVideoMarkdown(result));
+  const body = { ...result, visual };
+  emitOut(input.json ? `${JSON.stringify(body, null, 2)}\n` : `${renderVideoMarkdown(result)}${renderVisualMarkdown(visual)}`);
   return finish(0);
+}
+
+function visualBeats(beats: readonly VideoTeardownBeatInput[] | undefined): { name: string; startSeconds: number | null }[] | undefined {
+  if (beats === undefined) return undefined;
+  return beats.map((beat) => ({
+    name: beat.name,
+    startSeconds: typeof beat.startSeconds === "number" && Number.isFinite(beat.startSeconds) ? beat.startSeconds : null,
+  }));
+}
+
+async function visualForVideo(args: {
+  input: VideoRunInput;
+  emitErr: (text: string) => void;
+  videoId: string | undefined;
+  title: string | undefined;
+  channelId: string | undefined;
+  duration: number | undefined;
+  beats: VideoTeardownBeatInput[] | undefined;
+  priors: VideoTeardownPrior[] | undefined;
+  wouldFetch: boolean;
+  watched: WatchPage | undefined;
+}): Promise<VisualStyle> {
+  const { input, emitErr, videoId, title, channelId, duration, beats, priors, wouldFetch, watched } = args;
+  const base = {
+    ...(videoId !== undefined ? { videoId } : {}),
+    ...(title !== undefined && title !== "" ? { title } : {}),
+    ...(channelId !== undefined ? { channelId } : {}),
+    ...(duration !== undefined ? { durationSeconds: duration } : {}),
+    ...(beats !== undefined ? { beats: visualBeats(beats) } : {}),
+    ...(input.visualLabels !== undefined ? { labels: input.visualLabels } : {}),
+    ...(priors !== undefined ? { priors } : {}),
+  };
+  if (videoId === undefined) return buildVisualStyle(base);
+  const images = videoImages(input, wouldFetch, watched);
+  if (!images) return buildVisualStyle(base);
+  try {
+    const read = await readVisualStoryboards({
+      videos: [{ id: videoId, ...(watched?.storyboardSpec ? { storyboardSpec: watched.storyboardSpec } : {}) }],
+      ...(!watched?.storyboardSpec ? { pages: paced(input.fetcher ?? livePages()) } : {}),
+      images,
+      now: input.now ?? Date.now(),
+      cache: input.cache !== false,
+      onProgress: (done, total) => emitErr(`Read preview frames ${done} of ${total}\n`),
+    });
+    if (read.refused) emitErr("YouTube stopped answering. Nothing was retried.\n");
+    return visualStyleFromRead(read.results[0], base);
+  } catch (error) {
+    if (!(error instanceof Refused)) throw error;
+    emitErr(`YouTube stopped answering (${error.message}). Nothing was retried.\n`);
+    return visualStyleFromRead({ blocked: "refused" }, base);
+  }
+}
+
+function videoImages(input: VideoRunInput, wouldFetch: boolean, watched: WatchPage | undefined): ImageFetcher | null {
+  if (input.imageFetcher === null) return null;
+  if (input.imageFetcher) return input.imageFetcher;
+  if (!wouldFetch) return null;
+  if (watched?.storyboardSpec) return defaultImageFetcher;
+  return null;
 }

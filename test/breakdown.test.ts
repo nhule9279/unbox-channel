@@ -188,7 +188,7 @@ test("quiet: ten readable videos and no shared pattern", () => {
   assert.match(markdown, /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
   assert.match(markdown, /Not measured: series names\. A named phrase is not defined\./);
   assert.match(markdown, /Not measured: channel name and handle\. This command does not take --mine\./);
-  assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied, and this breakdown does not read preview frames\./);
+  assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied\. Visual style does not label them\./);
   assert.doesNotMatch(markdown, /recurrence/);
   assert.doesNotMatch(markdown, /Unbox estimate/);
   assert.doesNotMatch(markdown, BANNED);
@@ -453,7 +453,7 @@ test("a caller string that repeats a five-token window is dropped", () => {
   assert.equal(result.patternsTried, 1);
   const reading = findId(result, "reads-out");
   assert.equal(reading?.seen, 6);
-  assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames."), false);
+  assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."), false);
   const catchphrase = findId(result, "catchphrase-1");
   assert.ok(catchphrase);
   assert.equal(catchphrase.text.includes(PHRASE), false);
@@ -579,7 +579,7 @@ test("series names, the channel name and unlabelled signature visuals are not me
   const bare = run(videos, { videos: readableOf(ids) });
   assert.ok(bare.notMeasured.includes("Not measured: series names. A named phrase is not defined."));
   assert.ok(bare.notMeasured.includes("Not measured: channel name and handle. This command does not take --mine."));
-  assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames."));
+  assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."));
   assert.equal(bare.notToCopy.some((line) => line.id.startsWith("signature-")), false);
 
   const one = run(videos, { videos: readableOf(ids), labels: { signature: { [ids[0]!]: "Mascot" } } });
@@ -716,9 +716,11 @@ test("two videos share one paced gap between the last request and the next", asy
       },
     });
     assert.equal(runResult.status, 0);
-    assert.equal(times.length, 2);
-    const gap = times[1]! - times[0]!;
-    assert.ok(gap >= 480, `gap between videos was ${gap}ms`);
+    assert.equal(times.length, 4);
+    const transcriptGap = times[1]! - times[0]!;
+    assert.ok(transcriptGap >= 480, `gap between transcript reads was ${transcriptGap}ms`);
+    const frameGap = times[3]! - times[2]!;
+    assert.ok(frameGap >= 480, `gap between preview-frame reads was ${frameGap}ms`);
   });
 });
 

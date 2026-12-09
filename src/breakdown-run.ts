@@ -4,6 +4,8 @@ import { BREAKDOWN } from "./config.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { loadSnapshot } from "./ingest/files.ts";
 import { paced, Refused, type PageFetcher } from "./ingest/pages.ts";
+import { defaultImageFetcher, type ImageFetcher } from "./ingest/thumbnails.ts";
+import { readVisualStoryboards } from "./ingest/visual-frames.ts";
 import {
   isUsableSegments,
   isUsableTranscriptText,
@@ -14,7 +16,8 @@ import {
   type BreakdownTranscriptRead,
 } from "./ingest/transcripts.ts";
 import { fetchWatchPage } from "./ingest/watch.ts";
-import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownVideoInput } from "./signals/breakdown.ts";
+import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownLine, type BreakdownVideoInput } from "./signals/breakdown.ts";
+import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
@@ -43,8 +46,15 @@ export interface BreakdownRunInput {
   /** Labels and keep flags are caller input. The command does not invent them, and the CLI does not take a flag for them. */
   labels?: BreakdownLabels;
   keepFlags?: readonly BreakdownKeepFlag[];
-  /** False skips the transcript cache. The breakdown JSON is still written. */
+  /** False skips the transcript cache and the frame cache. The breakdown JSON is still written. */
   cache?: boolean;
+  /** Preview-frame labels the caller already decided, keyed by video id. The CLI does not take a flag for them. */
+  visualLabels?: Readonly<Record<string, readonly VisualLabelInput[]>>;
+  /**
+   * Sheet bytes. Passed: read frames after the transcript walk, including when transcripts are local.
+   * Null: do not read frames. Omitted: read frames only when a transcript was fetched from the network and that walk did not refuse.
+   */
+  imageFetcher?: ImageFetcher | null;
   write?: (text: string) => void;
   writeError?: (text: string) => void;
 }
@@ -235,9 +245,95 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     ...(input.labels ? { labels: input.labels } : {}),
     ...(input.keepFlags ? { keepFlags: input.keepFlags } : {}),
   });
+  const styles = await visualForBreakdown({ input, snapshot, order, byId, refused, emitErr });
+  const visual = buildVisualLines({
+    videos: order.map((id) => ({ videoId: id, title: byId.get(id)?.title ?? "", style: styles.get(id) })),
+  });
+  result.keep.push(...visual.keep.map(asBreakdownLine));
+  result.change.push(...visual.change.map(asBreakdownLine));
+  result.notMeasured.push(...visual.notMeasured);
+  result.patternsShown = result.keep.length;
   const json = `${JSON.stringify(result, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
   emitOut(input.json ? json : renderBreakdownParts(result));
   return { status: 0, stdout: out.join(""), stderr: err.join("") };
+}
+
+function asBreakdownLine(line: VisualBreakdownLine): BreakdownLine {
+  return {
+    id: line.id,
+    part: line.part,
+    text: line.text,
+    seen: line.seen,
+    of: line.of,
+    ofWhat: "videos",
+    kind: line.kind,
+    evidence: line.evidence.map((item) => ({ videoId: item.videoId, title: item.title })),
+    quotes: [],
+    ...(line.recurrence !== undefined ? { recurrence: line.recurrence } : {}),
+    ...(line.provisional ? { provisional: true as const } : {}),
+    ...(line.policy ? { policy: line.policy } : {}),
+  };
+}
+
+function knownDuration(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
+}
+
+function breakdownImages(input: BreakdownRunInput, order: readonly string[], byId: ReadonlyMap<string, Video>, refused: boolean): ImageFetcher | null {
+  if (refused || input.imageFetcher === null) return null;
+  if (input.imageFetcher) return input.imageFetcher;
+  if (input.fetchTranscript) return null;
+  const allLocal = order.every((id) => {
+    const video = byId.get(id);
+    return video !== undefined && usableFileTranscript(video) !== undefined;
+  });
+  return allLocal ? null : defaultImageFetcher;
+}
+
+async function visualForBreakdown(args: {
+  input: BreakdownRunInput;
+  snapshot: ChannelSnapshot;
+  order: readonly string[];
+  byId: ReadonlyMap<string, Video>;
+  refused: boolean;
+  emitErr: (text: string) => void;
+}): Promise<Map<string, VisualStyle>> {
+  const { input, snapshot, order, byId, refused, emitErr } = args;
+  const styles = new Map<string, VisualStyle>();
+  const channelId = snapshot.channel.id;
+  const baseFor = (id: string) => {
+    const video = byId.get(id);
+    const duration = knownDuration(video?.durationSeconds);
+    const labels = input.visualLabels?.[id];
+    return {
+      videoId: id,
+      title: video?.title ?? "",
+      channelId,
+      ...(duration !== undefined ? { durationSeconds: duration } : {}),
+      ...(labels !== undefined ? { labels: [...labels] } : {}),
+    };
+  };
+  if (refused) {
+    for (const id of order) styles.set(id, visualStyleFromRead({ blocked: "refused" }, baseFor(id)));
+    return styles;
+  }
+  const images = breakdownImages(input, order, byId, refused);
+  if (!images) {
+    for (const id of order) styles.set(id, visualStyleFromRead(undefined, baseFor(id)));
+    return styles;
+  }
+  const read = await readVisualStoryboards({
+    videos: order.map((id) => ({ id })),
+    pages: paced(input.fetcher ?? livePages()),
+    images,
+    now: input.now ?? Date.now(),
+    cache: input.cache !== false,
+    onProgress: (done, total) => emitErr(`Read preview frames ${done} of ${total}\n`),
+  });
+  if (read.refused) emitErr(`YouTube stopped answering (${read.message ?? "the preview-frame read stopped"}). Nothing was retried.\n`);
+  const byRead = new Map(read.results.map((row) => [row.id, row]));
+  for (const id of order) styles.set(id, visualStyleFromRead(byRead.get(id), baseFor(id)));
+  return styles;
 }

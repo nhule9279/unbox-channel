@@ -1,6 +1,7 @@
 // Copied from unslop-channel@53cd10c (src/ingest/storyboard.ts). Changes for Unbox are listed in NOTICE.
-import { decodeImage } from "./image.ts";
 import { perceptualHash } from "../phash.ts";
+import { measureThumbnail } from "../signals/thumbnail-measure.ts";
+import { decodeImage } from "./image.ts";
 
 /**
  * YouTube shows small preview pictures when a viewer hovers over the progress bar.
@@ -102,6 +103,62 @@ export async function hashSheet(bytes: Uint8Array, level: Pick<StoryboardLevel, 
     const mean = sum / (w * h);
     const spread = Math.sqrt(Math.max(0, sumSq / (w * h) - mean * mean));
     out.push(spread < 6 ? "" : perceptualHash(cell, w, h, ch));
+  }
+  return out;
+}
+
+/** One preview frame: the same hash hashSheet returns, plus the thumbnail measures of that cell. The picture is not kept. */
+export interface MeasuredFrame {
+  hash: string;
+  brightness: number;
+  contrast: number;
+  textShare: number;
+  nearBlack: boolean;
+  hues: { name: string; share: number }[];
+}
+
+/**
+ * Hash and measure every frame on one sheet, in time order.
+ * A flat frame (spread under 6) is the empty hash, the same rule as hashSheet.
+ * Returns [] when the bytes are not a picture that can be read.
+ * nearBlack is the thumbnail measure's dark bucket.
+ */
+export async function measureSheet(bytes: Uint8Array, level: Pick<StoryboardLevel, "cols" | "rows">, frames: number): Promise<MeasuredFrame[]> {
+  const img = await decodeImage(bytes);
+  if (!img) return [];
+  const ch = img.channels;
+  const w = Math.floor(img.width / level.cols);
+  const h = Math.floor(img.height / level.rows);
+  if (w < 8 || h < 8) return [];
+  const out: MeasuredFrame[] = [];
+  const cell = new Uint8Array(w * h * ch);
+  const limit = Math.min(frames, level.cols * level.rows);
+  for (let k = 0; k < limit; k++) {
+    const x0 = (k % level.cols) * w;
+    const y0 = Math.floor(k / level.cols) * h;
+    let sum = 0;
+    let sumSq = 0;
+    for (let y = 0; y < h; y++) {
+      const from = ((y0 + y) * img.width + x0) * ch;
+      cell.set(img.data.subarray(from, from + w * ch), y * w * ch);
+      for (let x = 0; x < w; x++) {
+        const p = from + x * ch;
+        const lum = 0.299 * img.data[p]! + 0.587 * img.data[p + 1]! + 0.114 * img.data[p + 2]!;
+        sum += lum;
+        sumSq += lum * lum;
+      }
+    }
+    const mean = sum / (w * h);
+    const spread = Math.sqrt(Math.max(0, sumSq / (w * h) - mean * mean));
+    const measured = measureThumbnail({ data: cell, width: w, height: h, channels: ch });
+    out.push({
+      hash: spread < 6 ? "" : perceptualHash(cell, w, h, ch),
+      brightness: measured.brightness,
+      contrast: measured.contrast,
+      textShare: measured.textShare,
+      nearBlack: measured.hues.some((bucket) => bucket.name === "dark"),
+      hues: measured.hues.map((bucket) => ({ name: bucket.name, share: bucket.share })),
+    });
   }
   return out;
 }
