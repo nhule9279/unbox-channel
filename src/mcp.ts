@@ -6,9 +6,11 @@ import { runBreakdownCommand } from "./breakdown-run.ts";
 import { runChannelCommand } from "./channel-run.ts";
 import { probeInstalledChrome } from "./checks.ts";
 import { CHANNELS } from "./config.ts";
+import { runDiffCommand } from "./diff-run.ts";
 import { explainResult } from "./explain.ts";
 import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
 import { VERSION } from "./version.ts";
+import { runVideoCommand } from "./video-run.ts";
 
 type ToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
 type ToolResult = { content: ToolContent[]; isError?: boolean };
@@ -22,7 +24,7 @@ const textResult = (text: string, isError = false): ToolResult => ({
  * MCP server for the commands that exist.
  * teardown_channel is `channel --json` without the HTML report. explain_signal is `explain`.
  * break_down_channel writes the HTML report and the share-card PNG, and returns the chat summary.
- * It does not open a browser. teardown_video and check_differentiation stay on issue #15.
+ * It does not open a browser. teardown_video is `video --json`. check_differentiation is `diff --json`.
  */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "unbox-channel", version: VERSION });
@@ -150,6 +152,68 @@ export function createMcpServer(): McpServer {
       const result = explainResult(signal);
       if (result.status !== 0) return textResult(result.stderr, true);
       return textResult(result.stdout);
+    },
+  );
+
+  server.registerTool(
+    "teardown_video",
+    {
+      title: "Tear down a video",
+      description:
+        "Same JSON as `unbox-channel video ... --json`. One video id or watch URL, or a transcript file (.srt, .vtt or .txt). from is one snapshot. beats is a JSON file of beats. confirm skips the storyboard read. Read-only.",
+      inputSchema: {
+        video: z.string().optional().describe("One 11-character video id or a watch URL"),
+        transcript: z.string().optional().describe("Path to a .srt, .vtt or .txt transcript file"),
+        from: z.string().optional().describe("One channel snapshot JSON file"),
+        beats: z.string().optional().describe("JSON file of beats the caller already decided"),
+        confirm: z.boolean().optional().describe("Skip the storyboard read. When a transcript fetch would run, stop before the read."),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async (args) => {
+      try {
+        const run = await runVideoCommand({
+          ...(args.video !== undefined ? { ref: args.video } : {}),
+          ...(args.transcript !== undefined ? { transcriptPath: args.transcript } : {}),
+          ...(args.from !== undefined ? { from: args.from } : {}),
+          ...(args.beats !== undefined ? { beatsPath: args.beats } : {}),
+          confirm: args.confirm === true,
+          json: true,
+        });
+        if (run.status === 2) return textResult(run.stderr, true);
+        return textResult(run.stdout);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return textResult(`${message}\n`, true);
+      }
+    },
+  );
+
+  server.registerTool(
+    "check_differentiation",
+    {
+      title: "Check differentiation",
+      description:
+        "Same JSON as `unbox-channel diff ... --json`. Draft titles against saved breakdown JSON files. With no against, the newest breakdown JSON in the cache is the whole set. Does not read YouTube. Read-only.",
+      inputSchema: {
+        title: z.array(z.string()).optional().describe("Draft titles. One item is one --title."),
+        against: z.array(z.string()).optional().describe("Breakdown JSON files. One item is one --against."),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+    },
+    async (args) => {
+      try {
+        const run = runDiffCommand({
+          titles: args.title ?? [],
+          against: args.against ?? [],
+          json: true,
+        });
+        if (run.status === 2) return textResult(run.stderr, true);
+        return textResult(run.stdout);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return textResult(`${message}\n`, true);
+      }
     },
   );
 

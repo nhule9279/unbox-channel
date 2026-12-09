@@ -492,9 +492,7 @@ test("break_down_channel returns the chat summary and the card and does not open
     try {
       const listed = await client.listTools();
       const names = listed.tools.map((tool) => tool.name).sort();
-      assert.deepEqual(names, ["break_down_channel", "explain_signal", "teardown_channel"]);
-      assert.equal(names.includes("teardown_video"), false);
-      assert.equal(names.includes("check_differentiation"), false);
+      assert.deepEqual(names, ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"]);
       const result = await client.callTool({ name: "break_down_channel", arguments: { from: file, noOpen: true } });
       assert.equal(result.isError, undefined);
       assert.ok("content" in result && Array.isArray(result.content));
