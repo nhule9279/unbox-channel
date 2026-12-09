@@ -409,6 +409,59 @@ test("test 11: one bilingual file for 500 fictional videos stays under 1 MB", ()
   }
 });
 
+test("the report stays light, including when a dark colour scheme is preferred", () => {
+  const html = renderHtml(buildReport(teardownChannel(withTop, { now: NOW })), { markdown: "# Evidence body\n" });
+  const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+  assert.match(css, /--bg:#f6f4ef/);
+  assert.match(css, /color-scheme:light/);
+  assert.equal(css.includes("#0d1f4a"), false);
+  assert.equal(css.includes("prefers-color-scheme"), false);
+  assert.match(css, /--ink:#1c2433/);
+});
+
+test("Evidence and Bằng chứng start closed, and print still opens every details element", () => {
+  const html = renderHtml(buildReport(teardownChannel(withTop, { now: NOW })), { markdown: renderMarkdown(teardownChannel(withTop, { now: NOW })) });
+  const { en, vi } = blocks(html);
+  const enDetails = en.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
+  const viDetails = vi.match(/<details class="section evidence-block"[^>]*>/)?.[0] ?? "";
+  assert.equal(enDetails, `<details class="section evidence-block">`);
+  assert.equal(viDetails, `<details class="section evidence-block">`);
+  assert.match(en, /<summary><h2>Evidence<\/h2><\/summary>/);
+  assert.match(vi, /<summary><h2>Bằng chứng<\/h2><\/summary>/);
+  assert.match(en, /Most viewed/);
+  assert.match(vi, /Nhiều lượt xem nhất/);
+  const withoutMarkdown = renderHtml(buildReport(teardownChannel(withTop, { now: NOW })));
+  assert.equal(blocks(withoutMarkdown).en.includes("<h2>Evidence</h2>"), false);
+  const print = html.match(/@media print\{([\s\S]*?)\n\}/)?.[1] ?? "";
+  assert.match(print, /details,details>\*\{display:block !important\}/);
+});
+
+test("the timeline chart is drawn for the light card, and standouts stay magenta", async () => {
+  const { timelineSvg } = await import("../src/report/timeline-svg.ts");
+  const step = channel(60, (j) => Math.round((j < 33 ? 1_900 : 6_200) * wob(j)), (j) => ({ durationSeconds: j % 7 === 0 ? 1_500 : 650 }));
+  const risen = timelineSvg(buildReport(teardownChannel(step, { now: NOW })).timeline);
+  const topped = timelineSvg(buildReport(teardownChannel(withTop, { now: NOW })).timeline);
+  for (const svg of [risen, topped]) {
+    for (const old of ["#a9b6dc", "#2b3f80", "#5b6fb5", "#8fa2e6", "#5fe0a8", "#ffd166"]) assert.equal(svg.toLowerCase().includes(old), false, old);
+  }
+  assert.match(topped, /#e8175d/);
+  assert.match(topped, /#4a5568/);
+  assert.match(topped, /#1b7a45/);
+  assert.match(risen, /#8a5a12/);
+});
+
+test("the share card uses the light report colours and still hides the reference channel", async () => {
+  const { buildCard, renderCardSvg } = await import("../src/report/card.ts");
+  const report = buildReport(teardownChannel(withTop, { now: NOW }));
+  const svg = renderCardSvg(buildCard(report, { angle: "Live repairs" }));
+  assert.equal(svg.includes("#0d1f4a"), false);
+  assert.equal(svg.includes("#a9b6dc"), false);
+  assert.match(svg, /fill="#f6f4ef"/);
+  assert.match(svg, /fill="#1c2433"/);
+  assert.equal(svg.includes(withTop.channel.title), false);
+  assert.doesNotMatch(svg, /<image/);
+});
+
 test("test 12: Vietnamese evidence uses the glossary, and the English block keeps Most viewed", () => {
   const report = buildReport(teardownChannel(withTop, { now: NOW }));
   const line = report.keep[0]!;
