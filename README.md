@@ -50,7 +50,7 @@ Node 22 or later. That command reads public pages and needs no key. On `main`, a
 
 ## Use it from your agent
 
-On `main`, after 0.2.0, `unbox-channel mcp` serves five read-only tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The same summary is `--format chat` on the breakdown. `teardown_video` returns the same JSON as `unbox-channel video ... --json`. A command status of 2 is an MCP error with that command's stderr. `--transcript -` is not a tool argument, because the MCP server's stdin is the protocol. A `.srt`, `.vtt` or `.txt` path is. `check_differentiation` returns the same JSON as `unbox-channel diff ... --json`. A command status of 2 is an MCP error with that command's stderr. The published package 0.2.0 does not include this. The limits are in the [reference](docs/reference.md#agent-tools).
+On `main`, after 0.2.0, `unbox-channel mcp` serves five read-only tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The same summary is `--format chat` on the breakdown. `teardown_video` and `check_differentiation` return the same JSON as `video --json` and `diff --json`. The published package 0.2.0 does not include this. The limits are in the [reference](docs/reference.md#agent-tools).
 
 The Claude Code plugin installs the skills and the server:
 
