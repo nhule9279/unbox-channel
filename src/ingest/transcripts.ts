@@ -255,6 +255,11 @@ interface CachedTranscript {
   segments: TranscriptSegment[];
 }
 
+/** A transcript this machine cached in the last 7 days, when the file is still usable. */
+export function cachedBreakdownTranscript(id: string, now: number): TranscriptSegment[] | undefined {
+  return cachedTranscript(id, now)?.segments;
+}
+
 function cachedTranscript(id: string, now: number): CachedTranscript | undefined {
   try {
     const raw = cacheGet("transcripts", id);

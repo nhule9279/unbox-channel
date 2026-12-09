@@ -1,7 +1,9 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
+import { runBreakdownCommand } from "./breakdown-run.ts";
 import { runChannelCommand } from "./channel-run.ts";
+import { probeInstalledChrome } from "./checks.ts";
 import { CHANNELS } from "./config.ts";
 import { explainResult } from "./explain.ts";
 import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
@@ -15,12 +17,61 @@ const textResult = (text: string, isError = false): ToolResult => ({
 });
 
 /**
- * Read-only MCP server for the commands that exist (issue #15).
+ * MCP server for the commands that exist.
  * teardown_channel is `channel --json` without the HTML report. explain_signal is `explain`.
- * break_down_channel, teardown_video and check_differentiation wait until those commands exist.
+ * break_down_channel writes the HTML report and returns four lines. It does not open a browser.
+ * teardown_video and check_differentiation stay on issue #15.
  */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "unbox-channel", version: VERSION });
+
+  server.registerTool(
+    "break_down_channel",
+    {
+      title: "Break down a channel",
+      description:
+        "One channel. Returns the first Keep line, the first Change line, the first What not to copy line, and Report: <path>, copied from the breakdown. Writes that HTML file on this machine and does not open a browser. Does not return the breakdown JSON. Pass channel or from, not both.",
+      inputSchema: {
+        channel: z.string().optional().describe("One @handle, channel id, channel URL or video URL"),
+        from: z.string().optional().describe("One channel snapshot JSON file, instead of a live channel"),
+        drop: z.array(z.string()).optional().describe("Positions to drop, starting at 1"),
+        add: z.array(z.string()).optional().describe("Video ids or watch URLs to append"),
+        more: z.union([z.string(), z.number()]).optional().describe("How many more videos to add"),
+        confirm: z.boolean().optional().describe("Print the list and stop before the transcript read. Writes no HTML file."),
+        mine: z.string().optional().describe("One snapshot JSON file. A live channel is refused."),
+        noOpen: z.boolean().optional().describe("Ignored. This tool never opens a browser."),
+        lang: z.enum(["en", "vi"]).optional().describe("Which language is checked when a person opens the file. Default en."),
+        html: z.string().optional().describe("Also write a copy of the HTML report to this file."),
+      },
+      annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
+    },
+    async (args) => {
+      try {
+        const run = await runBreakdownCommand({
+          files: args.from ? [args.from] : [],
+          refs: args.channel ? [args.channel] : [],
+          drop: args.drop ?? [],
+          add: args.add ?? [],
+          ...(args.more !== undefined ? { more: String(args.more) } : {}),
+          ...(args.mine !== undefined ? { mine: args.mine } : {}),
+          ...(args.lang !== undefined ? { lang: args.lang } : {}),
+          ...(args.html !== undefined ? { html: args.html } : {}),
+          confirm: args.confirm === true,
+          noOpen: true,
+          probeChrome: probeInstalledChrome,
+          write: () => {},
+          writeError: () => {},
+        });
+        if (run.status !== 0) return textResult(run.stderr || run.stdout, true);
+        if (!run.reportPath || !run.mainLines) return textResult(run.stderr || run.stdout);
+        const [keep, change, leave] = run.mainLines;
+        return textResult(`${keep}\n${change}\n${leave}\nReport: ${run.reportPath}\n`);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : String(err);
+        return textResult(`${message}\n`, true);
+      }
+    },
+  );
 
   server.registerTool(
     "teardown_channel",

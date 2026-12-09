@@ -56,7 +56,7 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
   await client.connect(transport);
   try {
     const listed = await client.listTools();
-    assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["explain_signal", "teardown_channel"]);
+    assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["break_down_channel", "explain_signal", "teardown_channel"]);
     for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
 
     const onePath = snap("outliers-channel.json");

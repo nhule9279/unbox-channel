@@ -19,9 +19,13 @@ The CLI commands that exist are `unbox-channel channel`, `unbox-channel share`, 
 
 The published npm package 0.2.0 does not include the `mcp` command. Do not launch that package to start the server. The plugin starts the server from the git source that has the command.
 
+## Breakdown
+
+When someone asks for a breakdown, call `break_down_channel`. Return the tool's four lines unchanged. You may write sentences around them. Do not change a number or add one.
+
 ## Not available yet
 
-Do not call `break_down_channel`, `teardown_video` or `check_differentiation`: they are not available yet. There is no `unbox-channel video` command and no `unbox-channel diff` command. The transcript breakdown of 10 videos, the video teardown and the differentiation check are not available yet. Do not write their results.
+Do not call `teardown_video` or `check_differentiation`: they are not available yet. There is no `unbox-channel video` command and no `unbox-channel diff` command. The video teardown and the differentiation check are not available yet. Do not write their results.
 
 ## How to word
 

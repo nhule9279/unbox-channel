@@ -841,7 +841,7 @@ test("the flag belongs to breakdown, and a bad file exits 2 before a read", () =
 
   const help = cli(["--help"]);
   assert.match(help.stdout, /--mine/);
-  assert.match(help.stdout, /not the default command/);
+  assert.match(help.stdout, /The default command is the breakdown/);
   assert.match(help.stdout, /breakdown --from/);
 
   const rejected = cli(["breakdown", "--from", file, "--top", "3"]);
