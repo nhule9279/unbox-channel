@@ -8,7 +8,7 @@
 
 ![Báo cáo Unbox mẫu cho một kênh hư cấu, Volt Bench Repairs: một câu kết luận, bốn con số chính, lượt xem từng video so với mức thường ngày của kênh với ba video nổi bật màu hồng đậm, và ba cột: Giữ lại, Thay đổi để khác biệt, Làm tiếp theo, mỗi dòng kèm "N trên 9" (ảnh bằng tiếng Anh)](../../.github/assets/report.png)
 
-<sub>Bản mẫu màn hình đầu của báo cáo HTML dự kiến (sau 0.2.0), trên một kênh hư cấu. Chưa phải kết quả thật.</sub>
+<sub>Bản mẫu báo cáo HTML, trên một kênh hư cấu.</sub>
 
 - **Điều lặp lại, và điều cần đổi.** Mỗi dòng nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video"), và điều bạn đổi để kênh của mình khác biệt.
 - **So với mức thường ngày của chính kênh đó.** Lượt xem so với mức thường ngày được gắn nhãn "Unbox estimate · not YouTube data". Từ 3.0× trở lên, nhãn là "outperformer (provisional)".
