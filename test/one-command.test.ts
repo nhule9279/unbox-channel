@@ -518,8 +518,8 @@ test("break_down_channel returns the chat summary and the card and does not open
   });
 });
 
-test("the package version stays 0.2.0", () => {
+test("the package version is 0.3.0", () => {
   const pkg = JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string };
-  assert.equal(pkg.version, "0.2.0");
-  assert.equal(VERSION, "0.2.0");
+  assert.equal(pkg.version, "0.3.0");
+  assert.equal(VERSION, "0.3.0");
 });

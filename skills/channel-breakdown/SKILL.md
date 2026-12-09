@@ -17,7 +17,7 @@ Call `explain_signal` for how a number is computed. It is the same text as `unbo
 
 The CLI commands that exist include `unbox-channel channel`, `unbox-channel video`, `unbox-channel diff`, `unbox-channel share`, `unbox-channel explain` and `unbox-channel mcp`. `channel` also writes the HTML report on this machine. `video` prints one video's teardown. `diff` checks draft titles. `share` draws the share card from a saved report.
 
-The published npm package 0.2.0 does not include the `mcp` command. Do not launch that package to start the server. The plugin starts the server from the git source that has the command.
+0.3.0 includes the `mcp` command. This release leaves the plugin start line as `npx -y github:udify-hq/unbox-channel mcp` and does not pin the npm package.
 
 ## Breakdown
 

@@ -23,7 +23,7 @@ Call `explain_signal` when the user asks how a number is computed. It is the sam
 
 The CLI commands that exist include `unbox-channel channel`, `unbox-channel video`, `unbox-channel diff`, `unbox-channel share`, `unbox-channel explain` and `unbox-channel mcp`.
 
-The published npm package 0.2.0 does not include the `mcp` command. Do not launch that package to start the server.
+0.3.0 includes the `mcp` command. This release leaves the plugin start line as `npx -y github:udify-hq/unbox-channel mcp` and does not pin the npm package.
 
 ## Draft titles
 

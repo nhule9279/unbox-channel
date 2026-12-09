@@ -5,7 +5,7 @@
 // calls teardown_video for that video and check_differentiation for that title, and
 // copies only fields those tools return. `--transcript -` is not a teardown_video argument.
 // The plugin version, server.json and package.json agree. The launcher is not the
-// published npm release: 0.2.0 has no mcp command.
+// 0.3.0 includes the mcp command. This release leaves the plugin launch line on the git source.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -122,7 +122,7 @@ test("the plugin version, server.json and package.json agree", () => {
   assert.ok(server.description.length <= 100, "the MCP Registry limits the description to 100 characters");
   assert.ok(pkg.files.includes("skills"));
 
-  // npm 0.2.0 has no mcp command. The plugin launches the git source that does.
+  // 0.3.0 includes mcp. The plugin launch line stays on the git source and does not pin the npm package.
   const launch = plugin.mcpServers["unbox-channel"]!;
   assert.equal(launch.command, "npx");
   assert.deepEqual(launch.args, ["-y", "github:udify-hq/unbox-channel", "mcp"]);
