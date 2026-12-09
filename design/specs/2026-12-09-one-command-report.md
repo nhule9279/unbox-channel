@@ -41,11 +41,11 @@ Under those recommendations the named command accepts a live ref. The refusal se
 
 The same order for the default command and, under decision 10's recommendation, for `breakdown`.
 
-1. The machine checks in the next section. A block stops the run before a channel read. A check that does not block is silent on this run, except the Chrome line when Chrome is missing.
+1. Node is checked before a channel read. Below 22, the run stops. The API key is read and not printed. Chrome is not launched here.
 2. The snapshot. `--from` loads the file and does not contact YouTube for the channel. A live ref uses `fetchChannel`, the read `channel` already uses, including the uploads cache (7 days), the thumbnail cache (7 days) and the comment read that function already makes. This spec adds no fetch. A `Refused` before any snapshot exists prints `YouTube stopped answering (<message>). Nothing was retried.` and exits 2. Nothing is retried. A refusal later, during date pages, transcripts or preview frames, stays the stop main already has: say so, do not retry, and finish the report from what was read.
 3. The R1 teardown is printed from that snapshot, with the Markdown `channel` prints for one channel (`renderMarkdown` of `teardownChannel`). It is printed before the transcript walk. In `--json` mode it goes to stderr, as the selection list already does. What "within seconds" and "within about a minute" require of this print is decision 2. The recommendation is: print it as soon as the snapshot exists, with no clock and no timeout.
 4. The breakdown list and the four transcript sources are printed, and the no-key date pages run, exactly as `breakdown` does them today. The list is on stdout before any transcript read. `--confirm` still restores the pause after that list (section 14 item 12).
-5. Without `--confirm`, transcripts are read with the existing reader, source order and 7-day cache. Progress and the requests-left line are below. Then preview frames, unless that walk stopped on a refusal, with the existing line `Read preview frames N of M`. Then keep, change to stand apart, what not to copy, next video ideas and `--mine`, as the command prints them today. The breakdown JSON is still written under the cache, with no transcript and no image, and its path is still printed.
+5. Without `--confirm`, the Chrome check runs only when a transcript read can reach the Chrome source, as the checks section says. Transcripts are then read with the existing reader, source order and 7-day cache. Progress and the requests-left line are below. Then preview frames, unless that walk stopped on a refusal, with the existing line `Read preview frames N of M`. Then keep, change to stand apart, what not to copy, next video ideas and `--mine`, as the command prints them today. The breakdown JSON is still written under the cache, with no transcript and no image, and its path is still printed.
 6. The HTML report is written and, unless `--no-open` or decision 12 says otherwise, opened. What that file contains is decision 7.
 
 `--confirm` prints steps 3 and 4, then the pause sentence main already uses, and exits 0. Whether it writes or opens HTML is decision 11. The recommendation is: it writes nothing and opens nothing. The breakdown is not finished.
@@ -58,13 +58,13 @@ The same order for the default command and, under decision 10's recommendation, 
 
 Node is `process.versions.node`. Below 22 the run prints `Node <version> is below 22. Unbox needs Node 22 or later.` and exits 2. The contributor floor of 22.18 is for tests run from source. It is not this check. A breakdown run whose Node is fine prints nothing about Node. `setup` prints `Node <version>.` when it is fine.
 
-Chrome is the installed Chrome the transcript reader already launches (`openBrowser` in `src/ingest/transcripts.ts`: headless, a temporary profile, never the user's profile, never a download). The check launches it once, then closes it. Tests inject that function and do not launch a browser. When the reason is the reader's existing "Google Chrome was not found on this machine", or the automation library did not load, the run prints one line: `Google Chrome was not found on this machine. The transcript panel will not be read. A public caption track and this machine's cache still are.` The run continues. `setup`, when Chrome is found, prints `Google Chrome was found.`
+Chrome is the installed Chrome the transcript reader already launches (`openBrowser` in `src/ingest/transcripts.ts`: headless, a temporary profile, never the user's profile, never a download). On a breakdown run the check launches it once, then closes it, only when a transcript read on this run can reach that source. That is after the selection is known, and only when at least one selected video is not served by a transcript file on the snapshot and not served by the 7-day transcript cache. `--confirm` exits before transcripts, so it does not launch Chrome. A `--from` run, or a rerun, where every selected transcript is a file or a fresh cache entry does not launch Chrome and does not print the missing-Chrome line. When the check does run and the reason is the reader's existing "Google Chrome was not found on this machine", or the automation library did not load, the run prints one line: `Google Chrome was not found on this machine. The transcript panel will not be read. A public caption track and this machine's cache still are.` The run continues. The extra launch on a run that cannot reach Chrome is not accepted. `setup` has no selection, so it always runs this check. When Chrome is found, `setup` prints `Google Chrome was found.` Tests inject the launch and do not start a browser.
 
 The API key is `YOUTUBE_API_KEY`. An empty value is treated as unset. The check does not print the value and does not send a request to test it. A missing key does not block (G6). A breakdown run prints nothing about the key. `setup` prints `YOUTUBE_API_KEY is not set. The key is optional.` or `YOUTUBE_API_KEY is set. It is not sent to a check request.` A later API refusal stops that read as main already stops it. The run does not start a second path without the key after a refusal.
 
 YouTube reachability on a live breakdown is the first read of step 2, not a separate probe. `--from` does not contact YouTube to prove it is reachable. Whether `setup` contacts YouTube is decision 6. The recommendation is that `setup` does not: it prints `YouTube: not checked here. A run with a channel checks it on the first read.`
 
-How often the checks run, and how a block is asked, are decisions 4 and 5. The recommendations are: every breakdown run and every `setup`, with no marker file; a block is a sentence on stderr and exit 2, with no stdin prompt.
+How often the checks run, and how a block is asked, are decisions 4 and 5. The recommendations are: every breakdown run checks Node, every `setup` checks the machine, and there is no marker file; a block is a sentence on stderr and exit 2, with no stdin prompt.
 
 ## Progress while transcripts are read
 
@@ -80,7 +80,7 @@ Under decision 7's recommendation, the file is the one `channel` already saves: 
 
 The path is printed on stderr as `Report: <path>`, the sentence `channel` already prints.
 
-The browser opens that file at the end of a finished breakdown run. `--no-open` does not call the opener. The opener is injected. Tests record the path and do not open a window. The real opener is the platform's opener for an HTML file (`open` on darwin, `xdg-open` on linux, `cmd /c start` on win32), started on the saved path and not waited on past launch. If it fails, the run still exits 0, the file stays, and stderr says `Could not open <path> (<message>). The report is saved.`
+The browser opens that file at the end of a finished breakdown run. `--no-open` does not call the opener. The opener is injected. Tests record the path and do not open a window. The saved filename is the one `saveReport` already builds: the channel id with every character outside `[A-Za-z0-9_-]` replaced by `_`, then `-`, then the read date or `undated`, then `.html`. The opener does not use a shell and does not put the path into a command string. It passes the absolute path as one argument: `open` on darwin, `xdg-open` on linux. On win32 it starts `cmd.exe` with the shell off and the argument list `/c`, `start`, an empty title, then that path, so `start` does not take the path as a window title. It is not waited on past launch. If it fails, the run still exits 0, the file stays, and stderr says `Could not open <path> (<message>). The report is saved.`
 
 The MCP tool does not open a browser. It returns the path.
 
@@ -124,6 +124,8 @@ Correlation, never cause. The lines the tool returns are lines the breakdown alr
 - `teardown_video`, `check_differentiation`, or a change to the `video-teardown` skill.
 - A version bump, or a change to the plugin's launch line.
 - A live YouTube fetch in tests, or a real channel in a fixture.
+- A Chrome launch on a breakdown run where every selected transcript is a file or a fresh cache entry, or on `--confirm`.
+- A shell command string that contains the report path.
 
 ## Tests
 
@@ -133,9 +135,10 @@ A new test file. The snapshot is fictional and built in the test, the way breakd
 - No argument, and no `--from`, prints help and exits 2.
 - `channel --from` the same fixture prints no `## Keep` and does not call the opener.
 - The breakdown run prints the R1 Markdown before the stub transcript reader is called, then the selection list, then `Read transcript 1 of M. About N transcript reads left.` A second video served from the cache increases the transcript count and does not increase the stub's network count. N matches the videos not served that way.
-- `--confirm` does not call the transcript reader. Under decision 11's recommendation it does not call the HTML writer or the opener.
-- `--no-open` writes the file and does not call the opener. Without it, the opener is called with that path. A stub that throws still leaves exit 0 and the path on stderr.
-- A stubbed Node version below 22 exits 2 before the fetcher is called. A missing-Chrome stub prints the one line and the fetcher is still called.
+- `--confirm` does not call the transcript reader and does not call the Chrome check. Under decision 11's recommendation it does not call the HTML writer or the HTML opener.
+- `--no-open` writes the file and does not call the HTML opener. Without it, the opener is called with that path as one argument. A stub that throws still leaves exit 0 and the path on stderr.
+- A stubbed Node version below 22 exits 2 before the fetcher is called. When a selected video is not served by a file or the cache, a missing-Chrome stub prints the one line and the transcript reader is still called. When every selected transcript is on the snapshot, the Chrome stub is not called.
+- `setup` calls the Chrome check.
 - The first fetch returning `Refused` exits 2, and the fetcher is not called again.
 - `setup` with no channel exits 0 when Node is fine, prints the key line, and does not call the page fetcher under decision 6's recommendation. `setup` plus a channel exits 2.
 - The MCP client, on a fictional snapshot, receives the three lines and `Report: <path>` from `break_down_channel`. The opener is not called. The server's tool list does not include `teardown_video` or `check_differentiation`. `teardown_channel` still returns the channel JSON and no report path.
@@ -164,7 +167,7 @@ Each item needs the maintainer's decision. The recommendation is not approved.
    - Recommendation: A. Option B would print a number the code had not measured.
 
 4. **How often the checks run.** "The first run" can mean once per machine, or the start of every run.
-   - Option A. Every breakdown run, and every `setup`. No marker file. Passed checks are silent on a breakdown run, so a later run prints nothing when nothing blocks.
+   - Option A. Every breakdown run checks Node, and every `setup` checks Node, Chrome and the key. No marker file. On a breakdown run, Chrome is launched only when a transcript read can reach it, as the checks section says. Passed checks are silent on a breakdown run, so a later run prints nothing when nothing blocks.
    - Option B. Once. A file in the cache records a pass. Later breakdown runs skip the checks until the user types `setup`.
    - Recommendation: A. A marker would hide a removed Chrome or a YouTube refusal. The passing checks do not ask the user anything.
 
