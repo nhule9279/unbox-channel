@@ -716,11 +716,9 @@ test("two videos share one paced gap between the last request and the next", asy
       },
     });
     assert.equal(runResult.status, 0);
-    assert.equal(times.length, 4);
-    const transcriptGap = times[1]! - times[0]!;
-    assert.ok(transcriptGap >= 480, `gap between transcript reads was ${transcriptGap}ms`);
-    const frameGap = times[3]! - times[2]!;
-    assert.ok(frameGap >= 480, `gap between preview-frame reads was ${frameGap}ms`);
+    assert.equal(times.length, 2);
+    const gap = times[1]! - times[0]!;
+    assert.ok(gap >= 480, `gap between videos was ${gap}ms`);
   });
 });
 

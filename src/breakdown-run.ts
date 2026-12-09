@@ -15,7 +15,7 @@ import {
   type BreakdownBrowserSlot,
   type BreakdownTranscriptRead,
 } from "./ingest/transcripts.ts";
-import { fetchWatchPage } from "./ingest/watch.ts";
+import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
 import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownLine, type BreakdownVideoInput } from "./signals/breakdown.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { adjustBreakdown, applyPageFacts, breakdownCandidates, rejectionForAdd, renderBreakdown, selectBreakdown } from "./signals/breakdown-selection.ts";
@@ -202,7 +202,19 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   let refused = false;
   const byId = new Map(snapshot.videos.map((video) => [video.id, video]));
   const order = adjusted.selection.order;
-  const transcriptFetcher = paced(input.fetcher ?? livePages());
+  const seenPages = new Map<string, { storyboardSpec?: string }>();
+  const transcriptFetcher = paced(async (url, init) => {
+    const res = await (input.fetcher ?? livePages())(url, init);
+    if (!url.includes("/watch?")) return res;
+    const html = await res.text();
+    const id = /[?&]v=([^&]+)/.exec(url)?.[1];
+    if (id) {
+      const videoId = decodeURIComponent(id);
+      const page = parseWatchPage(videoId, html);
+      seenPages.set(videoId, page?.storyboardSpec ? { storyboardSpec: page.storyboardSpec } : {});
+    }
+    return { ok: res.ok, status: res.status, text: async () => html };
+  });
   try {
     for (let index = 0; index < order.length; index++) {
       const id = order[index]!;
@@ -245,7 +257,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
     ...(input.labels ? { labels: input.labels } : {}),
     ...(input.keepFlags ? { keepFlags: input.keepFlags } : {}),
   });
-  const styles = await visualForBreakdown({ input, snapshot, order, byId, refused, emitErr });
+  const styles = await visualForBreakdown({ input, snapshot, order, byId, refused, emitErr, seenPages });
   const visual = buildVisualLines({
     videos: order.map((id) => ({ videoId: id, title: byId.get(id)?.title ?? "", style: styles.get(id) })),
   });
@@ -299,8 +311,9 @@ async function visualForBreakdown(args: {
   byId: ReadonlyMap<string, Video>;
   refused: boolean;
   emitErr: (text: string) => void;
+  seenPages: ReadonlyMap<string, { storyboardSpec?: string }>;
 }): Promise<Map<string, VisualStyle>> {
-  const { input, snapshot, order, byId, refused, emitErr } = args;
+  const { input, snapshot, order, byId, refused, emitErr, seenPages } = args;
   const styles = new Map<string, VisualStyle>();
   const channelId = snapshot.channel.id;
   const baseFor = (id: string) => {
@@ -325,7 +338,11 @@ async function visualForBreakdown(args: {
     return styles;
   }
   const read = await readVisualStoryboards({
-    videos: order.map((id) => ({ id })),
+    videos: order.map((id) => {
+      const seen = seenPages.get(id);
+      if (!seen) return { id };
+      return { id, pageRead: true, ...(seen.storyboardSpec ? { storyboardSpec: seen.storyboardSpec } : {}) };
+    }),
     pages: paced(input.fetcher ?? livePages()),
     images,
     now: input.now ?? Date.now(),

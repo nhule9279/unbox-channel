@@ -17,6 +17,8 @@ const IMAGE_GAP_MS = 500;
 export interface VisualReadRequest {
   id: string;
   storyboardSpec?: string;
+  /** The watch page was already read. Do not fetch it again. No spec means this video has no storyboard. */
+  pageRead?: boolean;
 }
 
 export interface VisualFrameRead {
@@ -89,7 +91,7 @@ async function sheetBytes(videoId: string, level: StoryboardLevel, sheet: number
 
 async function readOne(video: VisualReadRequest, pages: PageFetcher | undefined, images: ImageFetcher, now: number, cache: boolean): Promise<VisualReadResult> {
   let spec = video.storyboardSpec;
-  if (!spec && pages) {
+  if (!spec && !video.pageRead && pages) {
     try {
       const watch = await fetchWatchPage(pages, video.id);
       spec = watch?.storyboardSpec;

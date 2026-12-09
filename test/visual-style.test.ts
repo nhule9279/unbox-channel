@@ -572,3 +572,55 @@ test("no report output contains image data, and sheet bytes stay in the frame ca
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a breakdown reuses the watch page the transcript walk already read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-pages-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const videos: Video[] = [1, 2].map((n) => ({
+      id: idOf(n),
+      title: `Fictional tape ${n}`,
+      durationSeconds: 600,
+      views: 4000 - n,
+      publishedAt: "2026-05-01T00:00:00.000Z",
+    }));
+    const snapshot: ChannelSnapshot = {
+      channel: { id: CHANNEL, title: "Fictional Bench" },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos,
+    };
+    const result = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot,
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        pages.push(url);
+        const found = /[?&]v=([^&]+)/.exec(url)?.[1];
+        const videoId = found ? decodeURIComponent(found) : idOf(1);
+        return { ok: true, status: 200, text: async () => watchHtml(videoId, specFor(videoId, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(6);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    const watches = pages.filter((url) => url.includes("/watch?"));
+    assert.equal(watches.length, 2);
+    assert.equal(new Set(watches).size, 2);
+    assert.equal(sheets.length, 2);
+    assert.match(result.stderr, /Read preview frames 2 of 2/);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
