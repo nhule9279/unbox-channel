@@ -253,6 +253,90 @@ test("the HTML file keeps English breakdown lines and shows the count once", asy
   });
 });
 
+test("the English lead and the Vietnamese fallback both keep the count beside the recurrence mark", async () => {
+  await withCache(async (dir) => {
+    const file = join(dir, "channel.json");
+    writeFileSync(file, JSON.stringify(snapshot()));
+    const run = await runCli(["--from", file, "--no-open"], {
+      ...silent,
+      now: NOW,
+      apiKey: "",
+      probeChrome: async () => "found",
+      imageFetcher: null,
+      fetchTranscript: async () => ({ kind: "status", status: "no captions" }),
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const reportLine = run.stderr.split("\n").find((line) => line.startsWith("Report: "));
+    assert.ok(reportLine);
+    const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
+    const enAt = html.indexOf('<div class="en" lang="en">');
+    const viAt = html.indexOf('<div class="vi" lang="vi">');
+    const enLead = html.slice(enAt, viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
+    const viLead = html.slice(viAt).match(/<p class="lead">([^<]*)<\/p>/)?.[1] ?? "";
+    for (const lead of [enLead, viLead]) {
+      assert.match(lead, /Titles address the viewer/);
+      assert.match(lead, /recurrence high \(provisional\)/);
+      assert.match(lead, /seen in 2 of 2/);
+    }
+    assert.doesNotMatch(viLead, /Hay gặp hơn/);
+    const phrases = [...html.matchAll(/<span class="text">([^<]*)<\/span>/g)].map((match) => match[1] ?? "");
+    assert.ok(phrases.some((phrase) => /recurrence high \(provisional\)/.test(phrase)));
+    assert.ok(phrases.every((phrase) => !phrase.includes("seen in 2 of 2")));
+  });
+});
+
+test("a finished breakdown with no keep line and no change line does not fall back to traits", async () => {
+  await withCache(async (dir) => {
+    const file = join(dir, "channel.json");
+    const high = new Set([8, 15, 22, 29, 36, 43]);
+    const day = 86_400_000;
+    const quiet: ChannelSnapshot = {
+      channel: { id: CHANNEL, title: TITLE },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos: Array.from({ length: 60 }, (_, i): Video => ({
+        id: idOf(i + 1),
+        title: high.has(i) ? `${3 + (i % 5)} lamp${i}` : `lamp${i}`,
+        durationSeconds: 600,
+        views: high.has(i) ? 50_000 : 10_000,
+        publishedAt: new Date(NOW - (40 + 7 * i) * day).toISOString(),
+      })),
+    };
+    writeFileSync(file, JSON.stringify(quiet));
+    const run = await runCli(["--from", file, "--no-open"], {
+      ...silent,
+      now: NOW,
+      apiKey: "",
+      probeChrome: async () => "found",
+      imageFetcher: null,
+      fetchTranscript: async () => ({ kind: "status", status: "no captions" }),
+      fetcher: async () => {
+        throw new Error("page fetcher should not run");
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    const keepPart = run.stdout.slice(run.stdout.indexOf("## Keep"), run.stdout.indexOf("## Change to stand apart"));
+    const changePart = run.stdout.slice(run.stdout.indexOf("## Change to stand apart"), run.stdout.indexOf("## What not to copy"));
+    assert.match(keepPart, /No clear pattern\./);
+    assert.doesNotMatch(keepPart, /^- /m);
+    assert.match(changePart, /No change line\./);
+    assert.doesNotMatch(changePart, /^- /m);
+    assert.match(run.stdout, /more common among top videos \(provisional\)/);
+    const reportLine = run.stderr.split("\n").find((line) => line.startsWith("Report: "));
+    assert.ok(reportLine);
+    const html = readFileSync(reportLine.slice("Report: ".length), "utf8");
+    const enAt = html.indexOf('<div class="en" lang="en">');
+    const viAt = html.indexOf('<div class="vi" lang="vi">');
+    const en = html.slice(enAt, viAt);
+    const keepColumn = en.match(/<section class="col keep">[\s\S]*?<\/section>/)?.[0] ?? "";
+    assert.match(keepColumn, /No clear pattern among top videos yet\./);
+    assert.doesNotMatch(keepColumn, /class="text"/);
+    assert.doesNotMatch(keepColumn, /Contains a number/);
+    assert.doesNotMatch(html, /channel breakdown from transcripts/);
+    assert.doesNotMatch(html, /phân tích kênh từ transcript/);
+  });
+});
+
 test("node below 22 stops before a read, a missing Chrome does not, and the first refusal is not retried", async () => {
   await withCache(async () => {
     let fetches = 0;

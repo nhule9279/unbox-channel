@@ -390,12 +390,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const teardown = teardownChannel(snapshot, { now: referenceNow(snapshot) });
   const keep = reportLines(result.keep);
   const change = reportLines(result.change);
-  const transcriptBreakdown = keep.length > 0 || change.length > 0;
-  const report = buildReport(teardown, {
-    ...(keep.length > 0 ? { keep } : {}),
-    ...(change.length > 0 ? { change } : {}),
-    ...(transcriptBreakdown ? { transcriptBreakdown: true } : {}),
-  });
+  const report = buildReport(teardown, { keep, change, transcriptBreakdown: true });
   const saved = saveReport(report, renderHtml(report, { markdown: renderMarkdown(teardown), lang: input.lang === "vi" ? "vi" : "en" }), input.html ? { copyTo: input.html } : {});
   emitErr(`Report: ${saved.html}\n${saved.copy ? `Copy: ${saved.copy}\n` : ""}`);
   if (!input.noOpen && !input.json && input.openReport) {

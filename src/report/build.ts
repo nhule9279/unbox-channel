@@ -153,9 +153,16 @@ function cadence(t: ChannelTeardown): Figure | { id: "cadence"; notMeasured: str
 /** At most REPORT.maxEvidence videos, and how many more there are. */
 const capped = (e: Evidence[]) => ({ evidence: e.slice(0, REPORT.maxEvidence), ...(e.length > REPORT.maxEvidence ? { more: e.length - REPORT.maxEvidence } : {}) });
 
-/** A phrase that already ends a sentence stays as it is. */
-function closed(text: string): string {
-  return /[.!?]$/.test(text) ? text : `${text}.`;
+/**
+ * A breakdown lead keeps the phrase, including a recurrence mark and "(provisional)",
+ * and states that line's count once. The count is not written back into the phrase.
+ */
+export function leadWithCount(text: string, count: [number, number] | undefined): string {
+  const phrase = text.replace(/[.!?]$/, "");
+  if (count === undefined) return phrase === text ? `${text}.` : text;
+  const counted = `seen in ${count[0]} of ${count[1]}`;
+  if (new RegExp(`seen in ${count[0]} of ${count[1]}(?!\\d)`).test(phrase)) return /[.!?]$/.test(text) ? text : `${phrase}.`;
+  return `${phrase}, ${counted}.`;
 }
 
 /** The channel's most used title frame, as the report and the headline take it. */
@@ -249,8 +256,8 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   const lead: string[] = [];
   if (!("notMeasured" in cad) && t.firstUpload) lead.push(`${cad.big} uploads since ${t.firstUpload.slice(0, 7)}.`);
   if (fromBreakdown) {
-    if (keep[0]) lead.push(closed(keep[0].text));
-    if (change[0]) lead.push(closed(change[0].text));
+    if (keep[0]) lead.push(leadWithCount(keep[0].text, keep[0].count));
+    if (change[0]) lead.push(leadWithCount(change[0].text, change[0].count));
   } else {
     if (keep[0]) lead.push(`More common among top videos (provisional): ${keep[0].text.toLowerCase()}, ${keep[0].count![0]} of ${keep[0].count![1]}.`);
     if (change[0]) lead.push(`What would make your channel look like this one: ${change[0].text}, ${change[0].count![0]} of ${change[0].count![1]}.`);

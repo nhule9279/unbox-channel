@@ -3,7 +3,7 @@ import { ratioShown } from "../stats.ts";
 import { cadenceLines } from "../signals/cadence.ts";
 import { outperformerLabel, type ChannelTeardown, type VideoLine } from "../teardown.ts";
 import { VERSION } from "../version.ts";
-import type { Figure, Report, ReportLine } from "./build.ts";
+import { leadWithCount, type Figure, type Report, type ReportLine } from "./build.ts";
 import { reportedTrait, TEMPLATES_VI } from "./headline.ts";
 import { timelineSvg } from "./timeline-svg.ts";
 import { unlockVi, type NotMeasuredCode } from "./unlock.ts";
@@ -435,13 +435,13 @@ function topVsRestVi(t: ChannelTeardown, titleOf: Map<string, string>): string {
   return `${head}<p>Video đứng đầu: ${outperformerLabel()}. Tương quan, không phải nguyên nhân. ${ESTIMATE}.</p><ul>${items}</ul><p>${summary}</p>${quiet}`;
 }
 
-/** A known line keeps its Vietnamese lead. A line with no sentence keeps the English phrase, and the count stays in the line. */
+/** A known line keeps its Vietnamese lead and its count. A line with no sentence keeps the English phrase and that same count. */
 function leadPhraseVi(line: ReportLine, t: ChannelTeardown, prefix: string, ofWord: string): string {
   try {
     const phrase = lineText(line.id, line.text, t);
     return `${prefix}${phrase}, ${line.count![0]}${ofWord}${line.count![1]}.`;
   } catch (err) {
-    return englishWhenMissing(line.id, err, /[.!?]$/.test(line.text) ? line.text : `${line.text}.`);
+    return englishWhenMissing(line.id, err, leadWithCount(line.text, line.count));
   }
 }
 
