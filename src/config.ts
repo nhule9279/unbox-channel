@@ -111,6 +111,12 @@ export const TITLE_FRAMES = {
   titleCaseMinWords: 2,
 } as const;
 
+/**
+ * Draft-title similarity (R5, decision 1B and 8A).
+ * similarityPercent is Unbox's own threshold. provisional stays true until calibration (#17).
+ */
+export const TITLE_CHECK = { similarityPercent: 70, provisional: true } as const;
+
 /** Topic groups (spec: design/specs/2026-12-07-topic-groups.md). minLongForm is the channel teardown minimum; minRatios is how many ratios a group needs before a median or an outperformer count is shown. */
 export const TOPICS = {
   minVideos: 3,

@@ -5,12 +5,14 @@
  * Quotes stay empty until #28. A five-token transcript window is never written out.
  */
 
-import { BREAKDOWN_LINES, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
+import { BREAKDOWN_LINES, SHORTS_MAX_SECONDS, THUMBNAILS, TITLE_FRAMES } from "../config.ts";
 import { cleanTranscriptSegments, cleanTranscriptText, isUsableSegments, isUsableTranscriptText } from "../ingest/transcripts.ts";
 import type { ChannelSnapshot, TranscriptSegment } from "../types.ts";
 import type { BreakdownSelection, BreakdownVideo } from "./breakdown-selection.ts";
 import { thumbnailPart } from "./thumbnails.ts";
-import { titleAddressesViewer, titleForms } from "./title-forms.ts";
+import { titleAddressesViewer, titleForms, titleTraitLabel, titleTraits, type TitleFormsResult } from "./title-forms.ts";
+import { topVsRest } from "./top-vs-rest.ts";
+import { usualLevel } from "./usual-level.ts";
 
 /** The PRD's sequence length. Not a calibrated threshold. */
 const WINDOW = 5;
@@ -109,6 +111,12 @@ export interface BreakdownResult {
   change: BreakdownLine[];
   notToCopy: BreakdownLine[];
   notMeasured: string[];
+  /** Every long-form title title-forms counts, in snapshot order. */
+  longFormTitles: { videoId: string; title: string }[];
+  /** Reported title traits only. Present, and possibly empty, when top vs rest was measured. */
+  titleTraitsMoreCommon?: { id: string; label: string; top: [number, number]; rest: [number, number]; pattern?: string }[];
+  /** Set when those traits were not measured. The title check does not print this reason. */
+  titleTraitsNotMeasured?: string;
 }
 
 interface ReadRow {
@@ -397,6 +405,7 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
 
   const change: BreakdownLine[] = [];
   const forms = titleForms(snapshot);
+  const savedTitles = savedTitleFields(snapshot, forms);
   const top = forms.frames[0];
   if (forms.measured && top && top.titles.length >= TITLE_FRAMES.changeLineMinShare * forms.titles) {
     change.push(reportedLine(
@@ -546,7 +555,35 @@ export function buildBreakdown(snapshot: ChannelSnapshot, selection: BreakdownSe
     change,
     notToCopy,
     notMeasured,
+    longFormTitles: savedTitles.longFormTitles,
+    ...(savedTitles.titleTraitsMoreCommon !== undefined ? { titleTraitsMoreCommon: savedTitles.titleTraitsMoreCommon } : {}),
+    ...(savedTitles.titleTraitsNotMeasured !== undefined ? { titleTraitsNotMeasured: savedTitles.titleTraitsNotMeasured } : {}),
   };
+}
+
+const NO_REFERENCE_TIME = "Not measured: no reference time was given, so video ages are unknown.";
+
+/** Long-form titles, plus the title traits top vs rest already reports. The reference time is the snapshot's fetchedAt. */
+function savedTitleFields(snapshot: ChannelSnapshot, forms: TitleFormsResult): Pick<BreakdownResult, "longFormTitles" | "titleTraitsMoreCommon" | "titleTraitsNotMeasured"> {
+  const longFormTitles = snapshot.videos
+    .filter((video) => video.durationSeconds === undefined || video.durationSeconds > SHORTS_MAX_SECONDS)
+    .map((video) => ({ videoId: video.id, title: video.title }));
+  const fetchedAt = snapshot.fetchedAt;
+  const now = fetchedAt === undefined ? Number.NaN : Date.parse(fetchedAt);
+  if (!Number.isFinite(now)) return { longFormTitles, titleTraitsNotMeasured: NO_REFERENCE_TIME };
+  const comparison = topVsRest(snapshot, usualLevel(snapshot, now), titleTraits(forms));
+  if (!comparison.measured) return { longFormTitles, titleTraitsNotMeasured: comparison.notMeasured };
+  const patterns = new Map<string, string>(forms.frames.map((frame) => [`frame:${frame.id.replace("frame-", "")}`, frame.pattern]));
+  const titleTraitsMoreCommon = comparison.traits.filter((trait) => trait.reported).flatMap((trait) => {
+    const pattern = patterns.get(trait.id);
+    const top: [number, number] = [trait.top[0], trait.top[1]];
+    const rest: [number, number] = [trait.rest[0], trait.rest[1]];
+    if (pattern !== undefined) return [{ id: trait.id, label: trait.label, top, rest, pattern }];
+    const label = titleTraitLabel(trait.id);
+    if (label === trait.id) return [];
+    return [{ id: trait.id, label, top, rest }];
+  });
+  return { longFormTitles, titleTraitsMoreCommon };
 }
 
 function evidenceText(items: readonly BreakdownEvidence[]): string {

@@ -1,7 +1,7 @@
-import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN } from "./config.ts";
+import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -116,6 +116,15 @@ export const EXPLAIN: Record<SignalId, string> = {
     `Against the channel: the median of other videos of the same channel, when at least ${VIDEO_TEARDOWN.minCompared} of them already have analysis results for that field. This video is not part of its own median. Below that floor, only this video's numbers. The ${VIDEO_TEARDOWN.hookSeconds}-second hook and the floor of ${VIDEO_TEARDOWN.minCompared} are the numbers R4 and section 9 state. They are not a calibrated threshold.`,
     "Quotes come only from selectQuotes. The function does not set a second cap. When the hook was placed by word count, that candidate is omitted. A beat with no read time is passed with a null start. An estimated second is not passed. No video id: the counts are still computed, and no quote is attached.",
     "The function does not read pages, the cache or the clock, and it does not call a model. The command reads one video with the existing reader and stops when YouTube refuses. Saved number files hold no transcript and no quote text. They stay until the next run of that video overwrites them.",
+  ].join("\n"),
+  diff: [
+    "Differentiation check for a draft title. Titles only. Correlation, not cause.",
+    "Three parts: how close the draft is to a title already in the breakdown, which stored title traits more common among top videos the draft has, and directions an agent wrote. This function writes no direction and does not call a model.",
+    `Closeness: function words are removed, then the longest common subsequence is taken. The percentage is that length divided by the longer token list, times 100, rounded. When the longer list is empty, the percentage is 0. The line is printed only at or above ${TITLE_CHECK.similarityPercent}%. ${TITLE_CHECK.provisional ? "The threshold stays provisional until calibration (#17)." : "The threshold is not marked provisional."}`,
+    `A title frame is one the title-forms rules already report: at least ${TF.minTitles} titles and at least ${(TF.minShare * 100).toFixed(0)}% of that breakdown's long-form titles. The draft matches when its masked main part equals the pattern. A frame below the ${(TF.changeLineMinShare * 100).toFixed(0)}% change line still counts. A phrase is that pattern on at least 2 breakdowns. One breakdown never produces a phrase line. Frame lines and phrase lines do not gain a provisional mark.`,
+    "Title traits are copied from the breakdown, per channel, and are not added together. They stay provisional. When a trait line is printed, the part carries Unbox estimate · not YouTube data once.",
+    "When nothing in the first part is found, the line is: No overlap found with the channels you broke down.",
+    "The function does not read pages, the cache, the clock or a transcript, and it does not call a model. The command reads saved breakdown JSON only.",
   ].join("\n"),
 };
 

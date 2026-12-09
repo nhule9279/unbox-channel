@@ -82,6 +82,12 @@ export function titleAddressesViewer(title: string): boolean {
   return /\b(you|your|you're|yourself)\b/i.test(title);
 }
 
+/** Whether a draft title has one of the eight title traits. An unknown id is false. */
+export function titleHasTrait(title: string, id: string): boolean {
+  const found = TRAIT_DEFINITIONS.find((trait) => trait.id === id);
+  return found ? found.has(title) : false;
+}
+
 const TRAIT_DEFINITIONS: TraitDefinition[] = [
   { id: "words-short", has: (t) => words(t).length <= TITLE_FRAMES.shortWords, languageDependent: false },
   { id: "words-long", has: (t) => words(t).length >= TITLE_FRAMES.longWords, languageDependent: false },
@@ -138,9 +144,11 @@ function hasCapitalizedWord(title: string): boolean {
   return false;
 }
 
-/**
- * Convert trait ID to human-readable label.
- */
+/** The title-forms words for a trait id. An unknown id is returned unchanged. */
+export function titleTraitLabel(id: string): string {
+  return traitIdToLabel(id);
+}
+
 function traitIdToLabel(id: string): string {
   const labels: Record<string, string> = {
     "words-short": `${TITLE_FRAMES.shortWords} words or fewer`,
@@ -310,6 +318,15 @@ function findProperNouns(titles: string[]): Set<string> {
   }
   
   return properNouns;
+}
+
+/**
+ * Mask one title with the title-forms rules, using frequencies and proper nouns from `channelTitles` only.
+ * The title is not added to those counts. The main part is `splitMainPart`.
+ */
+export function maskAgainstChannelTitles(title: string, channelTitles: readonly string[]): string {
+  const titles = [...channelTitles];
+  return maskTitle(splitMainPart(title), computeWordFrequencies(titles), titles.length, findProperNouns(titles));
 }
 
 /**
