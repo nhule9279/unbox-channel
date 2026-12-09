@@ -468,13 +468,16 @@ test("setup prints the machine lines, does not read YouTube, and rejects a chann
   });
 });
 
-test("break_down_channel returns the three lines and the report path and does not open", async () => {
+test("break_down_channel returns the chat summary and the card and does not open", async () => {
   await withCache(async (dir) => {
     const file = join(dir, "channel.json");
     writeFileSync(file, JSON.stringify(snapshot(true)));
+    const block = join(dir, "block-live.mjs");
+    writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
     const env: Record<string, string> = {};
     for (const [key, value] of Object.entries(process.env)) if (value !== undefined) env[key] = value;
     env.UNBOX_CACHE_DIR = dir;
+    env.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim();
     delete env.YOUTUBE_API_KEY;
     const transport = new StdioClientTransport({
       command: process.execPath,
@@ -497,14 +500,14 @@ test("break_down_channel returns the three lines and the report path and does no
       assert.ok("content" in result && Array.isArray(result.content));
       const block = result.content[0];
       assert.ok(block && block.type === "text" && "text" in block);
-      const lines = block.text.trim().split("\n");
-      assert.equal(lines.length, 4);
-      assert.match(lines[0]!, /Titles address the viewer/);
-      assert.match(lines[0]!, /seen in 2 of 2/);
-      assert.ok(lines[1] === "No change line." || lines[1]!.includes("seen in"));
-      assert.ok(lines[2] === "No signature element found." || lines[2]!.includes("seen in"));
-      assert.match(lines[3]!, /^Report: /);
+      assert.ok(block.text.startsWith("Unbox channel breakdown · "));
+      assert.match(block.text, /Titles address the viewer/);
+      assert.match(block.text, /seen in 2 of 2/);
+      assert.match(block.text, /^Report: /m);
+      assert.match(block.text, /^Card: /m);
       assert.doesNotMatch(block.text, /"keep":/);
+      const image = result.content.find((item) => item.type === "image");
+      assert.ok(image && image.type === "image" && image.mimeType === "image/png");
       const channel = await client.callTool({ name: "teardown_channel", arguments: { from: [file] } });
       assert.ok("content" in channel && Array.isArray(channel.content));
       const channelBlock = channel.content[0];

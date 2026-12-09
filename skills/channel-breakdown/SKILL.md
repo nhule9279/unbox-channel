@@ -21,7 +21,7 @@ The published npm package 0.2.0 does not include the `mcp` command. Do not launc
 
 ## Breakdown
 
-When someone asks for a breakdown, call `break_down_channel`. Return the tool's four lines unchanged. You may write sentences around them. Do not change a number or add one.
+When someone asks for a breakdown, call `break_down_channel`. Return the tool's summary unchanged. You may write sentences around it. Do not change a number or add one.
 
 ## Not available yet
 

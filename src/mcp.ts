@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
@@ -9,7 +10,8 @@ import { explainResult } from "./explain.ts";
 import { THUMBNAIL_LABELS } from "./signals/thumbnails.ts";
 import { VERSION } from "./version.ts";
 
-type ToolResult = { content: { type: "text"; text: string }[]; isError?: boolean };
+type ToolContent = { type: "text"; text: string } | { type: "image"; data: string; mimeType: string };
+type ToolResult = { content: ToolContent[]; isError?: boolean };
 
 const textResult = (text: string, isError = false): ToolResult => ({
   content: [{ type: "text", text }],
@@ -19,8 +21,8 @@ const textResult = (text: string, isError = false): ToolResult => ({
 /**
  * MCP server for the commands that exist.
  * teardown_channel is `channel --json` without the HTML report. explain_signal is `explain`.
- * break_down_channel writes the HTML report and returns four lines. It does not open a browser.
- * teardown_video and check_differentiation stay on issue #15.
+ * break_down_channel writes the HTML report and the share-card PNG, and returns the chat summary.
+ * It does not open a browser. teardown_video and check_differentiation stay on issue #15.
  */
 export function createMcpServer(): McpServer {
   const server = new McpServer({ name: "unbox-channel", version: VERSION });
@@ -30,7 +32,7 @@ export function createMcpServer(): McpServer {
     {
       title: "Break down a channel",
       description:
-        "One channel. Returns the first Keep line, the first Change line, the first What not to copy line, and Report: <path>, copied from the breakdown. Writes that HTML file on this machine and does not open a browser. Does not return the breakdown JSON. Pass channel or from, not both.",
+        "One channel. Returns the fixed chat summary. Writes the HTML report and the share-card PNG on this machine and does not open a browser. Does not return the breakdown JSON. Pass channel or from, not both.",
       inputSchema: {
         channel: z.string().optional().describe("One @handle, channel id, channel URL or video URL"),
         from: z.string().optional().describe("One channel snapshot JSON file, instead of a live channel"),
@@ -45,8 +47,10 @@ export function createMcpServer(): McpServer {
       },
       annotations: { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: true },
     },
-    async (args) => {
+    async (args, extra) => {
       try {
+        const pending: Promise<void>[] = [];
+        let step = 0;
         const run = await runBreakdownCommand({
           files: args.from ? [args.from] : [],
           refs: args.channel ? [args.channel] : [],
@@ -56,16 +60,34 @@ export function createMcpServer(): McpServer {
           ...(args.mine !== undefined ? { mine: args.mine } : {}),
           ...(args.lang !== undefined ? { lang: args.lang } : {}),
           ...(args.html !== undefined ? { html: args.html } : {}),
+          ...(args.confirm === true ? {} : { format: "chat" as const }),
           confirm: args.confirm === true,
           noOpen: true,
           probeChrome: probeInstalledChrome,
+          onProgress: (line) => {
+            const token = extra._meta?.progressToken;
+            if (token === undefined) return;
+            step += 1;
+            pending.push(
+              extra.sendNotification({
+                method: "notifications/progress",
+                params: { progressToken: token, progress: step, message: line.replace(/\n$/, "") },
+              }),
+            );
+          },
           write: () => {},
           writeError: () => {},
         });
+        await Promise.all(pending);
         if (run.status !== 0) return textResult(run.stderr || run.stdout, true);
-        if (!run.reportPath || !run.mainLines) return textResult(run.stderr || run.stdout);
-        const [keep, change, leave] = run.mainLines;
-        return textResult(`${keep}\n${change}\n${leave}\nReport: ${run.reportPath}\n`);
+        if (!run.reportPath || !run.cardPath) return textResult(run.stderr || run.stdout);
+        const content: ToolContent[] = [{ type: "text", text: run.stdout }];
+        try {
+          content.push({ type: "image", data: readFileSync(run.cardPath).toString("base64"), mimeType: "image/png" });
+        } catch {
+          // The summary still names the card path when the PNG cannot be read back.
+        }
+        return { content };
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
         return textResult(`${message}\n`, true);

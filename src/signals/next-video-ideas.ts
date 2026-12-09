@@ -395,7 +395,8 @@ function signatureSentence(breakdown: BreakdownResult): boolean {
   return breakdown.transcriptsNotMeasured === undefined && !found;
 }
 
-function directionLine(sentence: string | undefined): string {
+/** The direction line the command already prints. A missing sentence stays the command's own sentence. */
+export function nextVideoDirectionLine(sentence: string | undefined): string {
   if (sentence === undefined) return "Direction: an agent writes this sentence. This command does not.";
   const text = sentence.endsWith(".") ? sentence : `${sentence}.`;
   return `Direction (judgment): ${text}`;
@@ -413,7 +414,7 @@ export function renderNextVideoIdeas(result: NextVideoIdeas, breakdown: Breakdow
     lines.push(`### ${idea.id}`, "", `Kind: ${idea.evidenceKind}.`, "");
     for (const line of idea.lines) lines.push(line, "");
     if (idea.evidence.length > 0) lines.push(`Evidence: ${idea.evidence.map((item) => `"${item.title}" (${item.videoId})`).join("; ")}.`, "");
-    lines.push(directionLine(idea.sentence), "", "Stand apart:", "");
+    lines.push(nextVideoDirectionLine(idea.sentence), "", "Stand apart:", "");
     if (idea.standApart.change.length === 0) lines.push("No change line.", "");
     else for (const id of idea.standApart.change) lines.push(`- ${id}: ${texts.get(id) ?? id}`, "");
     for (const id of idea.standApart.notToCopy) lines.push(`- ${id}: ${texts.get(id) ?? id}`, "");
