@@ -445,6 +445,7 @@ test("12. breakdown quotes stay empty, and the video command does not write a br
       confirm: false,
       json: true,
       snapshot,
+      imageFetcher: null,
     });
     assert.equal(run.status, 0, run.stderr);
     assert.equal(existsSync(join(dir, "breakdowns")), false);
@@ -563,7 +564,7 @@ test("the command measures a short user file, skips a short fetch, and keeps sav
         throw new Error("a user file is not fetched");
       },
     });
-    assert.equal(fetches, 0);
+    assert.equal(fetches, 1);
     assert.equal(measured.status, 0, measured.stderr);
     const body = JSON.parse(measured.stdout) as VideoTeardown;
     assert.equal(body.hook?.words, 15);
@@ -633,6 +634,9 @@ test("the video command reads a fictional fixture and does not call YouTube", as
     const beats = join(dir, "beats.json");
     writeFileSync(snap, JSON.stringify(snapshot));
     writeFileSync(beats, JSON.stringify(BEATS));
+    const block = join(dir, "block-live.mjs");
+    writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
+    const env = { ...process.env, UNBOX_CACHE_DIR: dir, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim() };
     for (const [index, hookWords] of [10, 12, 14, 16, 18].entries()) {
       const id = `fict${String(index + 2).padStart(7, "0")}`;
       const folder = join(dir, "video-teardowns", CHANNEL);
@@ -642,7 +646,7 @@ test("the video command reads a fictional fixture and does not call YouTube", as
     const cli = spawnSync(process.execPath, ["src/cli.ts", "video", `https://www.youtube.com/watch?v=${VIDEO}`, "--from", snap, "--beats", beats, "--json"], {
       encoding: "utf8",
       timeout: 15_000,
-      env: { ...process.env, UNBOX_CACHE_DIR: dir },
+      env,
     });
     assert.equal(cli.status, 0, cli.stderr);
     const body = JSON.parse(cli.stdout) as VideoTeardown;
@@ -659,7 +663,7 @@ test("the video command reads a fictional fixture and does not call YouTube", as
     assert.match(help.stdout, /unbox-channel video/);
     const rejected = spawnSync(process.execPath, ["src/cli.ts", "video", "@FictionalHandle"], {
       encoding: "utf8",
-      env: { ...process.env, UNBOX_CACHE_DIR: dir },
+      env,
     });
     assert.equal(rejected.status, 2);
     assert.match(rejected.stderr, /channel, not a video/);
@@ -667,7 +671,7 @@ test("the video command reads a fictional fixture and does not call YouTube", as
 
     const missing = spawnSync(process.execPath, ["src/cli.ts", "video", "fict0000007", "--from", snap], {
       encoding: "utf8",
-      env: { ...process.env, UNBOX_CACHE_DIR: dir },
+      env,
     });
     assert.equal(missing.status, 2);
     assert.match(missing.stderr, /not in this snapshot/);
@@ -675,7 +679,7 @@ test("the video command reads a fictional fixture and does not call YouTube", as
     const pasted = spawnSync(process.execPath, ["src/cli.ts", "video", "--transcript", "-"], {
       encoding: "utf8",
       input: TRANSCRIPT,
-      env: { ...process.env, UNBOX_CACHE_DIR: dir },
+      env,
     });
     assert.equal(pasted.status, 0, pasted.stderr);
     assert.match(pasted.stdout, new RegExp(NO_QUOTES.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));

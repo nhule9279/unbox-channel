@@ -421,6 +421,7 @@ test("quotes stay empty and the five-token window is absent from the markdown, t
         if (input && "segments" in input) return { kind: "segments", segments: input.segments };
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
     assert.equal(runResult.status, 0);
     const path = join(dir, "breakdowns", "UC_fictional_1.json");
@@ -635,6 +636,7 @@ test("the read is after the list, only for the selection, and a refusal stops th
         calls.push(item.id);
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
     assert.equal(runResult.status, 0);
     assert.deepEqual(calls, selected.order.filter((id) => id !== idOf(3)));
@@ -968,6 +970,7 @@ test("evidence belongs to its line, a window can span segments, and a title-fram
         calls.push(item.id);
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
   });
   assert.deepEqual(calls, selected.order);
@@ -979,7 +982,14 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
   const file = join(dir, "channel.json");
   const videos = [1, 2].map((n) => video(n, { transcript: filler(idOf(n), 20) }));
   writeFileSync(file, JSON.stringify(snap(videos)));
-  const cli = (args: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...args], { encoding: "utf8", timeout: 15_000, env: { ...process.env, UNBOX_CACHE_DIR: dir } });
+  const block = join(dir, "block-live.mjs");
+  writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
+  const cli = (args: string[]) =>
+    spawnSync(process.execPath, ["src/cli.ts", ...args], {
+      encoding: "utf8",
+      timeout: 15_000,
+      env: { ...process.env, UNBOX_CACHE_DIR: dir, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim() },
+    });
 
   const paused = cli(["breakdown", "--from", file, "--confirm", "--json"]);
   assert.equal(paused.status, 0, paused.stderr);

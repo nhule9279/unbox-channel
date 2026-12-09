@@ -8,6 +8,7 @@ import { test } from "node:test";
 import jpeg from "jpeg-js";
 import { VISUAL_STYLE } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
+import { cachePut } from "../src/ingest/cache.ts";
 import { frameCacheGet, frameCachePut, pruneFrameCache } from "../src/ingest/frame-cache.ts";
 import { Refused, type PageFetcher } from "../src/ingest/pages.ts";
 import { pickFullLevel, readVisualStoryboards } from "../src/ingest/visual-frames.ts";
@@ -618,6 +619,283 @@ test("a breakdown reuses the watch page the transcript walk already read", async
     assert.equal(new Set(watches).size, 2);
     assert.equal(sheets.length, 2);
     assert.match(result.stderr, /Read preview frames 2 of 2/);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+const SPOKEN = Array.from({ length: 20 }, (_, index) => `word${index}`).join(" ");
+
+function datedVideo(n: number, transcript: string | undefined): Video {
+  return {
+    id: idOf(n),
+    title: `Fictional tape ${n}`,
+    durationSeconds: 600,
+    views: 4000 - n,
+    publishedAt: "2026-05-01T00:00:00.000Z",
+    ...(transcript !== undefined ? { transcript } : {}),
+  };
+}
+
+test("a video with a local transcript still reads its storyboard", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-local-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(1);
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const result = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      snapshot: {
+        channel: { id: CHANNEL, title: "Fictional Bench" },
+        source: "file",
+        fetchedAt: "2026-06-01T00:00:00.000Z",
+        videos: [datedVideo(1, SPOKEN)],
+      },
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(7);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, [`https://www.youtube.com/watch?v=${id}`]);
+    assert.equal(sheets.length, 1);
+    assert.match(result.stderr, /Source: a transcript already on the snapshot/);
+    assert.match(result.stderr, /Read preview frames 1 of 1/);
+    assert.match(result.stdout, /estimated from preview frames/);
+    assert.equal(result.stdout.includes(NO_STORYBOARD), false);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a video whose transcript comes from the cache still reads its storyboard", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-cache-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(4);
+    const now = Date.parse("2026-06-01T00:00:00.000Z");
+    cachePut("transcripts", id, JSON.stringify({
+      version: 1,
+      readAt: "2026-06-01T00:00:00.000Z",
+      source: "captions",
+      segments: [{ startSeconds: 0, text: SPOKEN }],
+    }));
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const result = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      json: true,
+      now,
+      cache: true,
+      snapshot: {
+        channel: { id: CHANNEL, title: "Fictional Bench" },
+        source: "file",
+        fetchedAt: "2026-06-01T00:00:00.000Z",
+        videos: [datedVideo(4, undefined)],
+      },
+      openBrowser: async () => {
+        throw new Error("the cache should answer before the panel");
+      },
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(8);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, [`https://www.youtube.com/watch?v=${id}`]);
+    assert.equal(pages.some((url) => url.includes("timedtext")), false);
+    assert.equal(sheets.length, 1);
+    assert.match(result.stderr, /Read preview frames 1 of 1/);
+    const body = JSON.parse(result.stdout) as { hook?: { words?: number } };
+    assert.equal(body.hook?.words, 20);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a breakdown with local transcripts still reads each storyboard once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-local-bd-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const videos = [1, 2].map((n) => datedVideo(n, SPOKEN));
+    const snapshot: ChannelSnapshot = {
+      channel: { id: CHANNEL, title: "Fictional Bench" },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos,
+    };
+    const result = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot,
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        pages.push(url);
+        const found = /[?&]v=([^&]+)/.exec(url)?.[1];
+        const videoId = found ? decodeURIComponent(found) : idOf(1);
+        return { ok: true, status: 200, text: async () => watchHtml(videoId, specFor(videoId, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(9);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, videos.map((video) => `https://www.youtube.com/watch?v=${video.id}`));
+    assert.equal(sheets.length, 2);
+    assert.match(result.stderr, /Read preview frames 2 of 2/);
+
+    const skipped: string[] = [];
+    const off = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot,
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        skipped.push(url);
+        throw new Error("imageFetcher null skips the frame read");
+      },
+      imageFetcher: null,
+    });
+    assert.equal(off.status, 0, off.stderr);
+    assert.deepEqual(skipped, []);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("confirm does not read frames, and a refusal does not start the frame read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-stop-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(1);
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const confirmed = await runVideoCommand({
+      ref: id,
+      confirm: true,
+      snapshot: {
+        channel: { id: CHANNEL, title: "Fictional Bench" },
+        source: "file",
+        fetchedAt: "2026-06-01T00:00:00.000Z",
+        videos: [datedVideo(1, SPOKEN)],
+      },
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(3);
+      },
+    });
+    assert.equal(confirmed.status, 0, confirmed.stderr);
+    assert.deepEqual(pages, []);
+    assert.deepEqual(sheets, []);
+
+    const videos = [1, 2].map((n) => datedVideo(n, SPOKEN));
+    const snapshot: ChannelSnapshot = {
+      channel: { id: CHANNEL, title: "Fictional Bench" },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos,
+    };
+    const pausedPages: string[] = [];
+    const paused = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: true,
+      snapshot,
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        pausedPages.push(url);
+        return { ok: true, status: 200, text: async () => "" };
+      },
+      imageFetcher: async () => sheet(3),
+    });
+    assert.equal(paused.status, 0, paused.stderr);
+    assert.deepEqual(pausedPages, []);
+    assert.doesNotMatch(paused.stderr, /Read preview frames/);
+
+    const refusedSheets: string[] = [];
+    const refused = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      readTranscript: async () => ({ kind: "refused", message: "YouTube answered HTTP 429." }),
+      fetcher: async () => {
+        throw new Error("a refusal does not fetch the watch page");
+      },
+      imageFetcher: async (url) => {
+        refusedSheets.push(url);
+        return sheet(3);
+      },
+    });
+    assert.equal(refused.status, 0, refused.stderr);
+    assert.deepEqual(refusedSheets, []);
+    assert.match(refused.stderr, /YouTube stopped answering/);
+
+    const breakdownSheets: string[] = [];
+    const stopped = await runBreakdownCommand({
+      files: [],
+      refs: [],
+      drop: [],
+      add: [],
+      confirm: false,
+      snapshot: {
+        ...snapshot,
+        videos: [1, 2].map((n) => datedVideo(n, undefined)),
+      },
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetchTranscript: async (video) => {
+        if (video.id === idOf(2)) return { kind: "refused", message: "YouTube answered HTTP 429." };
+        return { kind: "text", text: SPOKEN };
+      },
+      fetcher: async () => {
+        throw new Error("a refusal does not start the frame read");
+      },
+      imageFetcher: async (url) => {
+        breakdownSheets.push(url);
+        return sheet(3);
+      },
+    });
+    assert.equal(stopped.status, 0, stopped.stderr);
+    assert.deepEqual(breakdownSheets, []);
+    assert.doesNotMatch(stopped.stderr, /Read preview frames/);
+    assert.match(stopped.stdout, /YouTube stopped answering/);
   } finally {
     if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
     else process.env.UNBOX_CACHE_DIR = previous;

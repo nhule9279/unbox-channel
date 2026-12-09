@@ -293,15 +293,9 @@ function knownDuration(value: unknown): number | undefined {
   return typeof value === "number" && Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-function breakdownImages(input: BreakdownRunInput, order: readonly string[], byId: ReadonlyMap<string, Video>, refused: boolean): ImageFetcher | null {
+function breakdownImages(input: BreakdownRunInput, refused: boolean): ImageFetcher | null {
   if (refused || input.imageFetcher === null) return null;
-  if (input.imageFetcher) return input.imageFetcher;
-  if (input.fetchTranscript) return null;
-  const allLocal = order.every((id) => {
-    const video = byId.get(id);
-    return video !== undefined && usableFileTranscript(video) !== undefined;
-  });
-  return allLocal ? null : defaultImageFetcher;
+  return input.imageFetcher ?? defaultImageFetcher;
 }
 
 async function visualForBreakdown(args: {
@@ -332,7 +326,7 @@ async function visualForBreakdown(args: {
     for (const id of order) styles.set(id, visualStyleFromRead({ blocked: "refused" }, baseFor(id)));
     return styles;
   }
-  const images = breakdownImages(input, order, byId, refused);
+  const images = breakdownImages(input, refused);
   if (!images) {
     for (const id of order) styles.set(id, visualStyleFromRead(undefined, baseFor(id)));
     return styles;

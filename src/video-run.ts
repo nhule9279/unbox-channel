@@ -334,6 +334,7 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
   } else if (source !== "") emitErr(source);
 
   let watched: WatchPage | undefined;
+  let pageRead = false;
   if (wouldFetch && videoId !== undefined) {
     const video = found ?? { id: videoId, title: "" };
     const base = input.fetcher ?? livePages();
@@ -341,6 +342,7 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
       const res = await base(url, init);
       if (!url.includes("/watch?")) return res;
       const html = await res.text();
+      pageRead = true;
       const page = parseWatchPage(videoId, html);
       if (page) watched = page;
       return { ok: res.ok, status: res.status, text: async () => html };
@@ -395,7 +397,7 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     duration,
     beats,
     priors,
-    wouldFetch,
+    pageRead,
     watched,
   });
   const numbers = { ...videoTeardownNumbers(result), ...visual.numbers };
@@ -425,10 +427,10 @@ async function visualForVideo(args: {
   duration: number | undefined;
   beats: VideoTeardownBeatInput[] | undefined;
   priors: VideoTeardownPrior[] | undefined;
-  wouldFetch: boolean;
+  pageRead: boolean;
   watched: WatchPage | undefined;
 }): Promise<VisualStyle> {
-  const { input, emitErr, videoId, title, channelId, duration, beats, priors, wouldFetch, watched } = args;
+  const { input, emitErr, videoId, title, channelId, duration, beats, priors, pageRead, watched } = args;
   const base = {
     ...(videoId !== undefined ? { videoId } : {}),
     ...(title !== undefined && title !== "" ? { title } : {}),
@@ -438,13 +440,16 @@ async function visualForVideo(args: {
     ...(input.visualLabels !== undefined ? { labels: input.visualLabels } : {}),
     ...(priors !== undefined ? { priors } : {}),
   };
-  if (videoId === undefined) return buildVisualStyle(base);
-  const images = videoImages(input, wouldFetch, watched);
+  if (videoId === undefined || input.confirm) return buildVisualStyle(base);
+  const images = videoImages(input, videoId);
   if (!images) return buildVisualStyle(base);
+  const known = pageRead
+    ? { id: videoId, pageRead: true as const, ...(watched?.storyboardSpec ? { storyboardSpec: watched.storyboardSpec } : {}) }
+    : { id: videoId };
   try {
     const read = await readVisualStoryboards({
-      videos: [{ id: videoId, ...(watched?.storyboardSpec ? { storyboardSpec: watched.storyboardSpec } : {}) }],
-      ...(!watched?.storyboardSpec ? { pages: paced(input.fetcher ?? livePages()) } : {}),
+      videos: [known],
+      ...(pageRead ? {} : { pages: paced(input.fetcher ?? livePages()) }),
       images,
       now: input.now ?? Date.now(),
       cache: input.cache !== false,
@@ -459,10 +464,7 @@ async function visualForVideo(args: {
   }
 }
 
-function videoImages(input: VideoRunInput, wouldFetch: boolean, watched: WatchPage | undefined): ImageFetcher | null {
-  if (input.imageFetcher === null) return null;
-  if (input.imageFetcher) return input.imageFetcher;
-  if (!wouldFetch) return null;
-  if (watched?.storyboardSpec) return defaultImageFetcher;
-  return null;
+function videoImages(input: VideoRunInput, videoId: string | undefined): ImageFetcher | null {
+  if (videoId === undefined || input.imageFetcher === null) return null;
+  return input.imageFetcher ?? defaultImageFetcher;
 }
