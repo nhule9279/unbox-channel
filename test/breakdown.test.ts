@@ -188,7 +188,7 @@ test("quiet: ten readable videos and no shared pattern", () => {
   assert.match(markdown, /Not measured: a trend shared by many channels\. This breakdown is one channel\./);
   assert.match(markdown, /Not measured: series names\. A named phrase is not defined\./);
   assert.match(markdown, /Not measured: channel name and handle\. This command does not take --mine\./);
-  assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied, and this breakdown does not read preview frames\./);
+  assert.match(markdown, /Not measured: characters, mascots, art style, logo and palette\. No signature labels were supplied\. Visual style does not label them\./);
   assert.doesNotMatch(markdown, /recurrence/);
   assert.doesNotMatch(markdown, /Unbox estimate/);
   assert.doesNotMatch(markdown, BANNED);
@@ -421,6 +421,7 @@ test("quotes stay empty and the five-token window is absent from the markdown, t
         if (input && "segments" in input) return { kind: "segments", segments: input.segments };
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
     assert.equal(runResult.status, 0);
     const path = join(dir, "breakdowns", "UC_fictional_1.json");
@@ -453,7 +454,7 @@ test("a caller string that repeats a five-token window is dropped", () => {
   assert.equal(result.patternsTried, 1);
   const reading = findId(result, "reads-out");
   assert.equal(reading?.seen, 6);
-  assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames."), false);
+  assert.equal(result.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."), false);
   const catchphrase = findId(result, "catchphrase-1");
   assert.ok(catchphrase);
   assert.equal(catchphrase.text.includes(PHRASE), false);
@@ -579,7 +580,7 @@ test("series names, the channel name and unlabelled signature visuals are not me
   const bare = run(videos, { videos: readableOf(ids) });
   assert.ok(bare.notMeasured.includes("Not measured: series names. A named phrase is not defined."));
   assert.ok(bare.notMeasured.includes("Not measured: channel name and handle. This command does not take --mine."));
-  assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames."));
+  assert.ok(bare.notMeasured.includes("Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them."));
   assert.equal(bare.notToCopy.some((line) => line.id.startsWith("signature-")), false);
 
   const one = run(videos, { videos: readableOf(ids), labels: { signature: { [ids[0]!]: "Mascot" } } });
@@ -635,6 +636,7 @@ test("the read is after the list, only for the selection, and a refusal stops th
         calls.push(item.id);
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
     assert.equal(runResult.status, 0);
     assert.deepEqual(calls, selected.order.filter((id) => id !== idOf(3)));
@@ -968,6 +970,7 @@ test("evidence belongs to its line, a window can span segments, and a title-fram
         calls.push(item.id);
         return { kind: "status", status: "no captions" };
       },
+      imageFetcher: null,
     });
   });
   assert.deepEqual(calls, selected.order);
@@ -979,7 +982,14 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
   const file = join(dir, "channel.json");
   const videos = [1, 2].map((n) => video(n, { transcript: filler(idOf(n), 20) }));
   writeFileSync(file, JSON.stringify(snap(videos)));
-  const cli = (args: string[]) => spawnSync(process.execPath, ["src/cli.ts", ...args], { encoding: "utf8", timeout: 15_000, env: { ...process.env, UNBOX_CACHE_DIR: dir } });
+  const block = join(dir, "block-live.mjs");
+  writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
+  const cli = (args: string[]) =>
+    spawnSync(process.execPath, ["src/cli.ts", ...args], {
+      encoding: "utf8",
+      timeout: 15_000,
+      env: { ...process.env, UNBOX_CACHE_DIR: dir, NODE_OPTIONS: `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim() },
+    });
 
   const paused = cli(["breakdown", "--from", file, "--confirm", "--json"]);
   assert.equal(paused.status, 0, paused.stderr);

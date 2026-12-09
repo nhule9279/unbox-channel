@@ -95,8 +95,9 @@ const hasKey = (value: unknown, key: string): boolean => {
 test("config: similarity is 70 and stays provisional until calibration", () => {
   assert.equal(TITLE_CHECK.similarityPercent, 70);
   assert.equal(TITLE_CHECK.provisional, true);
-  assert.equal(SIGNALS[SIGNALS.length - 1], "diff");
+  assert.equal(SIGNALS[SIGNALS.length - 1], "visual-style");
   assert.equal(SIGNALS[SIGNALS.indexOf("video-teardown") + 1], "diff");
+  assert.equal(SIGNALS[SIGNALS.indexOf("diff") + 1], "visual-style");
   const text = EXPLAIN.diff;
   assert.match(text, /70/);
   assert.match(text, /provisional until calibration \(#17\)/);

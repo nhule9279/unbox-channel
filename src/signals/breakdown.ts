@@ -23,7 +23,7 @@ const BASIS = "A shared system is the part worth learning when most of the conte
 const TREND = "Not measured: a trend shared by many channels. This breakdown is one channel.";
 const SERIES = "Not measured: series names. A named phrase is not defined.";
 const NAME_HANDLE = "Not measured: channel name and handle. This command does not take --mine.";
-const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied, and this breakdown does not read preview frames.";
+const SIGNATURE_NOTE = "Not measured: characters, mascots, art style, logo and palette. No signature labels were supplied. Visual style does not label them.";
 const COPIES = "If your channel copies this, it will look like";
 
 const GENERIC = ["Generic or Repetitive Content"] as const;
@@ -60,7 +60,7 @@ export interface BreakdownInput {
 }
 
 export type BreakdownKind = "measured" | "judgment" | "measured+judgment";
-export type BreakdownOfWhat = "readable videos" | "selected videos" | "titles" | "thumbnails";
+export type BreakdownOfWhat = "readable videos" | "selected videos" | "titles" | "thumbnails" | "videos";
 export type BreakdownPart = "keep" | "change" | "not-to-copy";
 export type RecurrenceLevel = "high" | "medium" | "low";
 export type EvidenceLevel = "official example" | "creators' reports";
