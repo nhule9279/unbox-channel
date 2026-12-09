@@ -1,6 +1,7 @@
 // Channels and videos are invented. No real channel or video is named.
 // Issue #15: a read-only MCP server for the commands that exist. teardown_channel matches
-// `channel --json`; explain_signal matches `explain`. No live YouTube calls.
+// `channel --json`; explain_signal matches `explain`. teardown_video matches `video --json`.
+// check_differentiation matches `diff --json`. No live YouTube calls.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -56,7 +57,10 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
   await client.connect(transport);
   try {
     const listed = await client.listTools();
-    assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["break_down_channel", "explain_signal", "teardown_channel"]);
+    assert.deepEqual(
+      listed.tools.map((tool) => tool.name).sort(),
+      ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"],
+    );
     for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
 
     const onePath = snap("outliers-channel.json");
@@ -169,6 +173,120 @@ test("unbox-channel mcp returns the same channel JSON and explain text as the CL
     assert.match(help.stdout, /unbox-channel mcp/);
     assert.match(help.stdout, /teardown_channel/);
     assert.match(help.stdout, /explain_signal/);
+  } finally {
+    await client.close();
+  }
+});
+
+test("teardown_video and check_differentiation return the same JSON as the CLI", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-mcp-rest-"));
+  const block = join(dir, "block-live.mjs");
+  writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
+  const serverCache = mkdtempSync(join(dir, "server-"));
+  const cliCacheDir = mkdtempSync(join(dir, "cli-"));
+  const base: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) if (value !== undefined) base[key] = value;
+  delete base.YOUTUBE_API_KEY;
+  base.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim();
+  const localCli = (args: string[]) =>
+    spawnSync(process.execPath, [join(root, "src", "cli.ts"), ...args], {
+      encoding: "utf8",
+      env: { ...base, UNBOX_CACHE_DIR: cliCacheDir },
+      cwd: root,
+    });
+
+  const videoId = "fict0000001";
+  const missingId = "fict0000099";
+  const spoken = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen.";
+  const transcript = join(dir, "tape.srt");
+  writeFileSync(transcript, `1\n00:00:00,000 --> 00:00:10,000\n${spoken}\n`);
+  const beats = join(dir, "beats.json");
+  writeFileSync(beats, JSON.stringify([{ name: "opening", text: spoken, startWord: 0, startSeconds: 0 }]));
+  const snap = join(dir, "channel.json");
+  writeFileSync(
+    snap,
+    JSON.stringify({
+      channel: { id: "UCfictionalMcpVideo0001", title: "Fictional MCP Bench (fictional)" },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos: [{ id: videoId, title: "Fictional kettle tape", durationSeconds: 90, views: 10 }],
+    }),
+  );
+  const breakdown = join(dir, "breakdown.json");
+  writeFileSync(
+    breakdown,
+    JSON.stringify({
+      channelId: "UCfictionalDraftBench000",
+      longFormTitles: [
+        { videoId: "fict0000001", title: "Fixing a dead power bank" },
+        { videoId: "fict0000002", title: "Making a test lead set" },
+      ],
+    }),
+  );
+  const notes = join(dir, "notes.txt");
+  writeFileSync(notes, "not a breakdown\n");
+
+  const transport = new StdioClientTransport({
+    command: process.execPath,
+    args: [join(root, "src", "cli.ts"), "mcp"],
+    cwd: root,
+    env: { ...base, UNBOX_CACHE_DIR: serverCache },
+    stderr: "pipe",
+  });
+  transport.stderr?.on("data", () => {});
+  const client = new Client({ name: "unbox-mcp-rest-test", version: "0" });
+  await client.connect(transport);
+  try {
+    const listed = await client.listTools();
+    for (const name of ["teardown_video", "check_differentiation"]) {
+      const tool = listed.tools.find((item) => item.name === name);
+      assert.ok(tool, name);
+      assert.equal(tool.annotations?.readOnlyHint, true);
+    }
+
+    const video = toolText(
+      await client.callTool({
+        name: "teardown_video",
+        arguments: { video: videoId, transcript, from: snap, beats, confirm: true },
+      }),
+    );
+    const videoCli = localCli(["video", videoId, "--transcript", transcript, "--from", snap, "--beats", beats, "--confirm", "--json"]);
+    assert.equal(videoCli.status, 0, videoCli.stderr);
+    assert.equal(video.isError, false);
+    assert.equal(video.text, videoCli.stdout);
+    assert.equal(JSON.parse(video.text).title, "Fictional kettle tape");
+
+    const missing = toolText(await client.callTool({ name: "teardown_video", arguments: { video: missingId, from: snap } }));
+    const missingCli = localCli(["video", missingId, "--from", snap, "--json"]);
+    assert.equal(missingCli.status, 2);
+    assert.equal(missingCli.stdout, "");
+    assert.equal(missing.isError, true);
+    assert.equal(missing.text, missingCli.stderr);
+
+    const title = "Notes on garden wax";
+    const diff = toolText(await client.callTool({ name: "check_differentiation", arguments: { title: [title], against: [breakdown] } }));
+    const diffCli = localCli(["diff", "--title", title, "--against", breakdown, "--json"]);
+    assert.equal(diffCli.status, 0, diffCli.stderr);
+    assert.equal(diff.isError, false);
+    assert.equal(diff.text, diffCli.stdout);
+
+    const bad = toolText(await client.callTool({ name: "check_differentiation", arguments: { title: [title], against: [notes] } }));
+    const badCli = localCli(["diff", "--title", title, "--against", notes, "--json"]);
+    assert.equal(badCli.status, 2);
+    assert.equal(badCli.stdout, "");
+    assert.equal(bad.isError, true);
+    assert.equal(bad.text, badCli.stderr);
+
+    const noTitle = toolText(await client.callTool({ name: "check_differentiation", arguments: {} }));
+    const noTitleCli = localCli(["diff", "--json"]);
+    assert.equal(noTitleCli.status, 2);
+    assert.equal(noTitle.isError, true);
+    assert.equal(noTitle.text, noTitleCli.stderr);
+
+    const help = localCli(["--help"]);
+    assert.equal(help.status, 0);
+    assert.match(help.stdout, /teardown_video/);
+    assert.match(help.stdout, /check_differentiation/);
   } finally {
     await client.close();
   }

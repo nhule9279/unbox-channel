@@ -492,7 +492,10 @@ test("break_down_channel returns the summary and the card image, and teardown_ch
     await client.connect(transport);
     try {
       const listed = await client.listTools();
-      assert.deepEqual(listed.tools.map((tool) => tool.name).sort(), ["break_down_channel", "explain_signal", "teardown_channel"]);
+      assert.deepEqual(
+        listed.tools.map((tool) => tool.name).sort(),
+        ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"],
+      );
       const source = readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
       assert.match(source, /noOpen: true/);
       const progress: string[] = [];
