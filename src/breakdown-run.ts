@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { BREAKDOWN } from "./config.ts";
 import { cacheDir } from "./ingest/cache.ts";
 import { loadSnapshot } from "./ingest/files.ts";
+import { parseChannelRef } from "./ingest/youtube.ts";
 import { paced, Refused, type PageFetcher } from "./ingest/pages.ts";
 import { defaultImageFetcher, type ImageFetcher } from "./ingest/thumbnails.ts";
 import { readVisualStoryboards } from "./ingest/visual-frames.ts";
@@ -17,6 +18,7 @@ import {
 } from "./ingest/transcripts.ts";
 import { fetchWatchPage, parseWatchPage } from "./ingest/watch.ts";
 import { buildBreakdown, renderBreakdownParts, type BreakdownKeepFlag, type BreakdownLabels, type BreakdownLine, type BreakdownVideoInput } from "./signals/breakdown.ts";
+import { compareMine, renderMine } from "./signals/mine.ts";
 import { buildNextVideoIdeas, renderNextVideoIdeas } from "./signals/next-video-ideas.ts";
 import { buildVisualLines, visualStyleFromRead, type VisualBreakdownLine, type VisualLabelInput, type VisualStyle } from "./signals/visual-style.ts";
 import { teardownChannel } from "./teardown.ts";
@@ -39,6 +41,8 @@ export interface BreakdownRunInput {
   confirm: boolean;
   /** Print the breakdown JSON on stdout. The selection list goes to stderr. */
   json?: boolean;
+  /** One snapshot JSON file. A live handle, id or URL is refused and nothing is fetched. */
+  mine?: string;
   snapshot?: ChannelSnapshot;
   now?: number;
   fetcher?: PageFetcher;
@@ -64,6 +68,32 @@ export interface BreakdownRunInput {
 export type BreakdownRun = { status: 0 | 2; stdout: string; stderr: string };
 
 const MORE_ERROR = (got: string) => `--more needs a whole number of 1 or more, for example --more 10. Got "${got}".\n`;
+const LIVE_MINE = "breakdown does not fetch --mine. Give a snapshot JSON file. A live fetch is a later command.\n";
+const OLD_NAME = "Not measured: channel name and handle. This command does not take --mine.";
+
+function mineArgumentKind(value: string): "file" | "live" {
+  if (value.endsWith(".json")) return "file";
+  try {
+    parseChannelRef(value);
+    return "live";
+  } catch {
+    return "file";
+  }
+}
+
+function realChannelId(id: string): string | undefined {
+  return id !== "" && id !== "local" ? id : undefined;
+}
+
+function mineVideos(snapshot: ChannelSnapshot): BreakdownVideoInput[] {
+  const videos: BreakdownVideoInput[] = [];
+  for (const video of snapshot.videos) {
+    const filed = usableFileTranscript(video);
+    if (filed?.kind === "segments") videos.push({ videoId: video.id, segments: filed.segments });
+    else if (filed?.kind === "text") videos.push({ videoId: video.id, text: filed.text });
+  }
+  return videos;
+}
 
 function parseMore(more: string | undefined): { ok: true; more?: number } | { ok: false; error: string } {
   if (more === undefined) return { ok: true };
@@ -178,6 +208,7 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   if (input.refs.length > 0) {
     return fail("A channel argument is not accepted by breakdown. This command reads a snapshot with --from. A live fetch is a later command.\n");
   }
+  if (input.mine !== undefined && mineArgumentKind(input.mine) === "live") return fail(LIVE_MINE);
   const more = parseMore(input.more);
   if (!more.ok) return fail(more.error);
   const drops = parseDrops(input.drop);
@@ -185,6 +216,18 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   if (input.snapshot === undefined && input.files.length === 0) return fail("breakdown reads a snapshot with --from. Give --from <snapshot.json>.\n");
   if (input.snapshot === undefined && input.files.length > 1) return fail("breakdown takes one --from.\n");
   let snapshot = input.snapshot ?? loadSnapshot(input.files[0]!);
+  let mineSnapshot: ChannelSnapshot | undefined;
+  if (input.mine !== undefined) {
+    try {
+      mineSnapshot = loadSnapshot(input.mine);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : String(err);
+      return fail(message.endsWith("\n") ? message : `${message}\n`);
+    }
+    const refId = realChannelId(snapshot.channel.id);
+    const mineId = realChannelId(mineSnapshot.channel.id);
+    if (refId !== undefined && refId === mineId) return fail(`The same channel was given more than once (${refId}). Give each channel once.\n`);
+  }
   for (const raw of input.add) {
     const rejection = rejectionForAdd(snapshot, raw);
     if (rejection !== undefined) return fail(rejection);
@@ -270,10 +313,13 @@ export async function runBreakdownCommand(input: BreakdownRunInput): Promise<Bre
   const hookFlags = [...new Set((input.keepFlags ?? []).filter((flag) => flag.hook === true).map((flag) => flag.name))];
   const nextVideoIdeas = buildNextVideoIdeas(teardownChannel(snapshot), result, { hookFlags });
   result.nextVideoIdeas = nextVideoIdeas;
-  const json = `${JSON.stringify(result, null, 2)}\n`;
+  if (mineSnapshot) result.notMeasured = result.notMeasured.filter((sentence) => sentence !== OLD_NAME);
+  const mine = mineSnapshot ? compareMine(snapshot, mineSnapshot, result, { videos: mineVideos(mineSnapshot) }) : undefined;
+  const body = mine ? { ...result, mine } : result;
+  const json = `${JSON.stringify(body, null, 2)}\n`;
   const path = writeBreakdown(snapshot.channel.id, json);
   emitErr(`Breakdown: ${path}\n`);
-  emitOut(input.json ? json : `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}`);
+  emitOut(input.json ? json : `${renderBreakdownParts(result)}${renderNextVideoIdeas(nextVideoIdeas, result)}${mine ? renderMine(mine) : ""}`);
   return { status: 0, stdout: out.join(""), stderr: err.join("") };
 }
 
