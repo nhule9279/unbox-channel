@@ -25,8 +25,9 @@ import { ratioShown } from "./stats.ts";
 import type { ChannelSnapshot, TranscriptSegment, Video } from "./types.ts";
 
 /**
- * The `video` command: one video's hook, structure and pace.
- * A transcript the user already gave is not fetched. A fetch uses the existing reader and stops when YouTube refuses.
+ * The `video` command: one video's hook, structure and pace, then visual style from public preview frames.
+ * A transcript the user already gave is not fetched for the transcript. The public storyboard is still read when the command has a video id, unless --confirm stopped the run, the transcript walk refused, or imageFetcher is null.
+ * A fetch uses the existing reader and stops when YouTube refuses.
  */
 
 export interface VideoRunInput {
@@ -53,8 +54,9 @@ export interface VideoRunInput {
   /** Preview-frame labels the caller already decided. The CLI does not take a flag for them. */
   visualLabels?: VisualLabelInput[];
   /**
-   * Sheet bytes. Passed: use it, including when the transcript is local.
-   * Null: do not read frames. Omitted: read frames only after a transcript fetch that found a storyboard.
+   * Sheet bytes. Passed: use it.
+   * Null: do not read frames. Omitted: still read the public storyboard when the command has a video id, unless --confirm stopped the run or the transcript walk refused.
+   * A transcript the user already gave is not fetched for the transcript.
    */
   imageFetcher?: ImageFetcher | null;
   write?: (text: string) => void;
@@ -302,6 +304,7 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
   }
 
   let supplied: { transcript: string; segments?: TranscriptSegment[] } | undefined;
+  let transcriptStatus: string | undefined;
   let source = "";
   if (input.transcriptPath !== undefined) {
     const loaded = readUserFile(input.transcriptPath);
@@ -365,12 +368,14 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     }
     const read = fromRead(got);
     if (!read.ok) {
-      const report = statusReport(read.status, read.refused);
-      emitOut(input.json ? `${JSON.stringify({ quotes: [], notMeasured: [report.stdout.trim()] }, null, 2)}\n` : report.stdout);
-      emitErr(report.stderr);
-      return finish(0);
-    }
-    supplied = read;
+      if (read.refused !== undefined) {
+        const report = statusReport(read.status, read.refused);
+        emitOut(input.json ? `${JSON.stringify({ quotes: [], notMeasured: [report.stdout.trim()] }, null, 2)}\n` : report.stdout);
+        emitErr(report.stderr);
+        return finish(0);
+      }
+      transcriptStatus = read.status;
+    } else supplied = read;
   }
 
   const transcript = supplied?.transcript ?? "";
@@ -400,6 +405,17 @@ export async function runVideoCommand(input: VideoRunInput): Promise<VideoRun> {
     pageRead,
     watched,
   });
+  if (transcriptStatus !== undefined) {
+    const report = statusReport(transcriptStatus);
+    emitErr(report.stderr);
+    const sentence = report.stdout.trim();
+    if (channelId !== undefined && videoId !== undefined && Object.keys(visual.numbers).length > 0) {
+      const path = writeNumbers(channelId, videoId, title, visual.numbers);
+      emitErr(`Video teardown: ${path}\n`);
+    }
+    emitOut(input.json ? `${JSON.stringify({ quotes: [], notMeasured: [sentence], visual }, null, 2)}\n` : `${report.stdout}${renderVisualMarkdown(visual)}`);
+    return finish(0);
+  }
   const numbers = { ...videoTeardownNumbers(result), ...visual.numbers };
   if (channelId !== undefined && videoId !== undefined && Object.keys(numbers).length > 0) {
     const path = writeNumbers(channelId, videoId, title, numbers);

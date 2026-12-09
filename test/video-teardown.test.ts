@@ -613,6 +613,7 @@ test("the command measures a short user file, skips a short fetch, and keeps sav
       ref: "fict0000002",
       confirm: false,
       json: false,
+      imageFetcher: null,
       readTranscript: async () => ({ kind: "segments", segments: [{ startSeconds: 0, text: "too short to count" }] }),
     });
     assert.match(shortFetch.stdout, /Not measured: no narration\./);

@@ -902,3 +902,112 @@ test("confirm does not read frames, and a refusal does not start the frame read"
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test("a video with no captions still reads its storyboard once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-nocaptions-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(8);
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const result = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      snapshot: {
+        channel: { id: CHANNEL, title: "Fictional Bench" },
+        source: "file",
+        fetchedAt: "2026-06-01T00:00:00.000Z",
+        videos: [datedVideo(8, undefined)],
+      },
+      now: Date.parse("2026-06-01T00:00:00.000Z"),
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(8);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, [`https://www.youtube.com/watch?v=${id}`]);
+    assert.equal(sheets.length, 1);
+    assert.match(result.stdout, /^Not measured: no captions\./);
+    assert.match(result.stdout, /## Visual style/);
+    assert.match(result.stderr, /Read preview frames 1 of 1/);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a video with no narration still reads its storyboard once", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-nonarration-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(9);
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const result = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      readTranscript: async () => ({ kind: "segments", segments: [{ startSeconds: 0, text: "too short to count" }] }),
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(9);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, [`https://www.youtube.com/watch?v=${id}`]);
+    assert.equal(sheets.length, 1);
+    assert.match(result.stdout, /^Not measured: no narration\./);
+    assert.equal(result.stdout.includes("too short"), false);
+    assert.match(result.stdout, /## Visual style/);
+    assert.match(result.stderr, /Read preview frames 1 of 1/);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a refusal still does not start the frame read", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-visual-refuse-"));
+  const previous = process.env.UNBOX_CACHE_DIR;
+  process.env.UNBOX_CACHE_DIR = dir;
+  try {
+    const id = idOf(10);
+    const pages: string[] = [];
+    const sheets: string[] = [];
+    const result = await runVideoCommand({
+      ref: id,
+      confirm: false,
+      readTranscript: async () => ({ kind: "refused", message: "YouTube answered HTTP 429." }),
+      fetcher: async (url) => {
+        pages.push(url);
+        return { ok: true, status: 200, text: async () => watchHtml(id, specFor(id, 5000, 4, 2, 2)) };
+      },
+      imageFetcher: async (url) => {
+        sheets.push(url);
+        return sheet(10);
+      },
+    });
+    assert.equal(result.status, 0, result.stderr);
+    assert.deepEqual(pages, []);
+    assert.deepEqual(sheets, []);
+    assert.match(result.stdout, /Not measured: could not fetch\./);
+    assert.equal(result.stdout.includes("## Visual style"), false);
+    assert.doesNotMatch(result.stderr, /Read preview frames/);
+  } finally {
+    if (previous === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previous;
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
