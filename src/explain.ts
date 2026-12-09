@@ -1,7 +1,7 @@
 import { BREAKDOWN, BREAKDOWN_LINES, CADENCE, CHANNELS, INFLECTION as I, LENGTH as L, OUTPERFORMER, QUOTE_CAP, REPORT, SHORTS_MAX_SECONDS, THUMBNAILS as TH, TITLE_CHECK, TITLE_FRAMES as TF, TOPICS, TOP_VS_REST as T, USUAL_LEVEL as U, VIDEO_TEARDOWN, VISUAL_STYLE } from "./config.ts";
 
 /** Signals `explain` prints, in this order. Every one has an entry below. */
-export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas"] as const;
+export const SIGNALS = ["usual-level", "top-vs-rest", "length", "cadence", "inflection", "report", "topic-groups", "title-forms", "thumbnails", "several-channels", "breakdown-selection", "breakdown", "video-teardown", "diff", "visual-style", "next-video-ideas", "mine"] as const;
 
 export type SignalId = (typeof SIGNALS)[number];
 
@@ -146,6 +146,14 @@ export const EXPLAIN: Record<SignalId, string> = {
     `The minimum is the one in section 9. One reported topic or title trait is enough. When no topic, title angle or marked hook remains, one keep line at recurrence medium or high can be the idea, and a second keep line does not fill another slot. Recurrence medium is ${BREAKDOWN_LINES.recurrenceMedium}, the same unrounded cut the breakdown uses. A stored level that disagrees with seen and of is not used. Below that minimum the line is: No idea with enough evidence. The marks stay provisional until calibration (#17).`,
     "The sentence is judgment. The function does not write it and does not call a model. A sentence that fails the check is left off. The evidence stays. The command passes no sentence.",
     "A usual-level figure carries Unbox estimate · not YouTube data. A video count does not. No new threshold is added.",
+  ].join("\n"),
+  mine: [
+    "Your channel next to the reference. Correlation, not cause. The breakdown command compares one snapshot the caller already has with the one reference that breakdown already prints.",
+    `Below 5 long-form videos the section is one sentence and has no verdict. A long-form video has a known length over ${SHORTS_MAX_SECONDS} seconds. A Short, and a video with no known length, are named and left out of that count.`,
+    "Length and the median upload gap use the closed interval from the 25th percentile to the 75th percentile of the reference. Inside that interval the verdict is inside the reference range. The JSON keeps the unrounded ends. A printed clock or day count is rounded.",
+    `A title frame uses the change-line floor of ${TF.changeLineMinShare}. A script skeleton and a shown title-you line use the keep floor of ${BREAKDOWN_LINES.recurrenceLow}. Another listed title trait uses the title-forms floor of ${TF.minSeen}.`,
+    "Not measured: late turn. No share is defined. Not measured: openings. An opening technique is judgment, and this comparison does not name one.",
+    "The function accepts segments and labels. The command does not fetch the user's transcripts and passes no labels. It does not fetch a live channel for this column. The function does not score and it does not predict views. No new threshold is added.",
   ].join("\n"),
 };
 

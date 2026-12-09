@@ -22,7 +22,7 @@ const HELP = `Unbox: Channel Teardown ${VERSION}
 Usage:
   unbox-channel channel <channel...> [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
   unbox-channel channel --from <snapshot.json> [--from <snapshot.json> ...] [--json] [--top <n>] [--lang en|vi] [--html <file>] [--thumbnail-labels <file.json>]
-  unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json]
+  unbox-channel breakdown --from <snapshot.json> [--drop <n>] [--add <video>] [--more <n>] [--confirm] [--json] [--mine <snapshot.json>]
   unbox-channel video [<id or watch URL>] [--transcript <file|->] [--from <snapshot.json>] [--beats <file.json>] [--confirm] [--json]
   unbox-channel diff --title "..." [--against <breakdown.json>] [--json]
   unbox-channel share [--from <report.json>] [--angle "<one line>"] [--show-name] [--out <card.png>]
@@ -45,7 +45,7 @@ share makes a 1200×630 card (PNG) and a text version about what you learned, fr
 (or --from). The reference channel's name is hidden unless --show-name. The card shows no views,
 ratios or labels about the reference channel. Nothing is uploaded.
 
-breakdown prints the videos for a channel breakdown, then reads those videos' transcripts and prints what to keep, what to change to stand apart, what not to copy, and next video ideas. After the transcript walk, it reads those videos' public storyboard preview frames, unless that walk stopped on a refusal. It is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm prints the list and exits before the transcript read. --json prints the breakdown JSON, and the list goes to stderr. The JSON file is written under this machine's cache, and its path is printed. The file contains no transcript and no image.
+breakdown prints the videos for a channel breakdown, then reads those videos' transcripts and prints what to keep, what to change to stand apart, what not to copy, and next video ideas. After the transcript walk, it reads those videos' public storyboard preview frames, unless that walk stopped on a refusal. It is not the default command. Give one snapshot with --from. A channel argument is not accepted. --drop removes that position in the printed list (positions start at 1). Repeated --drop refers to the list before those drops. --add takes an 11-character video id or a watch URL and appends it. --more <n> adds that many videos: the next most viewed in the last 12 months, then the next newest. --confirm prints the list and exits before the transcript read. --json prints the breakdown JSON, and the list goes to stderr. The JSON file is written under this machine's cache, and its path is printed. The file contains no transcript and no image. --mine <snapshot.json> adds that channel as a column next to this reference. It takes one snapshot file and does not fetch a live channel.
 
 When the snapshot was not read with an API key and some long-form videos have no exact date, breakdown names those public video pages, reads them, and then prints the list. If YouTube refuses, it stops and does not retry.
 
@@ -72,6 +72,7 @@ function parseFailure(err: unknown): string {
   if (message.includes("--add") && message.includes("argument missing")) return "--add needs an 11-character video id or a watch URL.\n";
   if (message.includes("--title") && message.includes("argument missing")) return "--title needs a title.\n";
   if (message.includes("--against") && message.includes("argument missing")) return "--against needs a breakdown JSON file.\n";
+  if (message.includes("--mine") && message.includes("argument missing")) return "--mine needs a snapshot JSON file.\n";
   return `Could not read the command. ${message}\n`;
 }
 
@@ -97,6 +98,7 @@ function parseArgv(argv: string[]) {
       beats: { type: "string" },
       title: { type: "string", multiple: true },
       against: { type: "string", multiple: true },
+      mine: { type: "string", multiple: true },
       version: { type: "boolean", default: false },
       help: { type: "boolean", short: "h", default: false },
     },
@@ -117,6 +119,10 @@ async function main(argv: string[]): Promise<number> {
     return 0;
   }
   const [command, input] = positionals;
+  if ((values.mine?.length ?? 0) > 0 && command !== "breakdown") {
+    process.stderr.write("--mine belongs to the breakdown command.\n");
+    return 2;
+  }
   if (command === "mcp" && !values.help) {
     await startMcpServer();
     return -1;
@@ -145,7 +151,11 @@ async function main(argv: string[]): Promise<number> {
   }
   if (command === "breakdown") {
     if (values.top !== undefined || values.lang !== undefined || values.html !== undefined || values.angle !== undefined || values["show-name"] || values.out !== undefined || values["thumbnail-labels"] !== undefined) {
-      process.stderr.write("breakdown takes --from, --drop, --add, --more, --confirm and --json.\n");
+      process.stderr.write("breakdown takes --from, --drop, --add, --more, --confirm, --json and --mine.\n");
+      return 2;
+    }
+    if ((values.mine?.length ?? 0) > 1) {
+      process.stderr.write("breakdown takes one --mine.\n");
       return 2;
     }
     const run = await runBreakdownCommand({
@@ -154,6 +164,7 @@ async function main(argv: string[]): Promise<number> {
       drop: values.drop ?? [],
       add: values.add ?? [],
       ...(values.more !== undefined ? { more: values.more } : {}),
+      ...(values.mine?.[0] !== undefined ? { mine: values.mine[0] } : {}),
       confirm: values.confirm,
       json: values.json,
       write: (text) => {

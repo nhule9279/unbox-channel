@@ -1019,5 +1019,5 @@ test("the command allows --json, pauses on --confirm, and reads a fictional snap
 
   const rejected = cli(["breakdown", "--from", file, "--top", "3"]);
   assert.equal(rejected.status, 2);
-  assert.match(rejected.stderr, /breakdown takes --from, --drop, --add, --more, --confirm and --json/);
+  assert.match(rejected.stderr, /breakdown takes --from, --drop, --add, --more, --confirm, --json and --mine/);
 });
