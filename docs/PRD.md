@@ -305,7 +305,7 @@ From the public thumbnails, code measures for each video: thumbnail family (perc
 | Claude Code plugin | Marketplace manifest that installs the skills and the MCP server. On main, the server is started with `npx -y github:udify-hq/unbox-channel mcp`. 0.3.0 includes the `mcp` command. This release leaves that start line unchanged and does not pin `unbox-channel@0.3.0`. |
 | Library | `import` from `unbox-channel` |
 
-Output: Markdown, JSON, self-contained HTML, and the chat summary (R8) for agents. The chat summary is in 0.3.0. It is in 0.3.0. In 0.3.0, the breakdown's HTML report opens by itself at the end of a run (`--no-open` to skip; `--json` writes the file and does not open). `channel` does not open a browser. On `channel`, that HTML file holds English and Vietnamese (no script); `--lang` only chooses which block is checked. In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Published to npm and the MCP Registry after calibration.
+Output: Markdown, JSON, self-contained HTML, and the chat summary (R8) for agents. The chat summary is in 0.3.0. It is in 0.3.0. In 0.3.0, the breakdown's HTML report opens by itself at the end of a run (`--no-open` to skip; `--json` writes the file and does not open). `channel` does not open a browser. On `channel`, that HTML file holds English and Vietnamese (no script); `--lang` only chooses which block is checked. In an agent, the plugin or MCP server is installed once and every later report takes one sentence. Release 0.3.0 is on npm and listed on the MCP Registry (`io.github.udify-hq/unbox-channel`); calibration (#17) is still open.
 
 ## 7. Videos that did well
 
