@@ -4,7 +4,7 @@
 - PRD: [G8](../../docs/PRD.md), [R2](../../docs/PRD.md) step 2 as amended (print the list, then start; `--confirm` restores the pause; `--drop` / `--add` rerun on the local cache), [R8 "Run"](../../docs/PRD.md) and the "One command, on the breakdown today" paragraph, the [Surfaces](../../docs/PRD.md) table, section 11 (one spaced read, stop at the first refusal, no retry), section 13 (starting without confirmation), section 14 item 12. The chat-summary sentences in R8 and section 14 item 24 are the text an agent returns. This spec does not rewrite that summary.
 - Already on `main` at `772ba54`, and not redefined here: the R1 teardown, breakdown selection, transcript and preview-frame walks, keep / change / what not to copy, next video ideas, the HTML report, the chat summary, and the MCP tools. `docs/PRD.md` and [ROADMAP.md](../../ROADMAP.md) already say this command is in 0.3.0, since #119. This spec records that requirement. It does not add a second command.
 - Not this spec: the `watch` command (#30), a browser extension, a new cache kind, a version bump, npm publish settings, `server.json`, the plugin start line, a live YouTube run, and any edit under `docs/`.
-- Status: waiting for the maintainer. Approval is in the maintainer's chat with the Grok bot, naming the exact head commit SHA of the pull request that adds this file. No approval comment is posted under the maintainer's GitHub account. No code until then. An earlier spec pull request (#118) was closed unmerged. Its twelve options are not repeated here. Where the PRD now states the behavior, this file copies that. Where the issue and the PRD still name different text, that is an open question below.
+- Status: approved by the maintainer on 2026-12-10, naming head `8ee6d56` of the spec pull request (squash-merged to `main` as `b1da5a3`). The three questions below are decided. An earlier spec pull request (#118) was closed unmerged. Its twelve options are not repeated here. Where the PRD states the behavior, this file copies that.
 
 ## What this is
 
@@ -28,7 +28,7 @@ The PRD's paragraph "One command, on the breakdown today" is the behavior this s
 - The opener passes the saved path as one argument and does not build a shell command. On win32 the argument list is `cmd.exe`, `/c`, `start`, an empty title, then the path, with the shell off. Tests inject the opener and do not open a window.
 - A refusal before any snapshot exists prints `YouTube stopped answering (<message>). Nothing was retried.` and exits 2. Nothing is retried.
 
-The issue's "within seconds" and the Run paragraph's "within about a minute" are the estimates the PRD says are checked on the first live run. That run is the maintainer's, on their machine. This spec does not run it, and it does not add a deadline. See open question 2.
+The issue's "within seconds" and the Run paragraph's "within about a minute" are the estimates the PRD says are checked on the first live run. That run is the maintainer's, on their machine. This spec does not run it. The maintainer decided on 2026-12-10 that there is no time limit: no clock, no timeout, and no assertion of a number of seconds in tests.
 
 ## What an agent returns
 
@@ -36,7 +36,7 @@ The issue's done-when says the MCP tool and the skill return the three main line
 
 The PRD, in G8, R8, and section 14 item 12, says something else for 0.3.0: `break_down_channel` returns the chat summary, writes the HTML file and the share-card PNG, sends the two progress lines as progress notifications, and does not open a browser. The skill `channel-breakdown` returns that summary unchanged. When there is no idea, the summary text starts with `No idea with enough evidence`. That sentence stays. Breakdown quotes stay empty until a caller attaches one. This spec does not attach one, and it does not change `src/explain.ts`.
 
-Which of those two return texts #32 still requires is open question 1. Until that is answered, a later change does not replace the summary and does not rewrite the empty-ideas sentence.
+The maintainer decided on 2026-12-10 to keep the PRD and 0.3.0 return. A later change does not replace the summary with the three main lines and a path, and it does not rewrite the empty-ideas sentence.
 
 ## What this must not produce
 
@@ -54,15 +54,15 @@ Which of those two return texts #32 still requires is open question 1. Until tha
 
 ## Open questions
 
-These are not decided here.
+Decided by the maintainer on 2026-12-10, in chat, on the spec at `8ee6d56` (squash-merged to `main` as `b1da5a3`).
 
-1. **What the tool and the skill return.** The issue says the three main lines and the report path. The PRD says the chat summary, the HTML file, and the share-card PNG, with no browser. The empty-ideas sentence in that summary is `No idea with enough evidence`. This spec does not pick one.
-2. **Whether "within seconds" or "within about a minute" is a tested limit.** The issue says within seconds. The Run paragraph says within about a minute and that both figures are estimates for the first live run. The on-main paragraph says there is no clock and no timeout, and the Markdown prints as soon as the snapshot exists. Neither document gives a number of seconds. This spec does not add one.
-3. **Whether any product code still changes after this spec is approved.** The PRD says the one-command behavior is on `main` since #119 and that the summary is in 0.3.0. The issue is still open. This spec does not decide that the issue is already done.
+1. **What the tool and the skill return.** Keep the PRD and 0.3.0 return. `break_down_channel` returns the chat summary, writes the HTML file and the share-card PNG, and does not open a browser. The skill returns that summary unchanged. Do not switch to the issue's three main lines and a path. The empty-ideas sentence stays `No idea with enough evidence`.
+2. **Whether "within seconds" or "within about a minute" is a tested limit.** No time limit. No clock, no timeout, and no assertion of a number of seconds in tests. The Markdown prints as soon as the snapshot exists.
+3. **Whether any product code still changes after this spec is approved.** Write the plan's tests first (`test/one-command.test.ts`, fictional snapshots, an injected opener, no YouTube). Change product code only where a test fails. If those tests pass, no file under `src/` changes.
 
 ## Files
 
-A later implementation touches a file only when a test in the plan fails, or when an open question is answered as a change. It does not edit `src/explain.ts` or `src/config.ts`.
+A later implementation touches a file only when a test in the plan fails. It does not edit `src/explain.ts` or `src/config.ts`.
 
 | File | Role |
 | --- | --- |
@@ -70,9 +70,9 @@ A later implementation touches a file only when a test in the plan fails, or whe
 | `src/checks.ts` | Node, Chrome, key, and the YouTube sentence for `setup` |
 | `src/breakdown-run.ts` | Order of one run, progress, `--confirm`, `--drop`, `--add`, refusal |
 | `src/open-report.ts` | Opens the saved path as one argument |
-| `src/mcp.ts` | `break_down_channel`. Open question 1 is the only reason to change what it returns |
-| `skills/channel-breakdown/SKILL.md` | Returns the tool result unchanged. Same open question |
-| `src/report/build.ts`, `src/report/html.ts`, `src/report/save.ts`, `src/report/chat.ts` | Report code. The open and the summary already use them. This spec does not edit them. They are named because two issues must not change them at once, and because open question 1 would touch the summary only if the maintainer says the tool text changes |
+| `src/mcp.ts` | `break_down_channel` returns the chat summary, writes the HTML file and the share-card PNG, and does not open a browser |
+| `skills/channel-breakdown/SKILL.md` | Returns that summary unchanged |
+| `src/report/build.ts`, `src/report/html.ts`, `src/report/save.ts`, `src/report/chat.ts` | Report code. The open and the summary already use them. This spec does not edit them. They are named because two issues must not change them at once |
 | `src/signals/breakdown.ts` | Breakdown quotes stay `[]`. Not edited |
 | `test/one-command.test.ts` | The tests in the plan |
 

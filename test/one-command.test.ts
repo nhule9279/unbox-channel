@@ -219,8 +219,13 @@ test("channel does not open, confirm writes nothing, no-open and json follow the
     assert.equal(json.status, 0, json.stderr);
     assert.equal(opened.length, 0);
     assert.match(json.stderr, /Report: /);
-    const parsed = JSON.parse(json.stdout) as { keep: { text: string }[] };
+    const parsed = JSON.parse(json.stdout) as {
+      keep: { text: string; quotes: unknown[] }[];
+      change: { quotes: unknown[] }[];
+      notToCopy: { quotes: unknown[] }[];
+    };
     assert.match(parsed.keep[0]!.text, /seen in 2 of 2/);
+    for (const line of [...parsed.keep, ...parsed.change, ...parsed.notToCopy]) assert.deepEqual(line.quotes, []);
     assert.doesNotMatch(json.stdout, /Report: /);
   });
 });
@@ -516,6 +521,72 @@ test("break_down_channel returns the chat summary and the card and does not open
       await client.close();
     }
   });
+});
+
+test("a live ref and --from together reads nothing", async () => {
+  await withCache(async (dir) => {
+    const file = join(dir, "channel.json");
+    writeFileSync(file, JSON.stringify(snapshot()));
+    let fetches = 0;
+    const run = await runCli(["breakdown", "--from", file, "@FictionalBench"], {
+      ...silent,
+      fetcher: async () => {
+        fetches += 1;
+        throw new Error("should not fetch");
+      },
+      probeChrome: async () => "found",
+    });
+    assert.equal(run.status, 2);
+    assert.match(run.stderr, /Give a channel, or --from <snapshot\.json>, not both\. Nothing was read\./);
+    assert.equal(run.stdout, "");
+    assert.equal(fetches, 0);
+  });
+});
+
+test("a second breakdown reuses the transcript cache, including after --drop", async () => {
+  await withCache(async (dir) => {
+    const file = join(dir, "channel.json");
+    writeFileSync(file, JSON.stringify(snapshot()));
+    const cached = (n: number) =>
+      JSON.stringify({
+        version: 1,
+        readAt: "2026-06-01T00:00:00.000Z",
+        source: "captions",
+        segments: [{ text: words(idOf(n)), startSeconds: 0 }],
+      });
+    cachePut("transcripts", idOf(1), cached(1));
+    cachePut("transcripts", idOf(2), cached(2));
+    const calls: string[] = [];
+    const base = {
+      ...silent,
+      now: NOW,
+      apiKey: "",
+      probeChrome: async () => "found" as const,
+      imageFetcher: null,
+      fetchTranscript: async (item: Video) => {
+        calls.push(item.id);
+        return { kind: "status" as const, status: "no captions" as const };
+      },
+    };
+    const first = await runCli(["breakdown", "--from", file, "--no-open"], base);
+    assert.equal(first.status, 0, first.stderr);
+    assert.deepEqual(calls, []);
+    assert.match(first.stderr, /Read transcript 1 of 2\. About 0 transcript reads left\./);
+    assert.match(first.stderr, /Read transcript 2 of 2\. About 0 transcript reads left\./);
+
+    const dropped = await runCli(["breakdown", "--from", file, "--drop", "1", "--no-open"], base);
+    assert.equal(dropped.status, 0, dropped.stderr);
+    assert.deepEqual(calls, []);
+    assert.match(dropped.stderr, /Read transcript 1 of 1\. About 0 transcript reads left\./);
+    const selected = dropped.stdout.slice(dropped.stdout.indexOf("Selected for a breakdown"));
+    assert.equal(selected.includes(idOf(1)), false);
+    assert.match(selected, new RegExp(idOf(2)));
+  });
+});
+
+test("the channel-breakdown skill returns the chat summary unchanged", () => {
+  const skill = readFileSync(new URL("../skills/channel-breakdown/SKILL.md", import.meta.url), "utf8");
+  assert.match(skill, /When someone asks for a breakdown, call `break_down_channel`\. Return the tool's summary unchanged\./);
 });
 
 test("the package version is 0.3.0", () => {
