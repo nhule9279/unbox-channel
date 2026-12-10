@@ -10,8 +10,10 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
+import { InMemoryTransport } from "@modelcontextprotocol/sdk/inMemory.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
 import { CHANNELS } from "../src/config.ts";
+import { createMcpServer } from "../src/mcp.ts";
 import { THUMBNAIL_LABELS } from "../src/signals/thumbnails.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
@@ -289,5 +291,167 @@ test("teardown_video and check_differentiation return the same JSON as the CLI",
     assert.match(help.stdout, /check_differentiation/);
   } finally {
     await client.close();
+  }
+});
+
+test("an in-process client gets the same text as the CLI, and break_down_channel returns the chat summary", async () => {
+  const dir = mkdtempSync(join(tmpdir(), "unbox-mcp-memory-"));
+  const serverCache = mkdtempSync(join(dir, "server-"));
+  const cliCacheDir = mkdtempSync(join(dir, "cli-"));
+  const block = join(dir, "block-live.mjs");
+  writeFileSync(block, "globalThis.fetch = async () => { throw new Error('live fetch blocked in test'); };\n");
+  const base: Record<string, string> = {};
+  for (const [key, value] of Object.entries(process.env)) if (value !== undefined) base[key] = value;
+  delete base.YOUTUBE_API_KEY;
+  base.NODE_OPTIONS = `${process.env.NODE_OPTIONS ?? ""} --import ${block}`.trim();
+  const previousCache = process.env.UNBOX_CACHE_DIR;
+  const previousFetch = globalThis.fetch;
+  process.env.UNBOX_CACHE_DIR = serverCache;
+  delete process.env.YOUTUBE_API_KEY;
+  globalThis.fetch = async () => {
+    throw new Error("live fetch blocked in test");
+  };
+  const localCli = (args: string[], cacheDir: string) =>
+    spawnSync(process.execPath, [join(root, "src", "cli.ts"), ...args], {
+      encoding: "utf8",
+      env: { ...base, UNBOX_CACHE_DIR: cacheDir },
+      cwd: root,
+    });
+  const withoutCache = (text: string, cacheDir: string) => text.split(cacheDir).join("<cache>");
+
+  const channelId = "UCfictionalMcpMemory001";
+  const title = "Fictional In-Process Bench";
+  const videoId = "fict0000001";
+  const words = Array.from({ length: 20 }, (_, index) => `fictw${index}`).join(" ");
+  const file = join(dir, "channel.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      channel: { id: channelId, title },
+      source: "file",
+      fetchedAt: "2026-06-01T00:00:00.000Z",
+      videos: [
+        {
+          id: videoId,
+          title: "How you fix a lantern 1",
+          durationSeconds: 600,
+          views: 9_000,
+          publishedAt: "2026-04-22T00:00:00.000Z",
+          transcript: words,
+        },
+        {
+          id: "fict0000002",
+          title: "How you fix a lantern 2",
+          durationSeconds: 600,
+          views: 1_000,
+          publishedAt: "2026-04-21T00:00:00.000Z",
+          transcript: words,
+        },
+      ],
+    }),
+  );
+  const transcript = join(dir, "tape.srt");
+  writeFileSync(transcript, `1\n00:00:00,000 --> 00:00:10,000\n${words}\n`);
+  const beats = join(dir, "beats.json");
+  writeFileSync(beats, JSON.stringify([{ name: "opening", text: words, startWord: 0, startSeconds: 0 }]));
+  const names = join(dir, "names.json");
+  writeFileSync(names, JSON.stringify({ lantern: "Lamp note" }));
+  const breakdown = join(dir, "breakdown.json");
+  writeFileSync(
+    breakdown,
+    JSON.stringify({
+      channelId: "UCfictionalDraftBench000",
+      longFormTitles: [
+        { videoId: "fict0000001", title: "Fixing a dead power bank" },
+        { videoId: "fict0000002", title: "Making a test lead set" },
+      ],
+    }),
+  );
+
+  const [clientTransport, serverTransport] = InMemoryTransport.createLinkedPair();
+  const server = createMcpServer();
+  const client = new Client({ name: "unbox-mcp-memory-test", version: "0" });
+  await Promise.all([client.connect(clientTransport), server.connect(serverTransport)]);
+  try {
+    const listed = await client.listTools();
+    assert.deepEqual(
+      listed.tools.map((tool) => tool.name).sort(),
+      ["break_down_channel", "check_differentiation", "explain_signal", "teardown_channel", "teardown_video"],
+    );
+    for (const tool of listed.tools) assert.equal(tool.annotations?.readOnlyHint, true);
+
+    const progress: string[] = [];
+    const broken = await client.callTool({ name: "break_down_channel", arguments: { from: file } }, undefined, {
+      onprogress: (note) => {
+        if (note.message) progress.push(note.message);
+      },
+    });
+    const brokenCli = localCli(["breakdown", "--from", file, "--format", "chat", "--no-open"], cliCacheDir);
+    assert.equal(brokenCli.status, 0, brokenCli.stderr);
+    const brokenText = toolText(broken);
+    assert.equal(brokenText.isError, false);
+    assert.equal(withoutCache(brokenText.text, serverCache), withoutCache(brokenCli.stdout, cliCacheDir));
+    assert.ok(brokenText.text.startsWith(`Unbox channel breakdown · ${title} · `));
+    assert.match(brokenText.text, /^Report: /m);
+    assert.match(brokenText.text, /^Card: /m);
+    assert.doesNotMatch(brokenText.text, /"keep":/);
+    assert.ok("content" in broken && Array.isArray(broken.content));
+    const image = broken.content.find((block) => block.type === "image");
+    assert.ok(image && image.type === "image" && image.mimeType === "image/png");
+    const png = Buffer.from(image.data, "base64");
+    assert.equal(png[0], 0x89);
+    assert.equal(png.subarray(1, 4).toString(), "PNG");
+    const reportPath = brokenText.text.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
+    const cardPath = brokenText.text.split("\n").find((row) => row.startsWith("Card: "))?.slice("Card: ".length);
+    assert.ok(reportPath && existsSync(reportPath));
+    assert.ok(cardPath && existsSync(cardPath));
+    assert.ok(progress.some((message) => /Read transcript \d+ of \d+\. About \d+ transcript reads left\./.test(message)));
+    assert.ok(progress.some((message) => /Read preview frames \d+ of \d+/.test(message)));
+
+    const channel = toolText(
+      await client.callTool({ name: "teardown_channel", arguments: { from: [file], commentThemeNames: { lantern: "Lamp note" } } }),
+    );
+    const channelCli = localCli(["channel", "--from", file, "--comment-theme-names", names, "--json"], cliCacheDir);
+    assert.equal(channelCli.status, 0, channelCli.stderr);
+    assert.equal(channel.isError, false);
+    assert.equal(channel.text, channelCli.stdout);
+    assert.equal(JSON.parse(channel.text).channel.title, title);
+    assert.doesNotMatch(channel.text, /Report: /);
+
+    const explained = toolText(await client.callTool({ name: "explain_signal", arguments: { signal: "cadence" } }));
+    const explainedCli = localCli(["explain", "cadence"], cliCacheDir);
+    assert.equal(explainedCli.status, 0, explainedCli.stderr);
+    assert.equal(explained.isError, false);
+    assert.equal(explained.text, explainedCli.stdout);
+
+    const video = toolText(
+      await client.callTool({
+        name: "teardown_video",
+        arguments: { video: videoId, transcript, from: file, beats, confirm: true },
+      }),
+    );
+    const videoCli = localCli(["video", videoId, "--transcript", transcript, "--from", file, "--beats", beats, "--confirm", "--json"], cliCacheDir);
+    assert.equal(videoCli.status, 0, videoCli.stderr);
+    assert.equal(video.isError, false);
+    assert.equal(video.text, videoCli.stdout);
+
+    const draft = "Notes on garden wax";
+    const diff = toolText(await client.callTool({ name: "check_differentiation", arguments: { title: [draft], against: [breakdown] } }));
+    const diffCli = localCli(["diff", "--title", draft, "--against", breakdown, "--json"], cliCacheDir);
+    assert.equal(diffCli.status, 0, diffCli.stderr);
+    assert.equal(diff.isError, false);
+    assert.equal(diff.text, diffCli.stdout);
+
+    const both = toolText(await client.callTool({ name: "break_down_channel", arguments: { channel: "@FictionalBench", from: file } }));
+    const bothCli = localCli(["breakdown", "--from", file, "@FictionalBench"], cliCacheDir);
+    assert.equal(bothCli.status, 2);
+    assert.equal(bothCli.stdout, "");
+    assert.equal(both.isError, true);
+    assert.equal(both.text, bothCli.stderr);
+  } finally {
+    await client.close();
+    globalThis.fetch = previousFetch;
+    if (previousCache === undefined) delete process.env.UNBOX_CACHE_DIR;
+    else process.env.UNBOX_CACHE_DIR = previousCache;
   }
 });
