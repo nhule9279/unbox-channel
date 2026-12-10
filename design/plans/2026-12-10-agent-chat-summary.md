@@ -2,7 +2,7 @@
 
 Spec: [design/specs/2026-12-10-agent-chat-summary.md](../specs/2026-12-10-agent-chat-summary.md). Issue: #41.
 
-No product code in the spec pull request. The summary on `main` at `ac13e6d` is the 0.3.0 text. An open question in the spec blocks any code that would pick an answer. `src/explain.ts` and `src/config.ts` stay as they are unless question 3 is answered as a recurrence change. `src/ingest/enrich.ts`, comment-theme code and `test/breakdown.test.ts` stay with #39. Breakdown quotes stay empty. The sentence `No idea with enough evidence` stays. npm settings stay. No live YouTube fetch.
+The maintainer answered the five questions on 2026-12-10. Decisions 1 and 2 change what ships: the README hero, and the transcripts-read figure. Decisions 3, 4 and 5 keep the 0.3.0 behaviour, and the tests lock that. `src/explain.ts` and `src/config.ts` stay as they are. `src/ingest/enrich.ts`, comment-theme code and `test/breakdown.test.ts` stay with #39. Breakdown quotes stay empty. The sentence `No idea with enough evidence` stays. npm settings stay. No live YouTube fetch.
 
 The tests below are written after the maintainer answers the open questions, and only for an answer that changes what `main` does. Each one is written first, on a fictional fixture built in the test, and watched fail before any edit.
 

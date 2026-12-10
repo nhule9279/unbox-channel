@@ -241,7 +241,7 @@ In 0.3.0, `--format chat` prints the fixed English chat summary on stdout when t
 **First screen (summary).**
 
 - A headline sentence chosen by code from fixed templates, built from the strongest measured result (for example "2 of the 3 videos furthest above this channel's usual level build something from parts"). Correlation wording only; the template list is in the R8 spec and tested.
-- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3. When R1 finds an inflection point, it leads the summary: where the usual level rose and stayed, and what changed in cadence, length, title forms and topic groups around it ("before: 9 of 20 videos …, after: 14 of 18"), as correlation, never cause, labelled "Unbox estimate · not YouTube data" like every figure relative to the usual level; otherwise "No clear inflection".
+- Up to four key figures (cadence, usual level, highest ratio, transcripts read), each from R1–R3. The transcripts-read figure's big text is "N of M" and its small text is "transcripts read for the breakdown". It does not carry "Unbox estimate · not YouTube data". When no transcript was read, that figure is the not-measured stand-in "transcripts read not measured". When R1 finds an inflection point, it leads the summary: where the usual level rose and stayed, and what changed in cadence, length, title forms and topic groups around it ("before: 9 of 20 videos …, after: 14 of 18"), as correlation, never cause, labelled "Unbox estimate · not YouTube data" like every figure relative to the usual level; otherwise "No clear inflection".
 - The upload timeline: views of each video against the channel's usual level, with videos at or above the outperformer ratio marked "(provisional)". The key figures and the timeline that rest on the usual level carry the label "Unbox estimate · not YouTube data".
 - Three columns: up to 3 **Keep** lines, up to 3 **Change** lines, each with "seen in N of M" and its recurrence level, and up to 3 **Do this next** actions. Actions are Unbox commands (check a draft title, tear down a named video, add channels, compare with your channel, unlock a "Not measured"), never a title, script or topic written for the user.
 
@@ -259,13 +259,13 @@ The card is an image Unbox draws itself from text and counts; it holds no YouTub
 
 **In an agent chat.** Inside an agent, the summary is an output of Unbox, not text the agent writes freely. The MCP tools return, and the CLI prints with `--format chat`, a fixed **chat summary**:
 - the headline;
-- up to 4 key figures;
+- up to 4 key figures, copied from the report, the fourth being transcripts read;
 - up to 3 next video ideas (R7) with their evidence;
-- up to 3 Keep and up to 3 What not to copy lines, each with "seen in N of M" and its level;
-- 1 Change line;
+- up to 3 Keep lines, each with "seen in N of M" and the recurrence already in the line, and up to 3 What not to copy lines, each with "seen in N of M" and the policy evidence level already stored on the line;
+- 1 Change line, with that same policy evidence level. No recurrence level is added to the Change line or to What not to copy;
 - the path or link to the full HTML report and to the share card;
 - 1 "Not measured" line;
-- 3–4 follow-ups, which are Unbox commands, as in "Do this next".
+- up to 4 follow-ups, which are Unbox commands, as in "Do this next", and fewer when fewer of those commands apply. The summary does not invent a command.
 
 The agent may write sentences around the summary. It never changes a number or adds one. The rules of the report apply unchanged: correlation wording, "Unbox estimate · not YouTube data", "(provisional)" marks and the share card rules. In 0.3.0, `break_down_channel` returns that summary. `teardown_channel` stays JSON. The summary starts with the one-channel header the HTML report already shows. When there is no idea, the text starts with `No idea with enough evidence`. The summary is English only, including when `--lang vi` is set. The table below is the format proposed before the chat-summary check:
 

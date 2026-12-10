@@ -8,6 +8,7 @@ import { topicGroups, topicLines, topicTraits, type TopicGroups } from "./signal
 import { titleForms, titleTraits, type TitleFormsResult } from "./signals/title-forms.ts";
 import { topVsRest, topVsRestLines, type TopVsRest } from "./signals/top-vs-rest.ts";
 import { notMeasuredUsualLevel, usualLevel, type RatioLine, type UsualLevel } from "./signals/usual-level.ts";
+import { usableFileTranscript } from "./ingest/transcripts.ts";
 import { median, ratioShown } from "./stats.ts";
 import type { ChannelSnapshot, Video } from "./types.ts";
 
@@ -64,6 +65,8 @@ export interface ChannelTeardown {
   commentThemes: CommentThemes;
   /** Where the usual level rose and stayed (src/signals/inflection.ts). */
   inflection: Inflection;
+  /** Readable transcripts already on the snapshot, and how many of those videos were part of the read. Absent when none were looked for. */
+  transcriptsRead?: { read: number; of: number };
   /** How many rows of each list are shown. */
   top: number;
   /** Parts that could not be measured, and what the reader could not get, in plain words. */
@@ -141,6 +144,8 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
   const point: Inflection =
     now !== undefined ? inflection(snapshot, now, traits) : { found: false, notMeasured: "no reference time was given, so video ages are unknown.", of: 0, otherRises: [], changes: [] };
   const medianDurationSeconds = median(long.map((v) => v.durationSeconds).filter((d): d is number => d !== undefined));
+  const looked = long.filter((v) => v.transcript !== undefined || v.transcriptSegments !== undefined || v.transcriptSource !== undefined || v.transcriptStatus !== undefined);
+  const transcriptsRead = looked.length === 0 ? undefined : { read: looked.filter((v) => usableFileTranscript(v) !== undefined).length, of: looked.length };
   return {
     channel: { id: snapshot.channel.id, title: snapshot.channel.title },
     source: snapshot.source,
@@ -162,6 +167,7 @@ export function teardownChannel(snapshot: ChannelSnapshot, opts: { top?: number;
     topVsRest: comparison,
     commentThemes: themes,
     inflection: point,
+    ...(transcriptsRead ? { transcriptsRead } : {}),
     top,
     limits: [...limits, ...usualLevelLimits(ratio, snapshot), ...(snapshot.notes ?? [])],
   };

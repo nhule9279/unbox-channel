@@ -6,9 +6,9 @@
 
 **Học từ các kênh hàng đầu mà không trở thành bản sao.**
 
-![Báo cáo Unbox mẫu cho một kênh hư cấu, Volt Bench Repairs: một câu kết luận, bốn con số chính, lượt xem từng video so với mức thường ngày của kênh với ba video nổi bật màu hồng đậm, và ba cột: Giữ lại, Thay đổi để khác biệt, Làm tiếp theo, mỗi dòng kèm "N trên 9" (ảnh bằng tiếng Anh)](../../.github/assets/report.png)
+![Bản mẫu phần tóm tắt Unbox trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/chat-summary.png)
 
-<sub>Bản mẫu báo cáo HTML, trên một kênh hư cấu.</sub>
+<sub>Bản mẫu phần tóm tắt trong chat, trên một kênh hư cấu.</sub>
 
 - **Điều lặp lại, và điều cần đổi.** Mỗi dòng nói nó được thấy bao nhiêu lần ("thấy ở 7 trên 10 video"), và điều bạn đổi để kênh của mình khác biệt.
 - **So với mức thường ngày của chính kênh đó.** Lượt xem so với mức thường ngày được gắn nhãn "Unbox estimate · not YouTube data". Từ 3.0× trở lên, nhãn là "outperformer (provisional)".
@@ -50,7 +50,7 @@ Cần Node 22 trở lên. Lệnh này đọc trang công khai và không cần k
 
 ## Dùng từ agent của bạn
 
-Trong bản 0.3.0, `unbox-channel mcp` có năm công cụ chỉ đọc: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` và `check_differentiation`. `break_down_channel` trả phần tóm tắt tiếng Anh cố định trong chat, và ghi báo cáo HTML cùng PNG thẻ chia sẻ mà không mở trình duyệt. Cùng phần tóm tắt đó là `--format chat` trên breakdown. `teardown_video` và `check_differentiation` trả cùng JSON với `video --json` và `diff --json`. Phần này có trong bản 0.3.0. Giới hạn nằm trong [tài liệu tham chiếu](../reference.md#agent-tools) (tiếng Anh).
+Trong bản 0.3.0, `unbox-channel mcp` có năm công cụ chỉ đọc: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` và `check_differentiation`. `break_down_channel` trả phần tóm tắt tiếng Anh cố định trong chat, và ghi báo cáo HTML cùng PNG thẻ chia sẻ mà không mở trình duyệt. Con số chính thứ tư của phần tóm tắt là transcript đã đọc (`N of M`, "transcripts read for the breakdown"), hoặc "transcripts read not measured" khi chưa đọc transcript nào. Cùng phần tóm tắt đó là `--format chat` trên breakdown. `teardown_video` và `check_differentiation` trả cùng JSON với `video --json` và `diff --json`. Phần này có trong bản 0.3.0. Giới hạn nằm trong [tài liệu tham chiếu](../reference.md#agent-tools) (tiếng Anh).
 
 Plugin Claude Code cài các skill và máy chủ:
 
@@ -61,9 +61,9 @@ Plugin Claude Code cài các skill và máy chủ:
 
 Plugin khởi động máy chủ bằng `npx -y github:udify-hq/unbox-channel mcp`. Lệnh đó cài nhánh mặc định, nơi có lệnh `mcp`. Bản 0.3.0 có lệnh `mcp`. Bản phát hành này giữ nguyên dòng khởi động đó và không ghim `unbox-channel@0.3.0`. Xem [ROADMAP.md](../../ROADMAP.md).
 
-![Bản mẫu phần tóm tắt Unbox trong khung chat Claude, trên một kênh hư cấu: câu kết luận, bốn con số chính, ý tưởng video tiếp theo, nên học và không được chép, mỗi dòng kèm "thấy ở N trên M"](../../.github/assets/chat-summary.png)
+![Báo cáo Unbox mẫu cho một kênh hư cấu, Volt Bench Repairs: một câu kết luận, bốn con số chính, lượt xem từng video so với mức thường ngày của kênh với ba video nổi bật màu hồng đậm, và ba cột: Giữ lại, Thay đổi để khác biệt, Làm tiếp theo, mỗi dòng kèm "N trên 9" (ảnh bằng tiếng Anh)](../../.github/assets/report.png)
 
-<sub>Bản mẫu phần tóm tắt trong chat, trên một kênh hư cấu.</sub>
+<sub>Bản mẫu báo cáo HTML, trên một kênh hư cấu.</sub>
 
 ## Dữ liệu của bạn
 
