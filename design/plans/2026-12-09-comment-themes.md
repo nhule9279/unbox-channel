@@ -1,6 +1,6 @@
 # Plan: viewer comment themes
 
-Spec: design/specs/2026-12-09-comment-themes.md, approved in the project chat on 9 Dec 2026. The spec file is PR #115 at `842a6ac`. It is not on this branch. Decisions are 1 A, 2 A, 3 A, 4 A, 5 A. Issue: #39.
+This plan described PR #115 (`842a6ac`), which closed without merging. The spec file it names is not under `design/specs/` on main. The spec waiting for the maintainer is [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md), and its plan is [design/plans/2026-12-10-comment-themes.md](2026-12-10-comment-themes.md). The steps below are the record of what the code on main already followed (decisions 1 A, 2 A, 3 A, 4 A, 5 A in that closed pull request). They are not an approval of the 2026-12-10 spec. Issue: #39.
 
 Each step is test first, on fictional comments built in memory. No comment text in a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. `TOP_VS_REST` gains no key. This call passes `minRest: 5` into the comparison that already exists.
 

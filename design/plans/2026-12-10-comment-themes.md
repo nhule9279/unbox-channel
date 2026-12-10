@@ -1,0 +1,13 @@
+# Plan: viewer comment themes
+
+Spec: [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md). Waiting for the maintainer. This plan is not implemented in the spec pull request. That pull request adds no `src/` code, no tests, and no package change.
+
+The code on main already prints the section. After the maintainer approves the spec by naming that pull request's head SHA, the next pull request locks the done-when with tests. It changes `src/` only where a test fails. Fictional comments are built in the test. No comment text goes into a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. No live YouTube read.
+
+Do not edit `src/mcp.ts`, the chat-summary formatter, `test/mcp.test.ts`, or `test/one-command.test.ts`. Issue #41 owns those files. Do not edit `src/explain.ts` or `src/config.ts` unless a test below fails for a reason that requires it, and say so in that pull request if it does. Breakdown quotes stay empty. The sentence "No idea with enough evidence" stays.
+
+1. **Minimum.** Fixture in the test: 2 top videos and 5 others with 20 comments, and one video with 19. Test in `test/comment-themes.test.ts`: `measured` is false, the sentence says "Not measured" and names the counts and the floors 3 and 5, `themes` is empty, and no excerpt is printed. A usual level that is not measured uses the sentence in the spec. File touched if the test fails: `src/signals/comment-themes.ts`.
+2. **Section 7, and the tried count.** Fixture: one keyword on all of at least 3 top videos and on 1 of at least 5 others, 20 comments on each of those videos. Test: the theme is reported, the line has "(provisional)" and "N of M top videos vs K of L others", and the tried count is printed. Quiet fixture: the minimum is met and no theme is reported, and the line still names how many themes were tried. Same files.
+3. **Excerpt cap and author names.** Fixture: a kept comment of 15 words, and a raw author display name the reader does not store. Test: Markdown and JSON hold at most 10 consecutive words of that comment, at most 2 excerpts, and no author name. Same files. The test does not fetch a page.
+4. **Where it appears.** Test in `test/comment-themes.test.ts`: the channel Markdown has `## Viewer comment themes` after `## Top videos vs the rest`, and the teardown JSON has `commentThemes`. This step does not open the chat-summary or MCP files.
+5. **Verify.** `npm run typecheck`, `npm test`, `npm run build`, and `node dist/cli.js channel --from examples/channels/outliers-channel.json`. The example snapshot has no comments, so the section is Not measured.
