@@ -6,9 +6,9 @@
 
 **Learn from top channels without becoming a copy.**
 
-![Sample Unbox report for a fictional channel, Volt Bench Repairs: a one-line finding, four key figures, every video's views against the channel's usual level with three standouts in magenta, and three columns: Keep, Change to stand apart, Do this next, each line with "N of 9"](.github/assets/report.png)
+![Mock of the Unbox chat summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/chat-summary.png)
 
-<sub>Sample of the HTML report, on a fictional channel.</sub>
+<sub>Mock of the chat summary, on a fictional channel.</sub>
 
 - **What repeats, and what to change.** Each line says how often it was seen ("seen in 7 of 10 videos"), and what you would change so your channel stands apart.
 - **Against that channel's usual level.** Views relative to the usual level are labelled "Unbox estimate · not YouTube data". At 3.0× or more the label is "outperformer (provisional)".
@@ -50,7 +50,7 @@ Node 22 or later. That command reads public pages and needs no key. In 0.3.0, th
 
 ## Use it from your agent
 
-In 0.3.0, `unbox-channel mcp` serves five read-only tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The same summary is `--format chat` on the breakdown. `teardown_video` and `check_differentiation` return the same JSON as `video --json` and `diff --json`. This is in 0.3.0. The limits are in the [reference](docs/reference.md#agent-tools).
+In 0.3.0, `unbox-channel mcp` serves five read-only tools: `break_down_channel`, `teardown_channel`, `explain_signal`, `teardown_video` and `check_differentiation`. `break_down_channel` returns the fixed English chat summary and writes the HTML report and the share-card PNG without opening a browser. The summary's fourth key figure is transcripts read (`N of M`, "transcripts read for the breakdown"), or "transcripts read not measured" when none were read. The same summary is `--format chat` on the breakdown. `teardown_video` and `check_differentiation` return the same JSON as `video --json` and `diff --json`. This is in 0.3.0. The limits are in the [reference](docs/reference.md#agent-tools).
 
 The Claude Code plugin installs the skills and the server:
 
@@ -61,9 +61,9 @@ The Claude Code plugin installs the skills and the server:
 
 The plugin starts the server with `npx -y github:udify-hq/unbox-channel mcp`. That installs the default branch, which has the `mcp` command. 0.3.0 includes the `mcp` command. This release leaves that start line unchanged and does not pin `unbox-channel@0.3.0`. See [ROADMAP.md](ROADMAP.md).
 
-![Mock of the Unbox chat summary inside a Claude chat, for a fictional channel: a headline, four key figures, next video ideas, what to learn and what not to copy, each with "seen in N of M"](.github/assets/chat-summary.png)
+![Sample Unbox report for a fictional channel, Volt Bench Repairs: a one-line finding, four key figures, every video's views against the channel's usual level with three standouts in magenta, and three columns: Keep, Change to stand apart, Do this next, each line with "N of 9"](.github/assets/report.png)
 
-<sub>Mock of the chat summary, on a fictional channel.</sub>
+<sub>Sample of the HTML report, on a fictional channel.</sub>
 
 ## Your data
 

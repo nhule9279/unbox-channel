@@ -118,7 +118,7 @@ function line(l: ReportLine, cls: string, lang: "en" | "vi", t: ChannelTeardown)
 
 function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): string {
   if ("notMeasured" in f) {
-    const small = lang === "en" ? f.notMeasured : f.id === "cadence" ? cadenceMissingVi(r.teardown) : "mức thường ngày chưa đo được";
+    const small = lang === "en" ? f.notMeasured : f.id === "cadence" ? cadenceMissingVi(r.teardown) : f.id === "transcripts-read" ? "chưa đọc transcript" : "mức thường ngày chưa đo được";
     return `<div class="fig"><div class="big muted">Not measured</div><div class="small">${esc(small)}</div></div>`;
   }
   const x = f as Figure;
@@ -137,6 +137,10 @@ function figure(f: Report["figures"][number], lang: "en" | "vi", r: Report): str
       if (!top) throw new Error("no Vietnamese line for highest-ratio");
       const mark = top.outperformer ? ` · ${OUTPERFORMER.provisional ? "outperformer (provisional)" : "outperformer"}` : "";
       small = `tỷ lệ cao nhất: ${top.title}${mark}`;
+    } else if (x.id === "transcripts-read") {
+      if (!x.transcripts) throw new Error("no Vietnamese line for transcripts-read");
+      big = `${x.transcripts.read} trên ${x.transcripts.of}`;
+      small = "transcript đã đọc cho phần phân tích";
     } else {
       const _never: never = x.id;
       return _never;

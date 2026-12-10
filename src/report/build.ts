@@ -43,13 +43,15 @@ export interface CadenceDetail {
 }
 
 export interface Figure {
-  id: "cadence" | "usual-level" | "highest-ratio";
+  id: "cadence" | "usual-level" | "highest-ratio" | "transcripts-read";
   big: string;
   small: string;
   /** Rests on the usual level: carries "Unbox estimate · not YouTube data". */
   estimate: boolean;
   /** Set on a measured cadence figure. English keys only. */
   cadence?: CadenceDetail;
+  /** Set on a measured transcripts-read figure. The renderer does not count again. */
+  transcripts?: { read: number; of: number };
 }
 
 export interface NextStep {
@@ -111,6 +113,11 @@ export interface ReportExtras {
   transcriptBreakdown?: boolean;
   /** Commands that exist in this version, by key. */
   commands?: { diff?: boolean; video?: boolean; channels?: boolean; mine?: boolean };
+  /**
+   * Readable transcripts and how many videos were in that read.
+   * A breakdown walk passes its own count. Without it, the snapshot count on the teardown is used.
+   */
+  transcriptsRead?: { read: number; of: number };
 }
 
 export const watchUrl = (id: string, seconds?: number) => `https://www.youtube.com/watch?v=${encodeURIComponent(id)}${seconds !== undefined ? `&t=${Math.floor(seconds)}s` : ""}`;
@@ -163,6 +170,15 @@ export function leadWithCount(text: string, count: [number, number] | undefined)
   const counted = `seen in ${count[0]} of ${count[1]}`;
   if (new RegExp(`seen in ${count[0]} of ${count[1]}(?!\\d)`).test(phrase)) return /[.!?]$/.test(text) ? text : `${phrase}.`;
   return `${phrase}, ${counted}.`;
+}
+
+const TRANSCRIPTS_SMALL = "transcripts read for the breakdown";
+const TRANSCRIPTS_MISSING = "transcripts read not measured";
+
+/** The fourth key figure. It copies a count. It does not decide which transcript is readable. */
+function transcriptsFigure(counted: { read: number; of: number } | undefined): Figure | { id: "transcripts-read"; notMeasured: string } {
+  if (!counted || counted.read < 1) return { id: "transcripts-read", notMeasured: TRANSCRIPTS_MISSING };
+  return { id: "transcripts-read", big: `${counted.read} of ${counted.of}`, small: TRANSCRIPTS_SMALL, estimate: false, transcripts: counted };
 }
 
 /** The channel's most used title frame, as the report and the headline take it. */
@@ -228,6 +244,7 @@ export function buildReport(t: ChannelTeardown, extras: ReportExtras = {}): Repo
   } else {
     figures.push({ id: "usual-level", notMeasured: "usual level not measured" }, { id: "highest-ratio", notMeasured: "usual level not measured" });
   }
+  figures.push(transcriptsFigure(extras.transcriptsRead ?? t.transcriptsRead));
 
   // Timeline, oldest first.
   const long = [...t.longVideos].reverse();

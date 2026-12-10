@@ -1,5 +1,5 @@
 // Channels, videos and titles here are fictional. No test contacts YouTube.
-// Spec: design/specs/2026-12-09-chat-summary.md at ca09a957, decisions 1A–16A. Issue #41.
+// Spec: design/specs/2026-12-10-agent-chat-summary.md. Issue #41.
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -12,6 +12,7 @@ import { runCli } from "../src/cli.ts";
 import { buildCard, cardText } from "../src/report/card.ts";
 import { buildReport, type Report } from "../src/report/build.ts";
 import { renderChatSummary, type ChatSummaryInput } from "../src/report/chat.ts";
+import { renderHtml } from "../src/report/html.ts";
 import { buildBreakdown, type BreakdownLine, type BreakdownResult } from "../src/signals/breakdown.ts";
 import { selectBreakdown } from "../src/signals/breakdown-selection.ts";
 import { buildNextVideoIdeas, type NextVideoIdeas } from "../src/signals/next-video-ideas.ts";
@@ -145,7 +146,7 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   assert.doesNotMatch(quiet, /\brecurrence\b/);
   assert.doesNotMatch(quiet, /Stand apart/);
   assert.doesNotMatch(quiet, /series names|a trend shared|channel name and handle/);
-  assert.doesNotMatch(quiet, /Read transcript|Read preview frames|views before|## Your channel|transcripts read/i);
+  assert.doesNotMatch(quiet, /Read transcript|Read preview frames|views before|## Your channel/);
   assert.ok(quiet.includes("Report: /cache/reports/fictional.html"));
   assert.ok(quiet.includes("Card: /cache/reports/fictional-card.png"));
   for (const figure of report.figures) {
@@ -281,6 +282,134 @@ test("the summary copies existing lines, caps each part, and stays quiet when a 
   const sameA = summaryOf(report);
   const sameB = summaryOf(report);
   assert.equal(sameA, sameB);
+});
+
+const script = (n: number) => Array.from({ length: 20 }, (_, index) => `word${n}${index}`).join(" ");
+
+test("the fourth key figure is transcripts read, and the locked choices stay", async () => {
+  const readme = readFileSync(new URL("../README.md", import.meta.url), "utf8");
+  const assets = [...readme.matchAll(/!\[[^\]]*\]\((\.[^)]+)\)/g)].map((match) => match[1]);
+  assert.equal(assets[0], ".github/assets/chat-summary.png");
+  assert.ok(assets.includes(".github/assets/report.png"));
+  assert.ok(assets.indexOf(".github/assets/chat-summary.png") < assets.indexOf(".github/assets/report.png"));
+  const heroAt = readme.indexOf("](.github/assets/chat-summary.png)");
+  assert.match(readme.slice(heroAt, readme.indexOf("## Try it")), /Mock of the chat summary, on a fictional channel/);
+
+  const withReads = snapshot([
+    { ...video(1, "Alpha kettle switch"), transcript: script(1) },
+    { ...video(2, "Beta radio chassis"), transcript: script(2) },
+    { ...video(3, "Gamma coil form"), transcriptStatus: "no-captions" },
+  ]);
+  const report = buildReport(teardownChannel(withReads, { now: NOW }));
+  assert.deepEqual(
+    report.figures.map((figure) => figure.id),
+    ["cadence", "usual-level", "highest-ratio", "transcripts-read"],
+  );
+  const fourth = report.figures[3]!;
+  assert.equal("notMeasured" in fourth, false);
+  if ("notMeasured" in fourth) return;
+  assert.equal(fourth.big, "2 of 3");
+  assert.equal(fourth.small, "transcripts read for the breakdown");
+  assert.equal(fourth.estimate, false);
+  const summary = summaryOf(report);
+  const figureBlock = summary.split("## Key figures")[1]?.split("##")[0] ?? "";
+  const after = figureBlock.split("2 of 3\n")[1] ?? "";
+  assert.equal(after.startsWith("transcripts read for the breakdown\n\n"), true);
+  const html = renderHtml(report);
+  assert.match(html, /<div class="big">2 of 3<\/div><div class="small">transcripts read for the breakdown<\/div>/);
+  assert.match(html, /2 trên 3/);
+  assert.match(html, /transcript đã đọc cho phần phân tích/);
+
+  const none = buildReport(teardownChannel(quietSnapshot(), { now: NOW }));
+  const missing = none.figures[3];
+  assert.equal(missing?.id, "transcripts-read");
+  assert.equal(missing && "notMeasured" in missing ? missing.notMeasured : "", "transcripts read not measured");
+  const quietSummary = summaryOf(none);
+  assert.ok(quietSummary.includes("transcripts read not measured"));
+  assert.equal(quietSummary.includes("transcripts read for the breakdown"), false);
+  const htmlNone = renderHtml(none);
+  assert.match(htmlNone, /transcripts read not measured/);
+  assert.match(htmlNone, /chưa đọc transcript/);
+
+  const short = snapshot([{ ...video(1, "Alpha kettle switch"), transcript: "too short" }]);
+  const unread = buildReport(teardownChannel(short, { now: NOW })).figures[3];
+  assert.equal(unread && "notMeasured" in unread ? unread.notMeasured : "", "transcripts read not measured");
+
+  const kept = line({ id: "keep-level", part: "keep", text: "A lamp hook, seen in 4 of 6 videos · recurrence high (provisional)" });
+  const change = line({
+    id: "change-level",
+    part: "change",
+    text: "Title frame, seen in 4 of 6 titles.",
+    recurrence: "high",
+    provisional: true,
+    policy: { sections: ["Reused content"], evidenceLevel: "official example" },
+  });
+  const leave = line({
+    id: "leave-level",
+    part: "not-to-copy",
+    text: "A named lamp, seen in 2 of 6 videos.",
+    recurrence: "medium",
+    provisional: true,
+    policy: { sections: ["Impersonation (Community Guidelines)"], evidenceLevel: "creators' reports" },
+  });
+  const levels = summaryOf(report, { breakdown: baseResult({ keep: [kept], change: [change], notToCopy: [leave] }) });
+  assert.ok(levels.includes("recurrence high (provisional)"));
+  const changeBlock = levels.split("## Change")[1]?.split("##")[0] ?? "";
+  const leaveBlock = levels.split("## What not to copy")[1]?.split("##")[0] ?? "";
+  assert.match(changeBlock, /Policy: Reused content \(official example\)\./);
+  assert.match(leaveBlock, /Policy: Impersonation \(Community Guidelines\) \(creators' reports\)\./);
+  assert.doesNotMatch(changeBlock, /\brecurrence\b/);
+  assert.doesNotMatch(leaveBlock, /\brecurrence\b/);
+  const explain = readFileSync(new URL("../src/explain.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(explain, /recurrence level on (the )?Change|recurrence level on What not to copy/);
+
+  const one = summaryOf(
+    {
+      ...none,
+      oneChannel: false,
+      teardown: {
+        ...none.teardown,
+        titleForms: { ...none.teardown.titleForms, measured: false },
+        usualLevel: { ...none.teardown.usualLevel, measured: false, videos: [] },
+      },
+      notMeasured: [{ part: "Cadence", code: "few-dated", reason: "2 videos with an exact date, 10 needed", unlock: "A dated upload is still missing." }],
+    },
+    { mineCompared: true },
+  );
+  const follow = one.split("## Follow-ups")[1] ?? "";
+  assert.equal((follow.match(/A dated upload is still missing/g) ?? []).length, 1);
+  assert.equal(commandsIn(follow).length, 0);
+  assert.doesNotMatch(follow, /unbox-channel /);
+
+  const mcp = readFileSync(new URL("../src/mcp.ts", import.meta.url), "utf8");
+  assert.doesNotMatch(mcp, /mcp-app|registerApp|ui:\/\//);
+  assert.match(summary, /## Key figures/);
+
+  await withCache(async (dir) => {
+    const file = join(dir, "channel.json");
+    writeFileSync(file, JSON.stringify(snapshot([video(1, "Alpha kettle switch"), video(2, "Beta radio chassis")])));
+    const run = await runCli(["breakdown", "--from", file, "--format", "chat", "--no-open"], {
+      ...silent,
+      now: NOW,
+      apiKey: "",
+      probeChrome: async () => "found" as const,
+      imageFetcher: null,
+      openReport: () => {},
+      fetchTranscript: async () => ({ kind: "text" as const, text: script(9) }),
+      fetcher: async () => {
+        throw new Error("page fetcher should not run");
+      },
+    });
+    assert.equal(run.status, 0, run.stderr);
+    assert.match(run.stdout, /2 of 2\ntranscripts read for the breakdown/);
+    assert.doesNotMatch(run.stderr, /elapsed|time so far|\d+ seconds/);
+    assert.match(run.stderr, /Read transcript 1 of 2\. About 2 transcript reads left\./);
+    const reportPath = run.stdout.split("\n").find((row) => row.startsWith("Report: "))?.slice("Report: ".length);
+    assert.ok(reportPath?.startsWith(dir));
+    const savedHtml = readFileSync(reportPath!, "utf8");
+    assert.match(savedHtml, /2 of 2/);
+    assert.match(savedHtml, /transcripts read for the breakdown/);
+  });
 });
 
 test("package.json and src/version.ts are 0.3.0", () => {

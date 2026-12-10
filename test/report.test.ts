@@ -106,6 +106,9 @@ test("key figures: cadence, usual level and highest ratio, with the estimate lab
   assert.match(level!.big, /^~10,000$/);
   assert.match(top!.big, /^\d+\.\d×$/);
   assert.match(top!.small, /outperformer \(provisional\)/);
+  const transcripts = r.figures[3];
+  assert.equal(transcripts?.id, "transcripts-read");
+  assert.equal(transcripts && "notMeasured" in transcripts ? transcripts.notMeasured : "", "transcripts read not measured");
 });
 
 test("cadence: an undated upload between two dated ones does not read as a two-week gap", () => {

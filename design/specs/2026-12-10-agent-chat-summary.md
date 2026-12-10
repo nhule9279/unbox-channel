@@ -5,7 +5,7 @@
 - Already on `main` at `ac13e6d`: the fixed English chat summary in `src/report/chat.ts`, `--format chat`, and `break_down_channel` returning that summary, writing the HTML file and the share-card PNG, and not opening a browser. [design/specs/2026-12-10-one-command-report.md](2026-12-10-one-command-report.md) keeps that return. This spec does not replace it.
 - Not on `main`: `design/specs/2026-12-09-chat-summary.md`. That file is commit `ca09a957` on pull request #121. #121 was closed unmerged on 2026-12-10. Its sixteen options are not decisions of this spec.
 - Not this spec: comment ingestion and comment themes (#39), `src/ingest/enrich.ts`, `test/breakdown.test.ts`, the `watch` command (#30), a new signal, a new threshold, a version bump, npm settings, a live YouTube run, and any edit under `docs/`.
-- Status: waiting for the maintainer. Approval is in the maintainer's chat with the Grok bot, naming the exact head commit SHA of the pull request that adds this file. No code in that pull request.
+- Status: approved. The maintainer approved this file at `0d0051244ad0da7376cab26c5edeedba1f2bbf1b` in chat on 2026-12-10. That commit is on `main` as `5ba3195`. The five answers are in Decisions below.
 
 ## What already ships
 
@@ -16,7 +16,7 @@ Checked against the list in #41 and the PRD chat list, on `main` at `ac13e6d`:
 | #41 and the PRD chat list | On main |
 | --- | --- |
 | Headline | The report's `headline.text`. When `headline.estimate` is set, the next line is `Unbox estimate · not YouTube data`. A `(provisional)` mark is printed only where that headline already has it. The first line is the one-channel header, so the text names the channel. The share card still hides the name. |
-| Up to 4 key figures | The summary prints at most 4 figures, in the order `buildReport` returns. That list is cadence, usual level and highest ratio, or the not-measured stand-in for usual level and highest ratio. A figure with `estimate` set also prints `Unbox estimate · not YouTube data`. |
+| Up to 4 key figures | The summary prints at most 4 figures, in the order `buildReport` returns. The order is cadence, usual level, highest ratio, then transcripts read. A figure with `estimate` set also prints `Unbox estimate · not YouTube data`. The transcripts-read figure does not. |
 | Up to 3 next video ideas, with evidence | Each idea prints its existing lines, then `Evidence:` with the public title and the video id when the idea has evidence, then the direction line the command already prints. With no idea, the summary prints the result's `empty` text. That text starts with `No idea with enough evidence`. |
 | Keep and What not to copy, with "seen in N of M" | Up to 3 Keep lines and up to 3 What not to copy lines, each the breakdown line's existing `text`. That text already contains `seen in N of M`. An empty Keep part prints `No clear pattern.` An empty What not to copy part prints `No signature element found.` |
 | 1 Change line | The first Change line, or `No change line.` |
@@ -32,40 +32,31 @@ Checked against the list in #41 and the PRD chat list, on `main` at `ac13e6d`:
 
 The tests for this text are `test/chat-summary.test.ts`, plus the `break_down_channel` cases in `test/one-command.test.ts` and `test/mcp.test.ts`.
 
-## What #41 still asks for
+## Decisions
 
-These are the places the issue and the current summary do not match. This spec does not pick a side. The 0.3.0 paragraph is quoted so the maintainer can see what `main` already records.
+Decided by the maintainer on 2026-12-10, in chat, on the approval of `0d00512`.
 
-1. **README hero.** #41 asks for a hero image of the chat summary, drawn from the fictional channel and marked as a mock. The image exists: `.github/assets/chat-summary.png`, captioned "Mock of the chat summary, on a fictional channel." It sits under "Use it from your agent". The hero, the first image in README.md, is `.github/assets/report.png`, captioned "Sample of the HTML report, on a fictional channel." The PRD does not name the hero.
-2. **The fourth key figure.** The PRD first screen names four figures: cadence, usual level, highest ratio, transcripts read. `buildReport` does not build a transcripts-read figure, so the summary cannot copy one. The chat list says "up to 4 key figures" and does not name transcripts read in that bullet.
-3. **"Its level" on What not to copy.** The chat list says each Keep line and each What not to copy line has "seen in N of M" and its level. On main, a Keep line keeps the recurrence already in its text, including `(provisional)`. A What not to copy line and the one Change line append the policy clause the breakdown Markdown already appends (`Policy:` and the evidence level already stored). No recurrence word is added to those two parts. `src/explain.ts` is unchanged.
-4. **Fewer than 3 follow-ups.** The issue and the PRD say 3–4 follow-ups. The summary prints at most 4 and can print fewer, because it does not add a command that does not apply.
-5. **The surface table and the 0.3.0 paragraph.** The table in the PRD, introduced as the format proposed before the chat-summary check, says: terminal agents get one screen of text, and progress is updated in place with time so far; chat apps get an interactive card where MCP Apps is supported, and otherwise Markdown with the share card as an image; editor agents get Markdown, and the HTML, JSON and PNG are saved in the project. The next paragraph says, for 0.3.0: Markdown is the summary on every surface; no MCP App widget was added; progress stays the two lines, with no duration; the HTML file, the report JSON and the PNG stay in the cache unless the user passed `--html`. That is what `main` does. The summary is not clipped to one screen. The progress lines are appended, not rewritten in place.
-
-## Open questions
-
-1. **README hero.** Does #41 still require the first image in README.md to be the existing chat mock, still marked as a mock, or does the mock stay under "Use it from your agent"?
-2. **Transcripts read.** Does this issue add a transcripts-read key figure to `buildReport`, so the HTML file and the summary both show it, or does the summary keep printing only the figures the report already returns?
-3. **The level on What not to copy and on the Change line.** Does "its level" stay the policy evidence level those lines already store, or does a recurrence level move onto them? A recurrence level there changes which lines carry a level, and `src/explain.ts` would be updated in the same pull request.
-4. **Follow-ups below 3.** When fewer than 3 of the commands apply, does the summary stay short, or does it add commands until it has 3?
-5. **Surfaces.** Does 0.3.0 stay as written (Markdown on every surface, no MCP App widget, progress lines with no duration, files in the cache unless `--html`), or does a later change follow the surface table (one screen, in-place progress with time so far, an MCP App card, files saved in the project)?
+1. **README hero.** The first content image in README.md is the existing `.github/assets/chat-summary.png`. The caption stays "Mock of the chat summary, on a fictional channel." The HTML sample stays in the file, below that image. No new image is drawn.
+2. **Transcripts read.** `buildReport` adds it as the fourth key figure, so the HTML file and the chat summary both show it. When at least one transcript was read, the big text is `N of M` and the small text is `transcripts read for the breakdown`. `N` is the readable transcripts. `M` is the videos in that read. The figure does not carry `Unbox estimate · not YouTube data`. When none were read, the figure is the not-measured stand-in `transcripts read not measured`. The summary copies that figure. It does not compute the count again.
+3. **Level.** What not to copy and the Change line keep the policy evidence level already stored on those lines. No recurrence level is added. `src/explain.ts` stays unchanged.
+4. **Follow-ups.** The summary prints at most 4, and fewer when fewer apply. It does not invent a command to reach 3.
+5. **Surfaces.** 0.3.0 stays. Markdown is the summary on every surface. There is no MCP App widget. Progress stays the two lines, with no duration. The HTML file, the report JSON and the PNG stay in the cache unless the user passed `--html`.
 
 ## Files
 
-No file under `src/` changes in the pull request that adds this spec. A later change touches a file only when an open question is answered as a change, and only where a test then fails.
-
 | File | Role |
 | --- | --- |
-| `src/report/chat.ts` | The summary. Report code. Two issues must not edit it at once |
-| `src/report/build.ts` | Key figures, including a transcripts-read figure if question 2 says to add one. Report code |
-| `src/report/card.ts` | The share card. This spec does not change its rules |
-| `src/explain.ts` | Only if question 3 puts a recurrence level on Change or What not to copy |
+| `src/report/build.ts` | The fourth figure. Report code |
+| `src/teardown.ts` | The count of readable transcripts already on the snapshot, which the figure copies |
+| `src/breakdown-run.ts` | Passes the breakdown's readable count into the report after a walk |
+| `src/report/html.ts` | Lays the same figure out, including the Vietnamese block |
+| `src/report/chat.ts` | Copies `report.figures`. Edited only if a test shows it does not |
+| `src/explain.ts` | Not edited. Decision 3 |
 | `src/config.ts` | Not edited. No new threshold |
-| `README.md` | The hero, if question 1 says the mock moves |
-| `skills/channel-breakdown/SKILL.md` | Already returns the summary unchanged |
-| `test/chat-summary.test.ts` | The tests in the plan |
+| `README.md` | The hero. Decision 1 |
+| `test/chat-summary.test.ts` | The tests |
 
-`src/ingest/enrich.ts`, comment-theme code and `test/breakdown.test.ts` belong to #39. This issue does not edit them. `src/signals/` and `src/teardown.ts` are not edited: the summary copies their lines.
+`src/ingest/enrich.ts`, comment-theme code and `test/breakdown.test.ts` belong to #39. This issue does not edit them. `src/signals/` is not edited. The summary copies lines. It does not recompute a recurrence cut.
 
 ## Tests
 
