@@ -6,6 +6,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 import { runBreakdownCommand } from "../src/breakdown-run.ts";
 import { BREAKDOWN_LINES, THUMBNAILS, TITLE_FRAMES } from "../src/config.ts";
 import { EXPLAIN } from "../src/explain.ts";
@@ -308,6 +309,49 @@ test("recurrence boundaries stay unrounded, and every shown keep line is provisi
   assert.match(late?.text ?? "", /Late turn, seen in 8 of 10 videos · recurrence high \(provisional\)/);
 });
 
+test("recurrence uses the readable count at each band, and every shown keep line stays provisional", () => {
+  const band = (selected: number, readableCount: number, seen: number, level?: "high" | "medium" | "low") => {
+    const videos = Array.from({ length: selected }, (_, index) => video(index + 1));
+    const ids = videos.map((item) => item.id);
+    const inputs: BreakdownVideoInput[] = ids.map((id, index) => (index < readableCount ? seg(id) : { videoId: id, status: "no captions" }));
+    const result = run(videos, { videos: inputs, keepFlags: flags(ids, seen) });
+    const line = result.keep.find((entry) => entry.id === "keep:questionEarly");
+    assert.equal(result.readable, readableCount);
+    if (!level) {
+      assert.equal(line, undefined, `${seen} of ${readableCount} readable must stay hidden`);
+      assert.doesNotMatch(renderBreakdownParts(result), /Main question early|recurrence/);
+      return;
+    }
+    assert.ok(line, `${seen} of ${readableCount} readable must be shown`);
+    assert.equal(line.seen, seen);
+    assert.equal(line.of, readableCount);
+    assert.equal(line.ofWhat, "readable videos");
+    assert.equal(line.recurrence, level);
+    assert.equal(line.provisional, true);
+    assert.equal(line.policy, undefined);
+    assert.deepEqual(line.quotes, []);
+    const ratio = seen / readableCount;
+    if (level === "high") assert.ok(ratio >= 0.8 && ratio <= 1);
+    if (level === "medium") assert.ok(ratio >= 0.65 && ratio < 0.8);
+    if (level === "low") assert.ok(ratio >= 0.5 && ratio < 0.65);
+    assert.match(line.text, new RegExp(`Main question early, seen in ${seen} of ${readableCount} videos · recurrence ${level} \\(provisional\\)`));
+    assert.match(renderBreakdownParts(result), new RegExp(`recurrence ${level} \\(provisional\\)`));
+  };
+  // Denominator is the 8 readable videos. 7/8 is high, 6/8 is medium, 5/8 and 4/8 are low, 3/8 stays hidden.
+  band(10, 8, 7, "high");
+  band(10, 8, 6, "medium");
+  band(10, 8, 5, "low");
+  band(10, 8, 4, "low");
+  band(10, 8, 3);
+  // Denominator is the 20 readable videos. 16/20 is high. 15/20 and 13/20 are medium. 10/20 is low.
+  band(22, 20, 16, "high");
+  band(22, 20, 15, "medium");
+  band(22, 20, 13, "medium");
+  band(22, 20, 10, "low");
+  assert.equal(BREAKDOWN_LINES.provisional, true);
+  assert.match(EXPLAIN.breakdown, /provisional until calibration \(#17\)/);
+});
+
 test("the title trait you counts selected videos, including the group split, and an added video stays out of the split", () => {
   const videos = Array.from({ length: 11 }, (_, index) => video(index + 1, { title: index < 7 || index === 10 ? `A you story ${index + 1}` : `Amber lantern anchor ${index + 1}` }));
   const ids = videos.map((item) => item.id);
@@ -517,6 +561,98 @@ test("change lines carry the policy section and the evidence level, and stay at 
   assert.equal(THUMBNAILS.minMeasured, 10);
   assert.equal(TITLE_FRAMES.changeLineMinShare, 0.3);
   assert.equal(THUMBNAILS.familyChangeShare, 0.5);
+});
+
+type PolicyRow = { section: string; usedFor: string; evidence: string };
+
+function policyRows(markdown: string): PolicyRow[] {
+  const rows: PolicyRow[] = [];
+  for (const line of markdown.split("\n")) {
+    if (!line.startsWith("| [")) continue;
+    const cells = line.split("|").slice(1, -1).map((cell) => cell.trim());
+    if (cells.length < 4) continue;
+    const heading = cells[0] ?? "";
+    const link = /\[([^\]]+)\]/.exec(heading);
+    const afterLink = heading.includes(")") ? heading.slice(heading.indexOf(")") + 1).trim() : "";
+    const section = link ? `${link[1]}${afterLink === "" ? "" : ` ${afterLink}`}` : heading;
+    rows.push({ section, usedFor: cells[2] ?? "", evidence: cells[3] ?? "" });
+  }
+  return rows;
+}
+
+function policyFromMap(rows: readonly PolicyRow[], use: string): { sections: string[]; evidenceLevel: "official example" | "creators' reports" } {
+  const sections: string[] = [];
+  const levels = new Set<"official example" | "creators' reports">();
+  const needle = use.toLowerCase();
+  for (const row of rows) {
+    if (!row.usedFor.toLowerCase().includes(needle)) continue;
+    sections.push(row.section);
+    const creators = /creators' reports for ([^.]+)/i.exec(row.evidence);
+    const officialFor = /official example for ([^.]+)/i.exec(row.evidence);
+    const named = (clause: string | undefined) => clause !== undefined && clause.toLowerCase().includes(needle);
+    if (named(creators?.[1])) levels.add("creators' reports");
+    else if (named(officialFor?.[1])) levels.add("official example");
+    else if (/official example/i.test(row.evidence)) levels.add("official example");
+  }
+  assert.ok(sections.length > 0, `policy map has no row for ${use}`);
+  assert.equal(levels.size, 1, `policy map disagrees on ${use}`);
+  const evidenceLevel = [...levels][0];
+  assert.ok(evidenceLevel);
+  return { sections, evidenceLevel };
+}
+
+test("every change line takes its policy section and evidence level from docs/policy-map.md", () => {
+  const map = readFileSync(fileURLToPath(new URL("../docs/policy-map.md", import.meta.url)), "utf8");
+  const rows = policyRows(map);
+  assert.ok(rows.length >= 4);
+  assert.equal(map.toLowerCase().includes("inference only"), false);
+  const base = hashOf(1);
+  const framed = [
+    ...ING.map((title, index) => video(index + 1, { title, thumbnail: index < 11 ? thumb(near(base, index)) : thumb(hashOf(50 + index)) })),
+    ...Array.from({ length: 13 }, (_, index) => {
+      const position = index + ING.length;
+      return video(index + ING.length + 1, {
+        title: `qa${index} qb${index} qc${index} ${index}`,
+        ...(position < 18 ? { thumbnail: thumb(hashOf(50 + position)) } : {}),
+      });
+    }),
+  ];
+  const order = framed.slice(0, 10).map((item) => item.id);
+  const same = Object.fromEntries(order.map((id) => [id, "Open, example, close"]));
+  const worry = Object.fromEntries(order.map((id) => [id, "Same worry, same relief"]));
+  const result = run(
+    framed,
+    {
+      videos: readableOf(order),
+      labels: { beatOrder: same, premise: worry, readsOut: Object.fromEntries(order.map((id) => [id, true])) },
+    },
+    selectionOf(framed, { order, most: order.slice(0, 5), newest: order.slice(5, 10) }),
+  );
+  const uses: { id: string; use: string }[] = [
+    { id: "title-frame", use: "title frames" },
+    { id: "thumbnail-family", use: "thumbnail families" },
+    { id: "script-skeleton-1", use: "script skeleton" },
+    { id: "premise-1", use: "emotional premise" },
+    { id: "reads-out", use: "reading out material you did not write" },
+  ];
+  assert.deepEqual(result.change.map((line) => line.id), uses.map((item) => item.id));
+  for (const item of uses) {
+    const line = findId(result, item.id);
+    assert.ok(line);
+    assert.equal(line.part, "change");
+    const expected = policyFromMap(rows, item.use);
+    assert.deepEqual(line.policy?.sections, expected.sections);
+    assert.equal(line.policy?.evidenceLevel, expected.evidenceLevel);
+    assert.equal(line.recurrence, undefined);
+    assert.equal(line.provisional, undefined);
+    assert.deepEqual(line.quotes, []);
+    assert.match(line.text, /seen in \d+ of \d+/);
+    assert.match(renderBreakdownParts(result), new RegExp(`Policy: ${expected.sections.join("; ")} \\(${expected.evidenceLevel}\\)`));
+  }
+  for (const line of result.keep) assert.equal(line.policy, undefined);
+  assert.equal(result.change.some((line) => line.id === "trend"), false);
+  assert.ok(result.notMeasured.includes("Not measured: a trend shared by many channels. This breakdown is one channel."));
+  assert.equal(JSON.stringify(result).toLowerCase().includes("inference only"), false);
 });
 
 test("script skeleton, premise and reading out are counted from labels, and the function takes no model", () => {
