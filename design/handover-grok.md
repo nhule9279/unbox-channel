@@ -32,7 +32,7 @@ Issues are still labelled `agent:claude` from before the handover. Change the la
 
 ## Releasing
 
-As in CONTRIBUTING > Releasing: a pull request that changes only the version (package.json, package-lock.json, `src/version.ts`, the README status line and ROADMAP.md). The maintainer merges it; `publish.yml` publishes to npm and creates the tag and release. After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md and tell the maintainer, who syncs the Notion pages.
+As in CONTRIBUTING > Releasing: a pull request that changes only the version (package.json, package-lock.json, `src/version.ts`, the README status line and ROADMAP.md). After the maintainer approves that pull request in chat with the Grok bot, naming the exact head commit SHA, the bot squash-merges it with `--match-head-commit <sha>`; `publish.yml` publishes to npm and creates the tag and release. After a merge that changes behaviour, update README, ROADMAP.md and docs/PRD.md and tell the maintainer, who syncs the Notion pages.
 
 ## Switching back
 
