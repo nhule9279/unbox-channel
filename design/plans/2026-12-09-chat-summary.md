@@ -1,8 +1,10 @@
 # Plan: chat summary inside agents
 
-Spec: `design/specs/2026-12-09-chat-summary.md` at commit `ca09a95737806597bea707ce5bd15dad45d1010d` (PR #121). That file is not copied onto this branch. The maintainer approved that commit and decisions 1–16 as option A.
+The steps below are the history of the summary that shipped in 0.3.0. The record of what `main` does now, and what #41 still asks for, is [design/specs/2026-12-10-agent-chat-summary.md](../specs/2026-12-10-agent-chat-summary.md) and [design/plans/2026-12-10-agent-chat-summary.md](2026-12-10-agent-chat-summary.md).
 
-Issue: #41. The summary copies lines the breakdown, the report and the next-video-ideas result already have. It does not recompute a median, a ratio, a recurrence cut or an N of M. `src/explain.ts` and `src/config.ts` stay as they are. The version stays `0.2.0`. README, ROADMAP and `docs/` stay as they are.
+`design/specs/2026-12-09-chat-summary.md` at `ca09a957` is pull request #121. That pull request was closed unmerged on 2026-12-10. It is not a spec on `main`.
+
+Issue: #41. The summary copies lines the breakdown, the report and the next-video-ideas result already have. It does not recompute a median, a ratio, a recurrence cut or an N of M. `src/explain.ts` and `src/config.ts` stay as they are. README, ROADMAP and `docs/` stay as they are.
 
 Each step is test first, on a fictional fixture built in the test. No live YouTube fetch.
 
