@@ -1,8 +1,8 @@
 # Plan: viewer comment themes
 
-Spec: [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md). Waiting for the maintainer. This plan is not implemented in the spec pull request. That pull request adds no `src/` code, no tests, and no package change.
+Spec: [design/specs/2026-12-10-comment-themes.md](../specs/2026-12-10-comment-themes.md). Approved by the maintainer in chat on 2026-12-10, naming head `71c2597` (squash-merged as `f85b5d0`). Option A is chosen for questions 1–5.
 
-The code on main already prints the section. After the maintainer approves the spec by naming that pull request's head SHA, the next pull request locks the done-when with tests. It changes `src/` only where a test fails. Fictional comments are built in the test. No comment text goes into a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. No live YouTube read.
+The code on main already prints the section. The tests in `test/comment-themes.test.ts` lock the done-when. They change `src/` only where a test fails. Fictional comments are built in the test. No comment text goes into a fixture file. No README, ROADMAP, PRD, or Vietnamese README edit. No version bump. No live YouTube read.
 
 Do not edit `src/mcp.ts`, the chat-summary formatter, `test/mcp.test.ts`, or `test/one-command.test.ts`. Issue #41 owns those files. Do not edit `src/explain.ts` or `src/config.ts` unless a test below fails for a reason that requires it, and say so in that pull request if it does. Breakdown quotes stay empty. The sentence "No idea with enough evidence" stays.
 

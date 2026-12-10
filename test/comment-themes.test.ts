@@ -1,5 +1,5 @@
 // Channels, videos and comments are invented in memory. No comment text is written to a file.
-// Spec: design/specs/2026-12-09-comment-themes.md (PR #115 at 842a6ac). Issue #39. Decisions 1A–5A.
+// Spec: design/specs/2026-12-10-comment-themes.md, approved at 71c2597. Issue #39. Option A for questions 1–5.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -567,4 +567,116 @@ test("breakdown does not gain the heading, and a run with no command prints help
   assert.match(help.stdout, /Usage:/);
   assert.match(help.stdout, /The default command is the breakdown/);
   assert.doesNotMatch(help.stdout, /## Viewer comment themes/);
+});
+
+const belowMinimum = (): ChannelSnapshot => {
+  const base = channel(20, [5, 6, 7]);
+  return {
+    ...base,
+    videos: base.videos.map((video) => {
+      if (video.id === "fict0000005" || video.id === "fict0000006") return { ...video, comments: rows(20) };
+      if (video.id === "fict0000007") return { ...video, comments: rows(19, "kettle") };
+      if (["fict0000008", "fict0000009", "fict0000010", "fict0000011", "fict0000012"].includes(video.id)) return { ...video, comments: rows(20) };
+      return video;
+    }),
+  };
+};
+
+const reportedKettle = (): ChannelSnapshot => {
+  const parsed = parseComments(authorPayload(LONG), 20);
+  const base = channel(30, [10, 11, 12]);
+  const kettleHits: Record<string, number> = { fict0000010: 5, fict0000011: 4, fict0000012: 3, fict0000005: 2 };
+  return {
+    ...base,
+    videos: base.videos.map((video) => {
+      const measured = usualLevel(base, NOW).videos.some((line) => line.id === video.id);
+      if (!measured) return video;
+      const hits = kettleHits[video.id] ?? 0;
+      const comments = rows(20, hits > 0 ? "kettle" : undefined, hits);
+      if (video.id === "fict0000010") comments[0] = parsed[0]!;
+      return { ...video, comments };
+    }),
+  };
+};
+
+test("done-when: 2 top videos and 5 others with 20 comments stay Not measured", () => {
+  const snapshot = belowMinimum();
+  const part = commentThemes(snapshot, usualLevel(snapshot, NOW));
+  assert.equal(part.measured, false);
+  assert.equal(part.topWithComments, 2);
+  assert.equal(part.restWithComments, 5);
+  assert.equal(part.notMeasured, "Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed.");
+  assert.deepEqual(part.themes, []);
+  const md = section(renderMarkdown(teardownChannel(snapshot, { now: NOW })));
+  assert.match(md, /Not measured: 2 top videos and 5 others have 20 comments, 3 and 5 needed\./);
+  assert.doesNotMatch(md, /Excerpt:/);
+  assert.doesNotMatch(md, /kettle/);
+});
+
+test("done-when: a theme that meets section 7 prints the tried count, and a quiet channel still prints it", () => {
+  const snapshot = reportedKettle();
+  const teardown = teardownChannel(snapshot, { now: NOW });
+  const kettle = teardown.commentThemes.themes.find((theme) => theme.keyword === "kettle");
+  assert.ok(kettle);
+  assert.equal(kettle.reported, true);
+  assert.deepEqual(kettle.top, [3, 3]);
+  assert.equal(kettle.rest[0], 1);
+  assert.ok(kettle.rest[1] >= 5);
+  const lines = section(renderMarkdown(teardown));
+  assert.match(lines, /3 of 3 top videos vs 1 of \d+ others · more common among top videos \(provisional\)\./);
+  assert.match(lines, new RegExp(`${teardown.commentThemes.tried} themes tried`));
+  assert.ok(teardown.commentThemes.tried >= 1);
+
+  const base = channel(20, [5, 6, 7]);
+  const withValve = new Set(["fict0000005", "fict0000008", "fict0000009"]);
+  const quiet: ChannelSnapshot = {
+    ...base,
+    videos: base.videos.map((video) => {
+      const usual = usualLevel(base, NOW).videos.some((line) => line.id === video.id);
+      if (!usual) return video;
+      const hits = video.id === "fict0000005" ? 2 : 1;
+      return { ...video, comments: withValve.has(video.id) ? rows(20, "valve", hits) : rows(20) };
+    }),
+  };
+  const quietTear = teardownChannel(quiet, { now: NOW });
+  assert.equal(quietTear.commentThemes.measured, true);
+  assert.equal(quietTear.commentThemes.themes.some((theme) => theme.reported), false);
+  assert.match(section(renderMarkdown(quietTear)), /No theme is clearly more common among top videos \(\d+ tried\)\./);
+  assert.match(section(renderMarkdown(quietTear)), new RegExp(`${quietTear.commentThemes.tried} tried`));
+});
+
+test("done-when: Markdown and JSON hold at most 10 consecutive comment words, 2 excerpts, and no author name", () => {
+  const parsed = parseComments(authorPayload(LONG), 20);
+  assert.equal(words(LONG).length, 15);
+  assert.equal(parsed.some((comment) => comment.includes("Fictional Author")), false);
+  const teardown = teardownChannel(reportedKettle(), { now: NOW });
+  const kettle = teardown.commentThemes.themes.find((theme) => theme.keyword === "kettle");
+  assert.ok(kettle);
+  assert.ok(kettle.excerpts.length <= 2);
+  assert.ok(kettle.excerpts.length >= 1);
+  assert.ok(kettle.excerpts.every((excerpt) => words(excerpt.text).length <= 10));
+  const md = renderMarkdown(teardown);
+  const json = JSON.stringify(teardown);
+  assert.equal(md.includes("Fictional Author"), false);
+  assert.equal(json.includes("Fictional Author"), false);
+  assert.equal(json.includes('"comments":['), false);
+  for (const gram of grams(LONG, 11)) {
+    assert.equal(md.includes(gram), false, gram);
+    assert.equal(json.includes(gram), false, gram);
+  }
+});
+
+test("done-when: the channel Markdown has the heading and the teardown JSON has commentThemes", () => {
+  const teardown = teardownChannel(reportedKettle(), { now: NOW });
+  const md = renderMarkdown(teardown);
+  const topAt = md.indexOf("## Top videos vs the rest");
+  const themeAt = md.indexOf("## Viewer comment themes");
+  const limitsAt = md.indexOf("## Limits");
+  assert.ok(topAt >= 0 && themeAt > topAt && limitsAt > themeAt);
+  assert.equal(typeof teardown.commentThemes.measured, "boolean");
+  assert.equal(typeof teardown.commentThemes.tried, "number");
+  assert.ok(Array.isArray(teardown.commentThemes.themes));
+  const json = JSON.parse(JSON.stringify(teardown)) as { commentThemes: { tried: number; themes: unknown[] } };
+  assert.equal(json.commentThemes.tried, teardown.commentThemes.tried);
+  assert.equal(json.commentThemes.themes.length, teardown.commentThemes.themes.length);
 });
